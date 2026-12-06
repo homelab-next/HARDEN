@@ -177,5 +177,31 @@ class Links(unittest.TestCase):
         self.assertEqual(one.section("measure"), ("", ["measure"]))
 
 
+class Links(unittest.TestCase):
+    def test_a_linked_measures_or_records_or_rules_folder_is_not_followed(self):
+        for folder, name, text in (("measures", "M1001", WRITTEN), ("records", "M1001", '[[review]]\nverdict = "pass"\n'),
+                                   ("rules", "classes", CLASSES)):
+            with self.subTest(folder=folder):
+                data = make_data()
+                outside = tmp()
+                (outside / f"{name}.toml").write_text(text, encoding="utf-8")
+                if (data / folder).exists():
+                    import shutil
+                    shutil.rmtree(data / folder)
+                os.symlink(outside, data / folder)
+                library = Library(data)
+                self.assertIsNone(library.measure("M1001").written)
+                self.assertEqual(library.records("M1001"), {})
+                self.assertEqual(library.rules, {})
+
+    def test_a_linked_file_inside_a_real_folder_is_not_followed_either(self):
+        data = make_data()
+        outside = tmp() / "M1001.toml"
+        outside.write_text(WRITTEN, encoding="utf-8")
+        (data / "measures").mkdir()
+        os.symlink(outside, data / "measures" / "M1001.toml")
+        self.assertIsNone(Library(data).measure("M1001").written)
+
+
 if __name__ == "__main__":
     unittest.main()

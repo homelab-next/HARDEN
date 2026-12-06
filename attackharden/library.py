@@ -20,18 +20,33 @@ FILE_CAP = 2_000_000
 PER_PLATFORM = ("measure", "prereq", "breaks", "rollback", "verify", "residual")
 
 
-def _regular(path):
-    """The file's bytes, or None where it is not a plain file (a link is not followed) or too large."""
+def _linked(path, root):
+    """Whether the path, or any folder between root (excluded) and it, is a link; a path outside root counts as one."""
     try:
-        if path.is_symlink() or not path.is_file() or path.stat().st_size > FILE_CAP:
+        inside = path.relative_to(root)
+    except ValueError:
+        return True
+    current = root
+    for part in inside.parts:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
+def _regular(path, root):
+    """The file's bytes, or None where it is not a plain file or too large. A link is never followed: not the file,
+    and not a folder between the data folder (root) and it."""
+    try:
+        if _linked(path, root) or not path.is_file() or path.stat().st_size > FILE_CAP:
             return None
         return path.read_bytes()
     except OSError:
         return None
 
 
-def _folder(path):
-    return [] if path.is_symlink() or not path.is_dir() else sorted(path.iterdir())
+def _folder(path, root):
+    return [] if _linked(path, root) or not path.is_dir() else sorted(path.iterdir())
 
 
 def _row_problems(row):
@@ -128,7 +143,7 @@ class Library:
     def __init__(self, data_dir=None):
         self.data_dir = Path(data_dir) if data_dir is not None else DATA
         self.skeleton_problems = []
-        meta = _regular(self.data_dir / "attack" / "_meta.json")
+        meta = _regular(self.data_dir / "attack" / "_meta.json", self.data_dir)
         self.meta = {}
         if meta:
             try:
@@ -140,9 +155,9 @@ class Library:
                 self.skeleton_problems.append("attack: _meta.json cannot be read")
         self.attack_version = self.meta.get("attack_version")
         self.skeletons = {}
-        for path in _folder(self.data_dir / "attack"):
+        for path in _folder(self.data_dir / "attack", self.data_dir):
             if re.fullmatch(r"M\d{4}\.json", path.name):
-                raw = _regular(path)
+                raw = _regular(path, self.data_dir)
                 if raw is None:
                     continue
                 try:
@@ -156,8 +171,8 @@ class Library:
                 else:
                     self.skeletons[path.stem] = entry
         self.rules = {}
-        for path in _folder(self.data_dir / "rules"):
-            raw = _regular(path)
+        for path in _folder(self.data_dir / "rules", self.data_dir):
+            raw = _regular(path, self.data_dir)
             if raw is not None and path.suffix == ".toml":
                 self.rules[path.name] = raw
         self.rules_sha256 = contract.sha256({name: raw.decode("utf-8", "replace")
@@ -193,7 +208,7 @@ class Library:
     def _measure(self, number):
         row = self._classes.get(number)
         written, problems, text = None, [], None
-        raw = _regular(self.data_dir / "measures" / f"{number}.toml")
+        raw = _regular(self.data_dir / "measures" / f"{number}.toml", self.data_dir)
         if raw is not None:
             text = raw.decode("utf-8", "replace")
             try:
@@ -209,7 +224,7 @@ class Library:
     def records(self, name):
         """The records of a measure (or "rules") as {kind: [entries]}: `[[review]]` tables, in file order. A file
         that cannot be read gives no record, which is the cautious reading."""
-        raw = _regular(self.data_dir / "records" / f"{name}.toml")
+        raw = _regular(self.data_dir / "records" / f"{name}.toml", self.data_dir)
         try:
             table = tomllib.loads(raw.decode("utf-8")) if raw is not None else {}
         except (ValueError, RecursionError):
