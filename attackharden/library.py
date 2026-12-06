@@ -10,7 +10,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from . import contract
+from . import checks, contract
 from .model import SECTIONS, UnknownId, UnknownPlatform, UnknownSection
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -118,6 +118,7 @@ class Library:
         self.rules_sha256 = contract.sha256({name: raw.decode("utf-8", "replace")
                                              for name, raw in sorted(self.rules.items())})
         self._classes = self._read_classes()
+        self.denied = checks.load_denied(self.rules.get("denied.toml"))
         self._measures = {number: self._measure(number) for number in sorted(self.skeletons)}
         self.content_sha256 = contract.sha256({"attack_version": self.attack_version,
                                                "measures": {n: m.sha256 for n, m in self._measures.items()}})
@@ -138,7 +139,11 @@ class Library:
         if raw is not None:
             text = raw.decode("utf-8", "replace")
             try:
-                written = tomllib.loads(text)
+                if len(raw) > checks.FILE_CAP:
+                    problems.append("the file is too large")
+                else:
+                    written = tomllib.loads(text)
+                    problems += checks.measure_problems(written, self.skeletons[number], self.denied)
             except (ValueError, RecursionError):
                 problems.append("the file is not valid TOML")
         return Measure(self.skeletons[number], written, problems, row, text)

@@ -1,0 +1,14 @@
+# Written text names the measure, never a security product, a vendor or a vendor's field. Operating-system parts and
+# attacker tools are allowed. One entry is matched as a whole word, in any case.
+terms = [
+  "splunk", "sourcetype", "elasticsearch", "elastic security", "elastic stack", "kibana", "logstash", "winlogbeat",
+  "opensearch", "wazuh", "qradar", "arcsight", "logrhythm", "sumo logic", "graylog", "exabeam", "securonix",
+  "datadog", "chronicle", "microsoft sentinel", "azure sentinel", "fortisiem", "insightidr",
+  "crowdstrike", "sentinelone", "carbon black", "cortex xdr", "cybereason", "tanium", "trellix", "mcafee",
+  "symantec", "sophos", "trend micro", "kaspersky", "rapid7", "palo alto", "fortinet",
+  "microsoft defender", "windows defender", "defender for endpoint", "defender for identity",
+  "defender for office", "defender for cloud", "sysmon", "osquery", "zeek", "suricata", "snort", "ocsf",
+  "okta", "duo security", "cyberark", "beyondtrust", "hashicorp", "ansible", "puppet", "chef", "saltstack",
+  "intune", "jamf", "crowdstrike falcon", "bitlocker", "applocker", "windows hello", "yubikey", "yubico",
+  "terraform", "kubernetes", "docker", "aws", "azure", "gcp", "office 365", "microsoft 365", "entra", "active directory",
+]

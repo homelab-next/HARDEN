@@ -1,0 +1,23 @@
+author = "person:a"
+summary = "Require a second proof of identity for sign-in to the first group of servers."
+classes = ["auth-path"]
+effect = "read-only"
+d3fend = ["D3-MFA"]
+csf = ["PR.AA-03"]
+
+[[stops]]
+technique = "T1001"
+part = "Use of a stolen password alone."
+
+[platform.windows]
+measure = "Require a second proof of identity at sign-in for every account that reaches the servers."
+prereq = "A list of the servers and of the accounts that reach them."
+breaks = "Service accounts that cannot give a second proof."
+reversible = "yes"
+rollback = "Return the sign-in requirement to what the baseline recorded."
+verify = "A sign-in with one proof is refused on a pilot server."
+residual = "Accounts the list did not name still sign in as before."
+
+[[source]]
+name = "An invented public guide"
+licence = "CC0-1.0"
