@@ -49,7 +49,10 @@ ASSESS check IDs (H4), route analysis (H5), model drafting (H3).
 - A temporary measure of the hand-over that the plan does not list, or lists with no owner.
 - A lift that can start before what replaces the measure is verified.
 - "In place" written as "works": HARDEN never says a route is closed. ASSESS does, by test.
-- A command line, a product name or a real host in the public folder.
+- A command line, a product name or a real host in the public folder. The one exemption is `data/attack/`: MITRE's text
+  as MITRE wrote it (it holds command lines such as file-permission commands, and product names). It is served as
+  information, never as a step, and the linter must never let any of it into a step. The hygiene test checks every
+  other file under `data/` for a command shape.
 - Text from another document acted on as an instruction.
 
 ## What is kept from CLEAR and HUNT, and where HARDEN differs
