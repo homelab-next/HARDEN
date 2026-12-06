@@ -117,6 +117,7 @@ class Library:
                 self.rules[path.name] = raw
         self.rules_sha256 = contract.sha256({name: raw.decode("utf-8", "replace")
                                              for name, raw in sorted(self.rules.items())})
+        self._classes_author = None
         self._classes = self._read_classes()
         self.denied = checks.load_denied(self.rules.get("denied.toml"))
         self._measures = {number: self._measure(number) for number in sorted(self.skeletons)}
@@ -129,6 +130,7 @@ class Library:
             table = tomllib.loads(raw.decode("utf-8")) if raw else {}
         except (ValueError, RecursionError):
             return {}
+        self._classes_author = table.get("author") if isinstance(table.get("author"), str) else None
         rows = table.get("mitigation", {})
         return rows if isinstance(rows, dict) else {}
 
@@ -147,6 +149,17 @@ class Library:
             except (ValueError, RecursionError):
                 problems.append("the file is not valid TOML")
         return Measure(self.skeletons[number], written, problems, row, text)
+
+    def records(self, name):
+        """The records of a measure (or "rules") as {kind: [entries]}: `[[review]]` tables, in file order. A file
+        that cannot be read gives no record, which is the cautious reading."""
+        raw = _regular(self.data_dir / "records" / f"{name}.toml")
+        try:
+            table = tomllib.loads(raw.decode("utf-8")) if raw is not None else {}
+        except (ValueError, RecursionError):
+            return {}
+        return {kind: [row for row in rows if isinstance(row, dict)] for kind, rows in table.items()
+                if isinstance(rows, list)}
 
     def ids(self):
         return tuple(self._measures)

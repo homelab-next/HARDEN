@@ -1,0 +1,179 @@
+# The class of each mitigation (design 2.4), and the role that approves its change. This table is content: it has an
+# author, it is reviewed like the rules, and a mitigation with no row counts as auth-path and network-path together.
+author = "model:assistant"
+
+[mitigation.M1013]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1015]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1016]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1017]
+classes = ["people"]
+approver = "system-owner"
+
+[mitigation.M1018]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1019]
+classes = ["people"]
+approver = "system-owner"
+
+[mitigation.M1020]
+classes = ["network-path"]
+approver = "network-admin"
+
+[mitigation.M1021]
+classes = ["network-path"]
+approver = "network-admin"
+
+[mitigation.M1022]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1024]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1025]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1026]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1027]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1028]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1029]
+classes = ["data-protection"]
+approver = "system-owner"
+
+[mitigation.M1030]
+classes = ["network-path"]
+approver = "network-admin"
+
+[mitigation.M1031]
+classes = ["network-path"]
+approver = "network-admin"
+
+[mitigation.M1032]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1033]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1034]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1035]
+classes = ["network-path"]
+approver = "network-admin"
+
+[mitigation.M1036]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1037]
+classes = ["network-path"]
+approver = "network-admin"
+
+[mitigation.M1038]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1039]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1040]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1041]
+classes = ["data-protection"]
+approver = "system-owner"
+
+[mitigation.M1042]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1043]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1044]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1045]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1046]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1047]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1048]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1049]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1050]
+classes = ["execution-control"]
+approver = "system-owner"
+
+[mitigation.M1051]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1052]
+classes = ["auth-path"]
+approver = "identity-admin"
+
+[mitigation.M1053]
+classes = ["data-protection"]
+approver = "system-owner"
+
+[mitigation.M1054]
+classes = ["maintenance"]
+approver = "system-owner"
+
+[mitigation.M1055]
+classes = ["no-measure"]
+approver = "system-owner"
+
+[mitigation.M1056]
+classes = ["no-measure"]
+approver = "system-owner"
+
+[mitigation.M1057]
+classes = ["data-protection"]
+approver = "system-owner"
+
+[mitigation.M1060]
+classes = ["maintenance"]
+approver = "system-owner"
