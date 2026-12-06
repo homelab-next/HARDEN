@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 RUN = [sys.executable, "-m", "attackharden"]            # this library's command
-MCP = None                                             # task 9 sets it
+MCP = [sys.executable, "-m", "attackharden.mcp"]        # its MCP server, or None
 
 HERE = Path(__file__).resolve().parent
 SHAPES = HERE / "contract_shapes.json"
