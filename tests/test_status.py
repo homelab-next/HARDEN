@@ -71,6 +71,22 @@ class Of(unittest.TestCase):
         library = lib({"measures/M1001": WRITTEN}, {"M1001": text})
         self.assertEqual(status.of(library.measure("M1001"), "windows", library.records("M1001")), "drafted")
 
+    def test_a_persons_fail_is_not_cancelled_by_a_pass_that_does_not_count(self):
+        m = lib({"measures/M1001": WRITTEN}).measure("M1001")
+        base = record(m.sha256, "person:b") + record(m.sha256, "person:c", "fail")
+        for later, word in (("person:a", "drafted"), ("model:x", "drafted"), ("x", "drafted"), ("person:C", "drafted"),
+                            ("person:d", "reviewed")):
+            with self.subTest(later=later):
+                text = base + record(m.sha256, later)
+                library = lib({"measures/M1001": WRITTEN}, {"M1001": text})
+                self.assertEqual(status.of(library.measure("M1001"), "windows", library.records("M1001")), word)
+
+    def test_a_later_fail_by_anyone_decides(self):
+        m = lib({"measures/M1001": WRITTEN}).measure("M1001")
+        text = record(m.sha256, "person:b") + record(m.sha256, "model:x", "fail")
+        library = lib({"measures/M1001": WRITTEN}, {"M1001": text})
+        self.assertEqual(status.of(library.measure("M1001"), "windows", library.records("M1001")), "drafted")
+
     def test_a_review_of_another_hash_is_drafted(self):
         text = record("0" * 64, "person:b")
         library = lib({"measures/M1001": WRITTEN}, {"M1001": text})

@@ -26,14 +26,22 @@ def _person(who):
 
 
 def _reviewed(entries, sha256, author):
-    """Whether the latest review of this hash passes, and some passing review is a person's other than the author."""
-    mine = [e for e in entries if e.get("sha256") == sha256]
-    if not mine or mine[-1].get("verdict") != "pass":
-        # a fail written after the last pass decides, whatever the dates say
-        return False
+    """Whether this hash stands reviewed: read the reviews in order. A pass counts only from a `person:` other than the
+    author. A fail by anyone stands until a counting pass by a reviewer who is none of those who failed; a pass that
+    does not count, or is by one who failed, changes nothing."""
     own = _name(author) if isinstance(author, str) else ""
     own = _person(author) or own
-    return any(e.get("verdict") == "pass" and _person(e.get("reviewer")) not in (None, own) for e in mine)
+    passed, failers = False, set()
+    for entry in entries:
+        if entry.get("sha256") != sha256:
+            continue
+        who = _person(entry.get("reviewer"))
+        if entry.get("verdict") != "pass":
+            passed = False
+            failers.add(who or "?" + _name(entry.get("reviewer")))
+        elif who not in (None, own) and who not in failers:
+            passed, failers = True, set()
+    return passed
 
 
 def of(measure, platform, records):
