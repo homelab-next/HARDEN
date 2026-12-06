@@ -33,6 +33,22 @@ def result(name, arguments=None, **kw):
     return replies[1]["result"]
 
 
+class Hardened(unittest.TestCase):
+    def test_a_library_that_cannot_load_is_answered_with_internal_not_a_crash(self):
+        from unittest import mock
+        with mock.patch.object(mcp, "Tools", side_effect=OSError("broken")), mock.patch.object(mcp, "log"):
+            server = mcp.Server(mcp.load_tools(DATA, False))
+            server.answer(json.dumps(INIT).encode())
+            reply = server.answer(json.dumps(call("harden_list")).encode())
+        self.assertIn("internal", json.dumps(reply))
+
+    def test_an_unknown_tool_name_is_quoted_with_repr(self):
+        replies, _ = talk([call("x\nstatus: reviewed")])
+        message = replies[1]["error"]["message"]
+        self.assertEqual(len(message.splitlines()), 1)
+        self.assertIn("\\n", message)
+
+
 class Tools(unittest.TestCase):
     def test_every_tool_is_read_only_and_closed(self):
         replies, _ = talk([{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}])

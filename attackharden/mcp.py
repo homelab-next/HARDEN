@@ -255,6 +255,24 @@ TOOL_LIST = [
 ARGUMENTS = {tool["name"]: set(tool["inputSchema"]["properties"]) for tool in TOOL_LIST}
 
 
+class Unavailable:
+    """The tools when the library cannot be loaded: every call is answered with `internal`, and the server goes on."""
+    private = True
+
+    def __getattr__(self, name):
+        def fail(arguments):
+            raise RuntimeError("the library could not be loaded")
+        return fail
+
+
+def load_tools(data_dir, private):
+    try:
+        return Tools(data_dir, private)
+    except Exception:
+        log(traceback.format_exc())
+        return Unavailable()
+
+
 class Server:
     def __init__(self, tools):
         self.tools = tools
@@ -342,7 +360,7 @@ class Server:
     def call(self, params):
         name, arguments = params.get("name"), params.get("arguments", {})
         if not isinstance(name, str) or name not in ARGUMENTS:
-            raise ProtocolError(INVALID_PARAMS, clean(f"Unknown tool: {str(name)[:100]}", ERROR_CAP))
+            raise ProtocolError(INVALID_PARAMS, clean(f"Unknown tool: {name[:100]!r}" if isinstance(name, str) else "Unknown tool", ERROR_CAP))
         if not isinstance(arguments, dict):
             raise ProtocolError(INVALID_PARAMS, "arguments must be an object")
         command = name.removeprefix("harden_")
@@ -423,8 +441,9 @@ def main(argv=None):
     sink = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
     sys.stdout = sys.stderr
-    tools = Tools(args.data or DATA, args.data is not None)
-    log(f"serving {len(tools.library.ids())} measures, read-only")
+    tools = load_tools(args.data or DATA, args.data is not None)
+    log(f"serving {len(tools.library.ids())} measures, read-only" if isinstance(tools, Tools)
+        else "the library could not be loaded: every call is answered with an error")
     try:
         serve(Server(tools), sys.stdin.buffer, sink)
         sink.close()

@@ -101,10 +101,25 @@ class Command(unittest.TestCase):
 
     def test_a_context_is_refused(self):
         code, out, err = run("catalogue", "--json", "--context", "somewhere")
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("public", err)
+        answer = json.loads(out)
+        self.assertEqual((code, err, answer["ok"], answer["error"]["code"]), (1, "", False, "rejected"))
+        self.assertIn("public", answer["error"]["message"])
         code, out, _ = run("catalogue", "--json", env={"FAMILY_PRIVATE_DIR": "/nonexistent"})
         self.assertEqual(code, 0)
+
+    def test_a_date_must_be_a_real_day(self):
+        for bad in ("2026-13-45", "2026-02-30", "2025-02-29", "2026-00-10", "0000-01-01"):
+            with self.subTest(date=bad):
+                self.assertEqual(run("catalogue", "--json", "--date", bad)[0], 2)
+        for good in ("2026-12-06", "2024-02-29"):
+            self.assertEqual(run("catalogue", "--json", "--date", good)[0], 0)
+
+    def test_a_rejected_measure_keeps_the_cautious_effect(self):
+        bad = (FIXTURES / "no-rollback.toml").read_text(encoding="utf-8")
+        data = make_data(files={"measures/M1001": bad}, classes=CLASSES)
+        found, rejected = catalogue.build(Library(data))
+        self.assertEqual(rejected, ["M1001"])
+        self.assertEqual({i["id"]: i["action_effect"] for i in found["items"]}["M1001"], "destructive")
 
     def test_strat2task_accepts_it(self):
         if not STRAT2TASK.is_dir():

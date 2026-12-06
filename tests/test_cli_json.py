@@ -95,6 +95,22 @@ class Clean(unittest.TestCase):
                 self.assertNotIn(str(elsewhere), text)
                 self.assertNotIn(str(REPO), text)
 
+    def test_an_internal_error_prints_no_traceback_unless_asked(self):
+        import contextlib
+        import io
+        import os
+        from unittest import mock
+        from attackharden import cli
+        for flag, shown in ((None, False), ("1", True)):
+            err = io.StringIO()
+            env = {"HARDENPLAN_DEBUG": flag} if flag else {}
+            with mock.patch.dict(os.environ, env), mock.patch.dict(cli.RUNNERS, {"list": mock.Mock(side_effect=OSError("x"))}), \
+                    contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                code = cli.main(["list"])
+            self.assertEqual(code, 1)
+            self.assertEqual("Traceback" in err.getvalue(), shown, err.getvalue())
+            self.assertNotIn(str(REPO), err.getvalue() if not shown else "")
+
     def test_the_same_bytes_under_another_environment(self):
         other = {"TZ": "Pacific/Kiritimati", "LC_ALL": "C", "LANG": "C", "PYTHONHASHSEED": "7", "HOME": str(tmp())}
         for argv in self.CASES:

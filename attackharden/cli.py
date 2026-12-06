@@ -254,8 +254,9 @@ def execute(args):
         code, message, near = refusal(args, error)
         return refuse(code, message, nearest=near)
     except Exception:   # a program still gets an answer; the detail is not for it
-        traceback.print_exc()
-        return refuse("internal", "the files could not be read; standard error has the detail")
+        if os.environ.get("HARDENPLAN_DEBUG"):
+            traceback.print_exc()
+        return refuse("internal", "the files could not be read (set HARDENPLAN_DEBUG=1 for the detail)")
 
 
 class BadArguments(Exception):
