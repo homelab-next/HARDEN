@@ -317,6 +317,7 @@ def parser(kind=argparse.ArgumentParser):
     of.add_argument("id")
     add("check", "check the written files")
     shot = add("catalogue", "every item, for another library to match against")
+    shot.add_argument("--context", help="refused: a catalogue is public")
     shot.add_argument("--date", help="the day the snapshot is taken, YYYY-MM-DD; without it none is written")
     add("describe", "what this library emits, for a program that has never seen it")
     return top
