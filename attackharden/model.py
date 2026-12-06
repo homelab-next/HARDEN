@@ -12,6 +12,12 @@ PHASES = ("coordinate", "normalize", "prepare", "pilot", "rollout", "verify", "r
 CLASSES = ("auth-path", "network-path", "execution-control", "data-protection", "maintenance", "cloud", "people",
            "no-measure")
 LOCKOUT = ("auth-path", "network-path")
+# the role that approves a class (design 2.4)
+APPROVER = {"auth-path": "identity-admin", "network-path": "network-admin", "execution-control": "system-owner",
+            "data-protection": "system-owner", "maintenance": "system-owner", "cloud": "cloud-admin",
+            "people": "system-owner", "no-measure": "system-owner"}
+# a class that stands alone: it is a statement that nothing is planned, so no other class may sit beside it
+ALONE = ("no-measure", "people")
 ANSWERS = ("make-permanent", "replace", "lift", "keep", "lifted-by-clear")
 SECTIONS = ("summary", "mitre", "techniques", "measure", "prereq", "breaks", "rollback", "verify", "residual",
             "d3fend", "csf", "sources")

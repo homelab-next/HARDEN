@@ -11,7 +11,7 @@ import tomllib
 from pathlib import Path
 
 from . import checks, contract
-from .model import SECTIONS, UnknownId, UnknownPlatform, UnknownSection
+from .model import ALONE, APPROVER, CLASSES, ROLES, SECTIONS, UnknownId, UnknownPlatform, UnknownSection
 
 DATA = Path(__file__).resolve().parent / "data"
 ID = re.compile(r"M\d{4}")
@@ -32,6 +32,32 @@ def _regular(path):
 
 def _folder(path):
     return [] if path.is_symlink() or not path.is_dir() else sorted(path.iterdir())
+
+
+def _row_problems(row):
+    """What is wrong with one row of the classes table: a row that is not sound reads as the lock-out pair."""
+    if not isinstance(row, dict):
+        return ["the row must be a table"]
+    out = [f"unknown key {str(k)[:40]!r}" for k in sorted(row, key=str) if k not in ("classes", "approver", "status")]
+    classes = row.get("classes")
+    if not isinstance(classes, list) or not classes:
+        out.append("classes must be a non-empty list")
+        classes = []
+    known = [c for c in classes if isinstance(c, str) and c in CLASSES]
+    if len(known) != len(classes):
+        out.append("a class or the approver is not a known word")
+    if len(set(known)) != len(known):
+        out.append("a class is listed twice")
+    if any(c in ALONE for c in known) and len(known) > 1:
+        out.append("no-measure and people stand alone: no other class may be listed with them")
+    approver = row.get("approver")
+    if approver not in ROLES:
+        out.append("a class or the approver is not a known word")
+    elif known and approver not in {APPROVER[c] for c in known}:
+        out.append(f"the approver {approver} does not fit the class")
+    if "status" in row and row["status"] != "drafted":
+        out.append("status must be drafted: a status is computed from records, never typed")
+    return list(dict.fromkeys(out))
 
 
 class Measure:
@@ -125,14 +151,25 @@ class Library:
                                                "measures": {n: m.sha256 for n, m in self._measures.items()}})
 
     def _read_classes(self):
+        """The table's rows; what is wrong with the table is kept in `classes_problems`, one line each."""
+        self.classes_problems = []
         raw = self.rules.get("classes.toml")
         try:
             table = tomllib.loads(raw.decode("utf-8")) if raw else {}
         except (ValueError, RecursionError):
+            self.classes_problems.append("classes: the table is not valid TOML, so no row is read")
             return {}
+        for key in sorted(table, key=str):
+            if key not in ("author", "mitigation"):
+                self.classes_problems.append(f"classes: unknown top-level key {str(key)[:40]!r}")
         self._classes_author = table.get("author") if isinstance(table.get("author"), str) else None
         rows = table.get("mitigation", {})
-        return rows if isinstance(rows, dict) else {}
+        if not isinstance(rows, dict):
+            self.classes_problems.append("classes: mitigation must be a table of rows")
+            return {}
+        for number, row in sorted(rows.items(), key=lambda kv: str(kv[0])):
+            self.classes_problems += [f"classes: {str(number)[:40]}: {p}" for p in _row_problems(row)]
+        return rows
 
     def _measure(self, number):
         row = self._classes.get(number)

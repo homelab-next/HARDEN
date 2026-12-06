@@ -45,13 +45,14 @@ def _reviewed(entries, sha256, author):
 
 
 def of(measure, platform, records):
-    row = measure.classes_row or {}
-    if "no-measure" in (row.get("classes") or []):
-        return "external"
-    if measure.written is None and not measure.problems:
-        return "skeleton"
+    row = measure.classes_row
+    classes = row.get("classes") if isinstance(row, dict) else None
     if measure.problems:
         return "rejected"
+    if isinstance(classes, list) and classes == ["no-measure"]:
+        return "external"
+    if measure.written is None:
+        return "skeleton"
     written = measure.written
     if str(platform).casefold() not in {str(p).casefold() for p in (written.get("platform") or {})}:
         return "skeleton"

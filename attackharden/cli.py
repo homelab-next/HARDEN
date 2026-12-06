@@ -126,9 +126,7 @@ def problems_of(library):
     for number, row in sorted(library._classes.items()):
         if number not in library.ids():
             found.append(f"classes: {str(number)[:40]}: no mitigation has this ID")
-        elif not isinstance(row, dict) or any(c not in model.CLASSES for c in row.get("classes", [])) \
-                or row.get("approver") not in model.ROLES:
-            found.append(f"classes: {number}: a class or the approver is not a known word")
+    found += library.classes_problems
     return found
 
 
