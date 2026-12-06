@@ -1,2 +1,11 @@
 HARDEN: Halt Attack Routes, Deploy Enhancements, Normalize
 Licensed under the Apache License, Version 2.0
+
+This project uses MITRE ATT&CK (Enterprise 20.1), https://attack.mitre.org. The files under attackharden/data/attack/
+reproduce its content (technique and mitigation text).
+
+Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+"(c) 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+MITRE grants a non-exclusive, royalty-free license to use ATT&CK for research, development, and commercial purposes,
+provided that MITRE's copyright designation and this license are reproduced in any copy. The full licence text and
+disclaimer are in README.md; the file's source and hash are in attackharden/data/attack/_meta.json.
