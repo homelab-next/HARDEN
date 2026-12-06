@@ -7,13 +7,12 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parent.parent / "attackharden"
 # no module is let through
 ALLOWED = ()
-# the plan's list, and the other ways of the standard library to the same two things
-FORBIDDEN = frozenset({
-    "urllib", "http", "socket", "subprocess", "ssl", "ftplib", "smtplib", "asyncio", "ctypes",
-    "_ctypes", "_posixsubprocess", "_socket", "_ssl", "builtins", "concurrent", "imaplib", "importlib",
-    "multiprocessing", "nt", "poplib", "posix", "pty", "socketserver", "webbrowser", "wsgiref", "xmlrpc"})
+# the only modules of the standard library the package imports: a closed list, so a module nobody thought of (one that
+# opens a socket, runs a file, imports a name it is given) is refused until a person adds it here
+IMPORTS = frozenset({"argparse", "collections", "difflib", "hashlib", "json", "math", "os", "pathlib", "re", "sys",
+                     "time", "tomllib", "traceback", "unicodedata"})
 OS_CALLS = frozenset({"system", "popen", "startfile", "fork", "forkpty", "kill", "killpg"})
-BUILTINS = frozenset({"__import__", "eval", "exec"})
+BUILTINS = frozenset({"__import__", "eval", "exec", "compile", "__builtins__", "__loader__", "__spec__"})
 
 
 def _acting(name):
@@ -32,18 +31,22 @@ def faults(path):
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found += [(node.lineno, f"imports {a.name.split('.')[0]}") for a in node.names
-                      if a.name.split(".")[0] in FORBIDDEN]
+                      if a.name.split(".")[0] not in IMPORTS]
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
-            root = node.module.split(".")[0]
-            if root in FORBIDDEN:
+            root = (node.module or "").split(".")[0]
+            if root not in IMPORTS:
                 found.append((node.lineno, f"imports {root}"))
             elif root == "os":
                 found += [(node.lineno, f"imports os.{a.name}") for a in node.names if _acting(a.name) or a.name == "*"]
+            elif root == "sys":
+                found += [(node.lineno, f"imports sys.{a.name}") for a in node.names if a.name in ("modules", "*")]
         elif isinstance(node, ast.Attribute):
             base = node.value
             name = base.id if isinstance(base, ast.Name) else base.attr if isinstance(base, ast.Attribute) else None
             if name in os_names and _acting(node.attr):
                 found.append((node.lineno, f"uses os.{node.attr}"))
+            elif name == "sys" and node.attr == "modules":
+                found.append((node.lineno, "uses sys.modules"))
         elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
             if node.id in BUILTINS:
                 found.append((node.lineno, f"uses {node.id}"))
@@ -88,6 +91,18 @@ class NoAction(unittest.TestCase):
                        "import os\ngetattr(os, 'system')\n", "__import__('socket')\n", "eval('1')\n", "exec('1')\n"):
             with self.subTest(source=source):
                 self.assertTrue(self.found(source))
+
+    def test_the_holes_of_a_deny_list_are_closed(self):
+        for source in ("import logging.handlers\n", "from logging import handlers\n", "import telnetlib\n",
+                       "import runpy\n", "import pkgutil\n", "import pickle\n", "compile('1', 'x', 'eval')\n",
+                       "__builtins__['open']\n", "import sys\nsys.modules['os'].system('x')\n",
+                       "from sys import modules\n", "import xmlrpc.client\n", "import code\n", "import imp\n",
+                       "from pkgutil import resolve_name\n"):
+            with self.subTest(source=source):
+                self.assertTrue(self.found(source), source)
+
+    def test_a_submodule_of_an_allowed_module_passes(self):
+        self.assertEqual(self.found("import os.path\nimport collections.abc\nfrom os import path\n"), [])
 
     def test_harmless_code_passes(self):
         self.assertEqual(self.found("import os\nimport json, re\nfrom pathlib import Path\nos.environ.get('A')\n"
