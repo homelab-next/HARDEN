@@ -35,5 +35,29 @@ def run(*args, env=None, cwd=None, module="attackharden"):
     return done.returncode, done.stdout.decode("utf-8"), done.stderr.decode("utf-8")
 
 
+def make_data(files=None, classes=None, records=None, rules=None):
+    """A data folder for a test: the skeleton of the small STIX fixture, then invented files.
+
+    files: {"measures/M1001": toml text}; classes: the text of rules/classes.toml; records: {"M1001": text}.
+    """
+    from attackharden import build
+    import json
+    data = tmp() / "data"
+    bundle = json.loads((REPO / "tests" / "fixtures" / "stix-small.json").read_text(encoding="utf-8"))
+    found = build.skeleton(bundle)
+    build.write(found, build.meta(bundle, b"fixture", found), data / "attack")
+    for name, text in (files or {}).items():
+        path = data / f"{name}.toml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    for folder, group in (("rules", {"classes": classes, **(rules or {})}), ("records", records or {})):
+        for name, text in group.items():
+            if text is not None:
+                path = data / folder / f"{name}.toml"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+    return data
+
+
 class Case(unittest.TestCase):
     pass

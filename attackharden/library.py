@@ -1,0 +1,156 @@
+"""The library by mitigation ID: the generated skeleton, any written measure, and the hashes a review names.
+
+A file that is a link is never followed, so a data folder cannot lead the reader outside itself. A written measure that
+fails its checks is not served: its skeleton text is, with the reason in `problems`.
+"""
+
+import difflib
+import json
+import re
+import tomllib
+from pathlib import Path
+
+from . import contract
+from .model import SECTIONS, UnknownId, UnknownPlatform, UnknownSection
+
+DATA = Path(__file__).resolve().parent / "data"
+ID = re.compile(r"M\d{4}")
+# the bytes of one file read: the generated skeletons are under a tenth of it
+FILE_CAP = 2_000_000
+PER_PLATFORM = ("measure", "prereq", "breaks", "rollback", "verify", "residual")
+
+
+def _regular(path):
+    """The file's bytes, or None where it is not a plain file (a link is not followed) or too large."""
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > FILE_CAP:
+            return None
+        return path.read_bytes()
+    except OSError:
+        return None
+
+
+def _folder(path):
+    return [] if path.is_symlink() or not path.is_dir() else sorted(path.iterdir())
+
+
+class Measure:
+    """One mitigation: its skeleton, what is written for it, and what is wrong with that."""
+
+    def __init__(self, entry, written, problems, classes_row, text):
+        self.skeleton = entry
+        self.id = entry["id"]
+        self.name = entry["name"]
+        self.platforms = tuple(sorted({p.lower() for p in entry.get("platforms", [])}))
+        self.techniques = entry["techniques"]
+        self.written, self.problems = written, list(problems)
+        self.classes_row = classes_row
+        self.sha256 = contract.sha256({"skeleton": entry, "written": text, "classes": classes_row})
+
+    @property
+    def served(self):
+        """What is written, where it passes its checks; else None, and the skeleton text is all there is."""
+        return None if self.problems else self.written
+
+    def _platform(self, platform):
+        if platform is None:
+            return None
+        folded = str(platform).casefold()
+        if folded not in self.platforms:
+            raise UnknownPlatform(f"{self.id} does not list the platform {str(platform)[:40]!r}; valid: "
+                                  f"{', '.join(self.platforms) or 'none'}")
+        return folded
+
+    def _written_platform(self, platform):
+        found = (self.served or {}).get("platform", {})
+        return found.get(platform) if isinstance(found, dict) else None
+
+    def section(self, name, platform=None):
+        """(the text, the sections that have none): the text is "" where there is nothing to say."""
+        if name not in SECTIONS:
+            raise UnknownSection(f"no section {str(name)[:40]!r}; valid: {', '.join(SECTIONS)}")
+        platform = self._platform(platform)
+        if name == "mitre":
+            return self.skeleton["description"], []
+        if name == "techniques":
+            rows = [t for t in self.techniques if platform is None
+                    or platform in {p.lower() for p in t.get("platforms", [])}]
+            texts = [f"{t['id']} {t['name']}\n{t['description']}" for t in rows]
+            return ("\n\n".join(texts), []) if texts else ("", [name])
+        written = self.served
+        if written is None:
+            return "", [name]
+        if name in PER_PLATFORM:
+            if platform is not None:
+                own = self._written_platform(platform) or {}
+                text = own.get(name, "")
+                return (text, []) if text else ("", [name])
+            blocks = [f"## {p}\n{(self._written_platform(p) or {}).get(name, '')}" for p in self.platforms
+                      if (self._written_platform(p) or {}).get(name)]
+            return ("\n\n".join(blocks), []) if blocks else ("", [name])
+        if name == "sources":
+            rows = written.get("source", [])
+            texts = [" ".join(f"{k}: {v}" for k, v in sorted(row.items())) for row in rows if isinstance(row, dict)]
+            return ("\n".join(texts), []) if texts else ("", [name])
+        value = written.get(name)
+        if isinstance(value, list):
+            value = "\n".join(str(v) for v in value)
+        return (value, []) if isinstance(value, str) and value else ("", [name])
+
+
+class Library:
+    def __init__(self, data_dir=None):
+        self.data_dir = Path(data_dir) if data_dir is not None else DATA
+        meta = _regular(self.data_dir / "attack" / "_meta.json")
+        self.meta = json.loads(meta.decode("utf-8")) if meta else {}
+        self.attack_version = self.meta.get("attack_version")
+        self.skeletons = {}
+        for path in _folder(self.data_dir / "attack"):
+            if re.fullmatch(r"M\d{4}\.json", path.name):
+                raw = _regular(path)
+                if raw is not None:
+                    self.skeletons[path.stem] = json.loads(raw.decode("utf-8"))
+        self.rules = {}
+        for path in _folder(self.data_dir / "rules"):
+            raw = _regular(path)
+            if raw is not None and path.suffix == ".toml":
+                self.rules[path.name] = raw
+        self.rules_sha256 = contract.sha256({name: raw.decode("utf-8", "replace")
+                                             for name, raw in sorted(self.rules.items())})
+        self._classes = self._read_classes()
+        self._measures = {number: self._measure(number) for number in sorted(self.skeletons)}
+        self.content_sha256 = contract.sha256({"attack_version": self.attack_version,
+                                               "measures": {n: m.sha256 for n, m in self._measures.items()}})
+
+    def _read_classes(self):
+        raw = self.rules.get("classes.toml")
+        try:
+            table = tomllib.loads(raw.decode("utf-8")) if raw else {}
+        except (ValueError, RecursionError):
+            return {}
+        rows = table.get("mitigation", {})
+        return rows if isinstance(rows, dict) else {}
+
+    def _measure(self, number):
+        row = self._classes.get(number)
+        written, problems, text = None, [], None
+        raw = _regular(self.data_dir / "measures" / f"{number}.toml")
+        if raw is not None:
+            text = raw.decode("utf-8", "replace")
+            try:
+                written = tomllib.loads(text)
+            except (ValueError, RecursionError):
+                problems.append("the file is not valid TOML")
+        return Measure(self.skeletons[number], written, problems, row, text)
+
+    def ids(self):
+        return tuple(self._measures)
+
+    def measure(self, number):
+        try:
+            return self._measures[number]
+        except (KeyError, TypeError):
+            raise UnknownId(str(number)[:40]) from None
+
+    def nearest(self, text, n=3):
+        return difflib.get_close_matches(str(text)[:40], self._measures, n=n, cutoff=0.5)

@@ -24,3 +24,15 @@ class Rejected(Exception):
 
 class BadInput(Exception):
     """Input that cannot be read at all (exit 2)."""
+
+
+class UnknownId(KeyError):
+    """An ID the library does not have; the text is the ID as given."""
+
+
+class UnknownSection(ValueError):
+    """A section the library does not have; the text names the valid ones."""
+
+
+class UnknownPlatform(ValueError):
+    """A platform the measure does not list; the text names the valid ones."""
