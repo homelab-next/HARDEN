@@ -1,0 +1,730 @@
+{
+ "description": "Employ network appliances and endpoint software to filter ingress, egress, and lateral network traffic. This includes protocol-based filtering, enforcing firewall rules, and blocking or restricting traffic based on predefined conditions to limit adversary movement and data exfiltration. This mitigation can be implemented through the following measures:\n\nIngress Traffic Filtering:\n\n- Use Case: Configure network firewalls to allow traffic only from authorized IP addresses to public-facing servers.\n- Implementation: Limit SSH (port 22) and RDP (port 3389) traffic to specific IP ranges.\n\nEgress Traffic Filtering:\n\n- Use Case: Use firewalls or endpoint security software to block unauthorized outbound traffic to prevent data exfiltration and command-and-control (C2) communications.\n- Implementation: Block outbound traffic to known malicious IPs or regions where communication is unexpected.\n\nProtocol-Based Filtering:\n\n- Use Case: Restrict the use of specific protocols that are commonly abused by adversaries, such as SMB, RPC, or Telnet, based on business needs.\n- Implementation: Disable SMBv1 on endpoints to prevent exploits like EternalBlue.\n\nNetwork Segmentation:\n\n- Use Case: Create network segments for critical systems and restrict communication between segments unless explicitly authorized.\n- Implementation: Implement VLANs to isolate IoT devices or guest networks from core business systems.\n\nApplication Layer Filtering:\n\n- Use Case: Use proxy servers or Web Application Firewalls (WAFs) to inspect and block malicious HTTP/S traffic.\n- Implementation: Configure a WAF to block SQL injection attempts or other web application exploitation techniques.",
+ "id": "M1037",
+ "name": "Filter Network Traffic",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Consider using the host firewall to restrict file sharing communications such as SMB. (Citation: Microsoft Preventing SMB)",
+   "id": "T1021.002",
+   "name": "SMB/Windows Admin Shares",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "VNC defaults to TCP ports 5900 for the server, 5800 for browser access, and 5500 for a viewer in listening mode. Filtering or blocking these ports will inhibit VNC traffic utilizing default ports.",
+   "id": "T1021.005",
+   "name": "VNC",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Enforce proxies and use dedicated servers for services such as DNS and only allow those systems to communicate over respective ports/protocols, instead of all systems within a network. Cloud service providers support IP-based restrictions when accessing cloud resources. Consider using IP allowlisting along with user account management to ensure that data access is restricted not only to valid users but only from expected IP ranges to mitigate the use of stolen credentials to access data.",
+   "id": "T1048",
+   "name": "Exfiltration Over Alternative Protocol",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Enforce proxies and use dedicated servers for services such as DNS and only allow those systems to communicate over respective ports/protocols, instead of all systems within a network. ",
+   "id": "T1048.001",
+   "name": "Exfiltration Over Symmetric Encrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Enforce proxies and use dedicated servers for services such as DNS and only allow those systems to communicate over respective ports/protocols, instead of all systems within a network. ",
+   "id": "T1048.002",
+   "name": "Exfiltration Over Asymmetric Encrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Enforce proxies and use dedicated servers for services such as DNS and only allow those systems to communicate over respective ports/protocols, instead of all systems within a network. ",
+   "id": "T1048.003",
+   "name": "Exfiltration Over Unencrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Use network appliances to filter ingress or egress traffic and perform protocol-based filtering. Configure software on endpoints to filter network traffic.",
+   "id": "T1071",
+   "name": "Application Layer Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Restrict and monitor outbound web traffic (HTTP/HTTPS) from critical servers to only approved destinations. Limiting the ability to initiate outbound HTTP/HTTPS connections, especially from public-facing servers, can prevent attackers from using tools like curl or wget to communicate with external C2 servers or download malicious payloads.",
+   "id": "T1071.001",
+   "name": "Web Protocols",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Filter outbound FTP/SFTP traffic from sensitive systems, allowing file transfers only to trusted internal or known IP addresses. This measure can prevent attackers from transferring data or payloads via FTP/SFTP channels to or from unauthorized external systems.",
+   "id": "T1071.002",
+   "name": "File Transfer Protocols",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Limit the ability of servers and critical systems to initiate outbound email communications. Filtering SMTP/IMAP/POP3 traffic to only trusted mail servers reduces the risk of attackers using compromised systems to exfiltrate data via email or to receive commands from attacker-controlled email accounts.",
+   "id": "T1071.003",
+   "name": "Mail Protocols",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Consider filtering DNS requests to unknown, untrusted, or known bad domains and resources. Resolving DNS requests with on-premise/proxy servers may also disrupt adversary attempts to conceal data within DNS packets. ",
+   "id": "T1071.004",
+   "name": "DNS",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Consider filtering publish/subscribe protocol requests to untrusted or known bad resources over irregular ports (e.g. MQTT’s standard ports are 1883 or 8883).",
+   "id": "T1071.005",
+   "name": "Publish/Subscribe Protocols",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Traffic to known anonymity networks and C2 infrastructure can be blocked through the use of network allow and block lists. It should be noted that this kind of blocking may be circumvented by other techniques like [Domain Fronting](https://attack.mitre.org/techniques/T1090/004).",
+   "id": "T1090",
+   "name": "Proxy",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Traffic to known anonymity networks and C2 infrastructure can be blocked through the use of network allow and block lists. It should be noted that this kind of blocking may be circumvented by other techniques like [Domain Fronting](https://attack.mitre.org/techniques/T1090/004).",
+   "id": "T1090.003",
+   "name": "Multi-hop Proxy",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Filter network traffic to prevent use of protocols across the network boundary that are unnecessary.  If VMCI is not required in ESXi environments, consider restricting guest virtual machines from accessing VMCI services.(Citation: Broadcom VMCI Firewall)",
+   "id": "T1095",
+   "name": "Non-Application Layer Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Use network filtering to block outbound traffic from compromised systems to unapproved external destinations. Restricting access to known, trusted IP addresses and protocols can prevent attackers from downloading malicious tools or payloads onto compromised servers after gaining initial access.",
+   "id": "T1105",
+   "name": "Ingress Tool Transfer",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "\nBlock SMB traffic from exiting an enterprise network with egress filtering or by blocking TCP ports 139, 445 and UDP port 137. Filter or block WebDAV protocol traffic from exiting the network. If access to external resources over SMB and WebDAV is necessary, then traffic should be tightly limited with allowlisting. (Citation: US-CERT SMB Security) (Citation: US-CERT APT Energy Oct 2017)",
+   "id": "T1187",
+   "name": "Forced Authentication",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Restrict outbound network traffic from public-facing servers to prevent unauthorized connections from initiating communications with attacker-controlled infrastructure. While this may not prevent the initial exploitation, it limits the attacker's ability to verify and control the compromised server post-exploit, reducing the overall impact of the attack.",
+   "id": "T1190",
+   "name": "Exploit Public-Facing Application",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Modify network and/or host firewall rules, as well as other network controls, to only allow legitimate BITS traffic.",
+   "id": "T1197",
+   "name": "BITS Jobs",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "execution"
+   ]
+  },
+  {
+   "description": "Mitigation of some variants of this technique could be achieved through the use of stateful firewalls, depending upon how it is implemented.",
+   "id": "T1205",
+   "name": "Traffic Signaling",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Mitigation of some variants of this technique could be achieved through the use of stateful firewalls, depending upon how it is implemented.",
+   "id": "T1205.001",
+   "name": "Port Knocking",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Mitigation of some variants of this technique could be achieved through the use of stateful firewalls, depending upon how it is implemented.",
+   "id": "T1205.002",
+   "name": "Socket Filters",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Use network appliances to filter ingress or egress traffic and perform protocol-based filtering. Configure software on endpoints to filter network traffic.",
+   "id": "T1218",
+   "name": "System Binary Proxy Execution",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Consider modifying host firewall rules to prevent egress traffic from verclsid.exe.",
+   "id": "T1218.012",
+   "name": "Verclsid",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Properly configure firewalls, application firewalls, and proxies to limit outgoing traffic to sites and services used by remote access software.",
+   "id": "T1219",
+   "name": "Remote Access Tools",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Properly configure firewalls, application firewalls, and proxies to limit outgoing traffic to sites and services used by remote access software.",
+   "id": "T1219.002",
+   "name": "Remote Desktop Software",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "When flood volumes exceed the capacity of the network connection being targeted, it is typically necessary to intercept the incoming traffic upstream to filter out the attack traffic from the legitimate traffic. Such defenses can be provided by the hosting Internet Service Provider (ISP) or by a 3rd party such as a Content Delivery Network (CDN) or providers specializing in DoS mitigations.(Citation: CERT-EU DDoS March 2017)\n\nDepending on flood volume, on-premises filtering may be possible by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport.(Citation: CERT-EU DDoS March 2017)\n\nAs immediate response may require rapid engagement of 3rd parties, analyze the risk associated to critical resources being affected by Network DoS attacks and create a disaster recovery plan/business continuity plan to respond to incidents.(Citation: CERT-EU DDoS March 2017)",
+   "id": "T1498",
+   "name": "Network Denial of Service",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "When flood volumes exceed the capacity of the network connection being targeted, it is typically necessary to intercept the incoming traffic upstream to filter out the attack traffic from the legitimate traffic. Such defenses can be provided by the hosting Internet Service Provider (ISP) or by a 3rd party such as a Content Delivery Network (CDN) or providers specializing in DoS mitigations.(Citation: CERT-EU DDoS March 2017)\n\nDepending on flood volume, on-premises filtering may be possible by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport.(Citation: CERT-EU DDoS March 2017)\n\nAs immediate response may require rapid engagement of 3rd parties, analyze the risk associated to critical resources being affected by Network DoS attacks and create a disaster recovery plan/business continuity plan to respond to incidents.(Citation: CERT-EU DDoS March 2017)",
+   "id": "T1498.001",
+   "name": "Direct Network Flood",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "When flood volumes exceed the capacity of the network connection being targeted, it is typically necessary to intercept the incoming traffic upstream to filter out the attack traffic from the legitimate traffic. Such defenses can be provided by the hosting Internet Service Provider (ISP) or by a 3rd party such as a Content Delivery Network (CDN) or providers specializing in DoS mitigations.(Citation: CERT-EU DDoS March 2017)\n\nDepending on flood volume, on-premises filtering may be possible by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport.(Citation: CERT-EU DDoS March 2017)\n\nAs immediate response may require rapid engagement of 3rd parties, analyze the risk associated to critical resources being affected by Network DoS attacks and create a disaster recovery plan/business continuity plan to respond to incidents.(Citation: CERT-EU DDoS March 2017)",
+   "id": "T1498.002",
+   "name": "Reflection Amplification",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Leverage services provided by Content Delivery Networks (CDN) or providers specializing in DoS mitigations to filter traffic upstream from services.(Citation: CERT-EU DDoS March 2017) Filter boundary traffic by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport. To defend against SYN floods, enable SYN Cookies.",
+   "id": "T1499",
+   "name": "Endpoint Denial of Service",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Leverage services provided by Content Delivery Networks (CDN) or providers specializing in DoS mitigations to filter traffic upstream from services.(Citation: CERT-EU DDoS March 2017) Filter boundary traffic by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport. To defend against SYN floods, enable SYN Cookies.",
+   "id": "T1499.001",
+   "name": "OS Exhaustion Flood",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Leverage services provided by Content Delivery Networks (CDN) or providers specializing in DoS mitigations to filter traffic upstream from services.(Citation: CERT-EU DDoS March 2017) Filter boundary traffic by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport.",
+   "id": "T1499.002",
+   "name": "Service Exhaustion Flood",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Leverage services provided by Content Delivery Networks (CDN) or providers specializing in DoS mitigations to filter traffic upstream from services.(Citation: CERT-EU DDoS March 2017) Filter boundary traffic by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport.",
+   "id": "T1499.003",
+   "name": "Application Exhaustion Flood",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Leverage services provided by Content Delivery Networks (CDN) or providers specializing in DoS mitigations to filter traffic upstream from services.(Citation: CERT-EU DDoS March 2017) Filter boundary traffic by blocking source addresses sourcing the attack, blocking ports that are being targeted, or blocking protocols being used for transport.",
+   "id": "T1499.004",
+   "name": "Application or System Exploitation",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Cloud service providers support IP-based restrictions when accessing cloud resources. Consider using IP allowlisting along with user account management to ensure that data access is restricted not only to valid users but only from expected IP ranges to mitigate the use of stolen credentials to access data.",
+   "id": "T1530",
+   "name": "Data from Cloud Storage",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Implement network-based filtering restrictions to prohibit data transfers to untrusted VPCs.",
+   "id": "T1537",
+   "name": "Transfer Data to Cloud Account",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Limit access to the Instance Metadata API. A properly configured Web Application Firewall (WAF) may help prevent external adversaries from exploiting Server-side Request Forgery (SSRF) attacks that allow access to the Cloud Instance Metadata API.(Citation: RedLock Instance Metadata API 2018)",
+   "id": "T1552",
+   "name": "Unsecured Credentials",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit access to the Instance Metadata API. A properly configured Web Application Firewall (WAF) may help prevent external adversaries from exploiting Server-side Request Forgery (SSRF) attacks that allow access to the Cloud Instance Metadata API.(Citation: RedLock Instance Metadata API 2018)",
+   "id": "T1552.005",
+   "name": "Cloud Instance Metadata API",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Use network appliances and host-based security software to block network traffic that is not necessary within the environment, such as legacy protocols that may be leveraged for AiTM conditions.",
+   "id": "T1557",
+   "name": "Adversary-in-the-Middle",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Use host-based security software to block LLMNR/NetBIOS/mDNS traffic. Enabling SMB Signing can stop NTLMv2 relay attacks.(Citation: byt3bl33d3r NTLM Relaying)(Citation: Secure Ideas SMB Relay)(Citation: Microsoft SMB Packet Signing)",
+   "id": "T1557.001",
+   "name": "Name Resolution Poisoning and SMB Relay",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider enabling DHCP Snooping and Dynamic ARP Inspection on switches to create mappings between IP addresses requested via DHCP and ARP tables and tie the values to a port on the switch that may block bogus traffic.(Citation: Cisco ARP Poisoning Mitigation 2016)(Citation: Juniper DAI 2020)",
+   "id": "T1557.002",
+   "name": "ARP Cache Poisoning",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider filtering DHCP traffic on ports 67 and 68 to/from unknown or untrusted DHCP servers. Additionally, port security may also be enabled on layer switches. Furthermore, consider enabling DHCP snooping on layer 2 switches as it will prevent DHCP spoofing attacks and starvation attacks. Consider tracking available IP addresses through a script or a tool. \n\nAdditionally, block DHCPv6 traffic and incoming router advertisements, especially if IPv6 is not commonly used in the network.(Citation: ntlm_relaying_kerberos_del)",
+   "id": "T1557.003",
+   "name": "DHCP Spoofing",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider using the host firewall to restrict file sharing communications such as SMB. (Citation: Microsoft Preventing SMB)",
+   "id": "T1570",
+   "name": "Lateral Tool Transfer",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Consider filtering network traffic to untrusted or known bad domains and resources. ",
+   "id": "T1572",
+   "name": "Protocol Tunneling",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Upon identifying a compromised network device being used to bridge a network boundary, block the malicious packets using an unaffected network device in path, such as a firewall or a router that has not been compromised.  Continue to monitor for additional activity and to ensure that the blocks are indeed effective.",
+   "id": "T1599",
+   "name": "Network Boundary Bridging",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Block Traffic\tUpon identifying a compromised network device being used to bridge a network boundary, block the malicious packets using an unaffected network device in path, such as a firewall or a router that has not been compromised.  Continue to monitor for additional activity and to ensure that the blocks are indeed effective.",
+   "id": "T1599.001",
+   "name": "Network Address Translation Traversal",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Apply extended ACLs to block unauthorized protocols outside the trusted network.(Citation: US-CERT TA17-156A SNMP Abuse 2017)",
+   "id": "T1602",
+   "name": "Data from Configuration Repository",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Apply extended ACLs to block unauthorized protocols outside the trusted network.(Citation: US-CERT TA17-156A SNMP Abuse 2017)",
+   "id": "T1602.001",
+   "name": "SNMP (MIB Dump)",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Apply extended ACLs to block unauthorized protocols outside the trusted network.(Citation: US-CERT TA17-156A SNMP Abuse 2017)",
+   "id": "T1602.002",
+   "name": "Network Device Configuration Dump",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Use web application firewalls, bot-management controls, and application-layer traffic filtering to restrict automated access to protected resources. Apply filtering using request characteristics, client/session reputation, behavioral signals, rate limits, and validated client or bot identity. Block, rate-limit, or challenge traffic that violates established access policies.",
+   "id": "T1696",
+   "name": "Anti-Automation Evasion",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Do not treat successful CAPTCHA completion alone as sufficient evidence that subsequent activity is human-generated. Continue evaluating requests using bot classification, request rate, client/session characteristics, token reuse, source reputation, and behavioral signals after successful challenge completion. Block or rate-limit activity that remains inconsistent with expected human use.",
+   "id": "T1696.001",
+   "name": "Automate CAPTCHA Completion",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Apply bot-management and application-layer filtering independently of whether a CAPTCHA challenge is triggered. Evaluate protected requests using behavioral, client/session, rate, reputation, token, and automation signals, and block or rate-limit activity that violates policy even when no CAPTCHA was presented.",
+   "id": "T1696.002",
+   "name": "Avoid CAPTCHA",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  }
+ ]
+}

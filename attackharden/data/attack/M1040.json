@@ -1,0 +1,664 @@
+{
+ "description": "Behavior Prevention on Endpoint refers to the use of technologies and strategies to detect and block potentially malicious activities by analyzing the behavior of processes, files, API calls, and other endpoint events. Rather than relying solely on known signatures, this approach leverages heuristics, machine learning, and real-time monitoring to identify anomalous patterns indicative of an attack. This mitigation can be implemented through the following measures:\n\nSuspicious Process Behavior:\n\n- Implementation: Use Endpoint Detection and Response (EDR) tools to monitor and block processes exhibiting unusual behavior, such as privilege escalation attempts.\n- Use Case: An attacker uses a known vulnerability to spawn a privileged process from a user-level application. The endpoint tool detects the abnormal parent-child process relationship and blocks the action.\n\nUnauthorized File Access:\n\n- Implementation: Leverage Data Loss Prevention (DLP) or endpoint tools to block processes attempting to access sensitive files without proper authorization.\n- Use Case: A process tries to read or modify a sensitive file located in a restricted directory, such as /etc/shadow on Linux or the SAM registry hive on Windows. The endpoint tool identifies this anomalous behavior and prevents it.\n\nAbnormal API Calls:\n\n- Implementation: Implement runtime analysis tools to monitor API calls and block those associated with malicious activities.\n- Use Case: A process dynamically injects itself into another process to hijack its execution. The endpoint detects the abnormal use of APIs like `OpenProcess` and `WriteProcessMemory` and terminates the offending process.\n\nExploit Prevention:\n\n- Implementation: Use behavioral exploit prevention tools to detect and block exploits attempting to gain unauthorized access.\n- Use Case: A buffer overflow exploit is launched against a vulnerable application. The endpoint detects the anomalous memory write operation and halts the process.",
+ "id": "M1040",
+ "name": "Behavior Prevention on Endpoint",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to secure LSASS and prevent credential stealing. (Citation: win10_asr)",
+   "id": "T1003",
+   "name": "OS Credential Dumping",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to secure LSASS and prevent credential stealing. (Citation: win10_asr)",
+   "id": "T1003.001",
+   "name": "LSASS Memory",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of behaviors related to efforts by an adversary to create backups, such as command execution or preventing API calls to backup related services.",
+   "id": "T1006",
+   "name": "Direct Volume Access",
+   "platforms": [
+    "Network Devices",
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10+, enable Attack Surface Reduction (ASR) rules to prevent execution of potentially obfuscated payloads. (Citation: win10_asr)",
+   "id": "T1027",
+   "name": "Obfuscated Files or Information",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent execution of potentially obfuscated scripts.(Citation: win10_asr)",
+   "id": "T1027.009",
+   "name": "Embedded Payloads",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10+, enable Attack Surface Reduction (ASR) rules to block execution of potentially obfuscated scripts.(Citation: Microsoft ASR Obfuscation)",
+   "id": "T1027.010",
+   "name": "Command Obfuscation",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent execution of potentially obfuscated scripts or payloads.",
+   "id": "T1027.012",
+   "name": "LNK Icon Smuggling",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10+, enable Attack Surface Reduction (ASR) rules to block execution of potentially obfuscated scripts.(Citation: Obfuscated scripts)\n\nSecurity tools should be configured to analyze the encoding properties of files and detect anomalies that deviate from standard encoding practices.",
+   "id": "T1027.013",
+   "name": "Encrypted/Encoded File",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10+, enable Attack Surface Reduction (ASR) rules to prevent execution of potentially obfuscated payloads",
+   "id": "T1027.014",
+   "name": "Polymorphic Code",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Implement security controls on the endpoint, such as a Host Intrusion Prevention System (HIPS), to identify and prevent execution of potentially malicious files (such as those with mismatching file signatures).",
+   "id": "T1036",
+   "name": "Masquerading",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Implement security controls on the endpoint, such as a Host Intrusion Prevention System (HIPS), to identify and prevent execution of files with mismatching file signatures.",
+   "id": "T1036.008",
+   "name": "Masquerade File Type",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to block processes created by WMI commands from running. Note: many legitimate tools and applications utilize WMI for command execution. (Citation: win10_asr)",
+   "id": "T1047",
+   "name": "Windows Management Instrumentation",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. For example, on Windows 10, Attack Surface Reduction (ASR) rules may prevent Office applications from code injection. (Citation: win10_asr)",
+   "id": "T1055",
+   "name": "Process Injection",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.001",
+   "name": "Dynamic-link Library Injection",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.002",
+   "name": "Portable Executable Injection",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.003",
+   "name": "Thread Execution Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.004",
+   "name": "Asynchronous Procedure Call",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.005",
+   "name": "Thread Local Storage",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.008",
+   "name": "Ptrace System Calls",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.009",
+   "name": "Proc Memory",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.011",
+   "name": "Extra Window Memory Injection",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.012",
+   "name": "Process Hollowing",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.013",
+   "name": "Process Doppelgänging",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process. ",
+   "id": "T1055.014",
+   "name": "VDSO Hijacking",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of process injection based on common sequences of behavior that occur during the injection process.",
+   "id": "T1055.015",
+   "name": "ListPlanting",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent [Visual Basic](https://attack.mitre.org/techniques/T1059/005) and [JavaScript](https://attack.mitre.org/techniques/T1059/007) scripts from executing potentially malicious downloaded content (Citation: win10_asr).",
+   "id": "T1059",
+   "name": "Command and Scripting Interpreter",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent [Visual Basic](https://attack.mitre.org/techniques/T1059/005) scripts from executing potentially malicious downloaded content (Citation: win10_asr).",
+   "id": "T1059.005",
+   "name": "Visual Basic",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent [JavaScript](https://attack.mitre.org/techniques/T1059/007) scripts from executing potentially malicious downloaded content (Citation: win10_asr).",
+   "id": "T1059.007",
+   "name": "JavaScript",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to block unsigned/untrusted executable files (such as .exe, .dll, or .scr) from running from USB removable drives. (Citation: win10_asr)",
+   "id": "T1091",
+   "name": "Replication Through Removable Media",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office VBA macros from calling Win32 APIs. (Citation: win10_asr)",
+   "id": "T1106",
+   "name": "Native API",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office applications from creating child processes and from writing potentially malicious executable content to disk. (Citation: win10_asr)",
+   "id": "T1137",
+   "name": "Office Application Startup",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office applications from creating child processes and from writing potentially malicious executable content to disk. (Citation: win10_asr)",
+   "id": "T1137.001",
+   "name": "Office Template Macros",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office applications from creating child processes and from writing potentially malicious executable content to disk. (Citation: win10_asr)",
+   "id": "T1137.002",
+   "name": "Office Test",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office applications from creating child processes and from writing potentially malicious executable content to disk. (Citation: win10_asr)",
+   "id": "T1137.003",
+   "name": "Outlook Forms",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office applications from creating child processes and from writing potentially malicious executable content to disk. (Citation: win10_asr)",
+   "id": "T1137.004",
+   "name": "Outlook Home Page",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office applications from creating child processes and from writing potentially malicious executable content to disk. (Citation: win10_asr)",
+   "id": "T1137.005",
+   "name": "Outlook Rules",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent Office applications from creating child processes and from writing potentially malicious executable content to disk. (Citation: win10_asr)",
+   "id": "T1137.006",
+   "name": "Add-ins",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent executable files from running unless they meet a prevalence, age, or trusted list criteria and to prevent Office applications from creating potentially malicious executable content by blocking malicious code from being written to disk. Note: cloud-delivered protection must be enabled to use certain rules. (Citation: win10_asr)",
+   "id": "T1204",
+   "name": "User Execution",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, various Attack Surface Reduction (ASR) rules can be enabled to prevent the execution of potentially malicious executable files (such as those that have been downloaded and executed by Office applications/scripting interpreters/email clients or that do not meet specific prevalence, age, or trusted list criteria). Note: cloud-delivered protection must be enabled for certain rules. (Citation: win10_asr)",
+   "id": "T1204.002",
+   "name": "Malicious File",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, update Windows Defender Application Control policies to include rules that block the older, vulnerable versions of PubPrn.(Citation: Microsoft_rec_block_rules)",
+   "id": "T1216.001",
+   "name": "PubPrn",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable cloud-delivered protection and Attack Surface Reduction (ASR) rules to block the execution of files that resemble ransomware.(Citation: win10_asr) In AWS environments, create an IAM policy to restrict or block the use of SSE-C on S3 buckets.(Citation: Halcyon AWS Ransomware 2025)",
+   "id": "T1486",
+   "name": "Data Encrypted for Impact",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent an application from writing a signed vulnerable driver to the system.(Citation: Malicious Driver Reporting Center) On Windows 10 and 11, enable Microsoft Vulnerable Driver Blocklist to assist in hardening against third party-developed drivers.(Citation: Microsoft driver block rules)  ",
+   "id": "T1543",
+   "name": "Create or Modify System Process",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent an application from writing a signed vulnerable driver to the system.(Citation: Malicious Driver Reporting Center) On Windows 10 and 11, enable Microsoft Vulnerable Driver Blocklist to assist in hardening against third party-developed service drivers.(Citation: Microsoft driver block rules)  ",
+   "id": "T1543.003",
+   "name": "Windows Service",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent malware from abusing WMI to attain persistence.(Citation: win10_asr)",
+   "id": "T1546.003",
+   "name": "Windows Management Instrumentation Event Subscription",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent DDE attacks and spawning of child processes from Office programs.(Citation: Microsoft ASR Nov 2017)(Citation: Enigma Reviving DDE Jan 2018)",
+   "id": "T1559",
+   "name": "Inter-Process Communication",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to prevent DDE attacks and spawning of child processes from Office programs.(Citation: Microsoft ASR Nov 2017)(Citation: Enigma Reviving DDE Jan 2018)",
+   "id": "T1559.002",
+   "name": "Dynamic Data Exchange",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "During artifact review, packaging, or deployment stages, scan extended attributes alongside file contents to detect hidden payloads, obfuscated data, or suspicious attribute keys that may indicate malicious behavior.",
+   "id": "T1564.014",
+   "name": "Extended Attributes",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to block processes created by [PsExec](https://attack.mitre.org/software/S0029) from running. (Citation: win10_asr)",
+   "id": "T1569",
+   "name": "System Services",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "On Windows 10, enable Attack Surface Reduction (ASR) rules to block processes created by [PsExec](https://attack.mitre.org/software/S0029) from running. (Citation: win10_asr)",
+   "id": "T1569.002",
+   "name": "Service Execution",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of behaviors related to process injection/memory tampering based on common sequences of indicators (ex: execution of specific API functions).",
+   "id": "T1574",
+   "name": "Hijack Execution Flow",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Some endpoint security solutions can be configured to block some types of behaviors related to process injection/memory tampering based on common sequences of indicators (ex: execution of specific API functions).",
+   "id": "T1574.013",
+   "name": "KernelCallbackTable",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  }
+ ]
+}

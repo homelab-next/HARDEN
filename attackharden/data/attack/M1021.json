@@ -1,0 +1,455 @@
+{
+ "description": "Restricting web-based content involves enforcing policies and technologies that limit access to potentially malicious websites, unsafe downloads, and unauthorized browser behaviors. This can include URL filtering, download restrictions, script blocking, and extension control to protect against exploitation, phishing, and malware delivery. This mitigation can be implemented through the following measures:\n\nDeploy Web Proxy Filtering:\n\n- Use solutions to filter web traffic based on categories, reputation, and content types.\n- Enforce policies that block unsafe websites or file types at the gateway level.\n\nEnable DNS-Based Filtering:\n\n- Implement tools to restrict access to domains associated with malware or phishing campaigns.\n- Use public DNS filtering services to enhance protection.\n\nEnforce Content Security Policies (CSP):\n\n- Configure CSP headers on internal and external web applications to restrict script execution, iframe embedding, and cross-origin requests.\n\nControl Browser Features:\n\n- Disable unapproved browser features like automatic downloads, developer tools, or unsafe scripting.\n- Enforce policies through tools like Group Policy Management to control browser settings.\n\nMonitor and Alert on Web-Based Threats:\n\n- Use SIEM tools to collect and analyze web proxy logs for signs of anomalous or malicious activity.\n- Configure alerts for access attempts to blocked domains or repeated file download failures.",
+ "id": "M1021",
+ "name": "Restrict Web-Based Content",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Script blocking extensions can help prevent the execution of scripts and HTA files that may commonly be used during the exploitation process. For malicious code served up through ads, adblockers can help prevent that code from executing in the first place.",
+   "id": "T1059",
+   "name": "Command and Scripting Interpreter",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Script blocking extensions can help prevent the execution of scripts and HTA files that may commonly be used during the exploitation process. For malicious code served up through ads, adblockers can help prevent that code from executing in the first place.",
+   "id": "T1059.005",
+   "name": "Visual Basic",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Script blocking extensions can help prevent the execution of JavaScript and HTA files that may commonly be used during the exploitation process. For malicious code served up through ads, adblockers can help prevent that code from executing in the first place.",
+   "id": "T1059.007",
+   "name": "JavaScript",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1102",
+   "name": "Web Service",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1102.001",
+   "name": "Dead Drop Resolver",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1102.002",
+   "name": "Bidirectional Communication",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1102.003",
+   "name": "One-Way Communication",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Consider disabling software installation or execution from the internet via developer utilities.",
+   "id": "T1127",
+   "name": "Trusted Developer Utilities Proxy Execution",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Disable ClickOnce installations from the internet using the following registry key: \n`\\HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\.NETFramework\\Security\\TrustManager\\PromptingLevel — Internet:Disabled`(Citation: NetSPI ClickOnce)",
+   "id": "T1127.002",
+   "name": "ClickOnce",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Restrict all traffic to and from public Tor nodes. (Citation: Defending Against Malicious Cyber Activity Originating from Tor)",
+   "id": "T1133",
+   "name": "External Remote Services",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Adblockers can help prevent malicious code served through ads from executing in the first place. Script blocking extensions can also help to prevent the execution of JavaScript. \n\nConsider disabling browser push notifications from certain applications and browsers.(Citation: mac security virus popup)(Citation: push notifications -infosecinstitute)(Citation: site notifications - krebsonsecurity)",
+   "id": "T1189",
+   "name": "Drive-by Compromise",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "If a link is being visited by a user, block unknown or unused files in transit by default that should not be downloaded or by policy from suspicious sites as a best practice to prevent some vectors, such as .scr, .exe, .pif, .cpl, etc. Some download scanning devices can open and analyze compressed and encrypted formats, such as zip and rar that may be used to conceal malicious files.",
+   "id": "T1204",
+   "name": "User Execution",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "If a link is being visited by a user, block unknown or unused files in transit by default that should not be downloaded or by policy from suspicious sites as a best practice to prevent some vectors, such as .scr, .exe, .pif, .cpl, etc. Some download scanning devices can open and analyze compressed and encrypted formats, such as zip and rar that may be used to conceal malicious files.",
+   "id": "T1204.001",
+   "name": "Malicious Link",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "If a link is being requested by a user, block unknown or unused files in transit by default that should not be downloaded or by policy from suspicious sites as a best practice to prevent some vectors, such as `.scr`, `.exe`, `.pif`, `.cpl`, etc.  ",
+   "id": "T1204.004",
+   "name": "Malicious Copy and Paste",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Restrict use of certain websites, block downloads/attachments, block Javascript, restrict browser extensions, etc.",
+   "id": "T1218",
+   "name": "System Binary Proxy Execution",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Consider blocking download/transfer and execution of potentially uncommon file types known to be used in adversary campaigns, such as CHM files",
+   "id": "T1218.001",
+   "name": "Compiled HTML File",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Administrators can block end-user consent to OAuth applications, disabling users from authorizing third-party apps through OAuth 2.0 and forcing administrative consent for all requests. They can also block end-user registration of applications by their users, to reduce risk. A Cloud Access Security Broker can also be used to ban applications.\n\nAzure offers a couple of enterprise policy settings in the Azure Management Portal that may help:\n\n\"Users -> User settings -> App registrations: Users can register applications\" can be set to \"no\" to prevent users from registering new applications. \n\"Enterprise applications -> User settings -> Enterprise applications: Users can consent to apps accessing company data on their behalf\" can be set to \"no\" to prevent users from consenting to allow third-party multi-tenant applications",
+   "id": "T1528",
+   "name": "Steal Application Access Token",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Restrict or block web-based content that could be used to extract session cookies or credentials stored in browsers. Use browser security settings, such as disabling third-party cookies and restricting browser extensions, to limit the attack surface.",
+   "id": "T1539",
+   "name": "Steal Web Session Cookie",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Update corporate policies to restrict what types of third-party applications may be added to any online service or tool that is linked to the company's information, accounts or network (e.g., Google, Microsoft, Dropbox, Basecamp, GitHub). However, rather than providing high-level guidance on this, be extremely specific—include a list of per-approved applications and deny all others not on the list. Administrators may also block end-user consent through administrative portals, such as the Azure Portal, disabling users from authorizing third-party apps through OAuth and forcing administrative consent.(Citation: Microsoft Azure AD Admin Consent)",
+   "id": "T1550.001",
+   "name": "Application Access Token",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Restrict or block web-based content that could be used to extract session cookies or credentials stored in browsers. Use browser security settings, such as disabling third-party cookies and restricting browser extensions, to limit the attack surface.",
+   "id": "T1555.003",
+   "name": "Credentials from Web Browsers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Determine if certain websites or attachment types (ex: .scr, .exe, .pif, .cpl, etc.) that can be used for phishing are necessary for business operations and consider blocking access if activity cannot be monitored well or if it poses a significant risk.",
+   "id": "T1566",
+   "name": "Phishing",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Block unknown or unused attachments by default that should not be transmitted over email as a best practice to prevent some vectors, such as .scr, .exe, .pif, .cpl, etc. Some email scanning devices can open and analyze compressed and encrypted formats, such as zip and rar that may be used to conceal malicious attachments.",
+   "id": "T1566.001",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Determine if certain websites that can be used for spearphishing are necessary for business operations and consider blocking access if activity cannot be monitored well or if it poses a significant risk.",
+   "id": "T1566.002",
+   "name": "Spearphishing Link",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Determine if certain social media sites, personal webmail services, or other service that can be used for spearphishing is necessary for business operations and consider blocking access if activity cannot be monitored well or if it poses a significant risk.",
+   "id": "T1566.003",
+   "name": "Spearphishing via Service",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce an external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1567",
+   "name": "Exfiltration Over Web Service",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce an external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1567.001",
+   "name": "Exfiltration to Code Repository",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce an external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1567.002",
+   "name": "Exfiltration to Cloud Storage",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Web proxies can be used to enforce an external network communication policy that prevents use of unauthorized external services.",
+   "id": "T1567.003",
+   "name": "Exfiltration to Text Storage Sites",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "In some cases a local DNS sinkhole may be used to help prevent behaviors associated with dynamic resolution.",
+   "id": "T1568",
+   "name": "Dynamic Resolution",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "In some cases a local DNS sinkhole may be used to help prevent DGA-based command and control at a reduced cost.",
+   "id": "T1568.002",
+   "name": "Domain Generation Algorithms",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Consider blocking download/transfer and execution of potentially uncommon file types known to be used in adversary campaigns.",
+   "id": "T1659",
+   "name": "Content Injection",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access",
+    "command-and-control"
+   ]
+  }
+ ]
+}

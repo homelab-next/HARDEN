@@ -1,0 +1,1534 @@
+{
+ "description": "Privileged Account Management focuses on implementing policies, controls, and tools to securely manage privileged accounts (e.g., SYSTEM, root, or administrative accounts). This includes restricting access, limiting the scope of permissions, monitoring privileged account usage, and ensuring accountability through logging and auditing.This mitigation can be implemented through the following measures:\n\nAccount Permissions and Roles:\n\n- Implement RBAC and least privilege principles to allocate permissions securely.\n- Use tools like Active Directory Group Policies to enforce access restrictions.\n\nCredential Security:\n\n- Deploy password vaulting tools like CyberArk, HashiCorp Vault, or KeePass for secure storage and rotation of credentials.\n- Enforce password policies for complexity, uniqueness, and expiration using tools like Microsoft Group Policy Objects (GPO).\n\nMulti-Factor Authentication (MFA):\n\n- Enforce MFA for all privileged accounts using Duo Security, Okta, or Microsoft Azure AD MFA.\n\nPrivileged Access Management (PAM):\n\n- Use PAM solutions like CyberArk, BeyondTrust, or Thycotic to manage, monitor, and audit privileged access.\n\nAuditing and Monitoring:\n\n- Integrate activity monitoring into your SIEM (e.g., Splunk or QRadar) to detect and alert on anomalous privileged account usage.\n\nJust-In-Time Access:\n\n- Deploy JIT solutions like Azure Privileged Identity Management (PIM) or configure ephemeral roles in AWS and GCP to grant time-limited elevated permissions.\n\n*Tools for Implementation*\n\nPrivileged Access Management (PAM):\n\n- CyberArk, BeyondTrust, Thycotic, HashiCorp Vault.\n\nCredential Management:\n\n- Microsoft LAPS (Local Admin Password Solution), Password Safe, HashiCorp Vault, KeePass.\n\nMulti-Factor Authentication:\n\n- Duo Security, Okta, Microsoft Azure MFA, Google Authenticator.\n\nLinux Privilege Management:\n\n- sudo configuration, SELinux, AppArmor.\n\nJust-In-Time Access:\n\n- Azure Privileged Identity Management (PIM), AWS IAM Roles with session constraints, GCP Identity-Aware Proxy.",
+ "id": "M1026",
+ "name": "Privileged Account Management",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Windows:\nDo not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.(Citation: Microsoft Securing Privileged Access)\n\nLinux:\nScraping the passwords from memory requires root privileges. Follow best practices in restricting access to privileged accounts to avoid hostile programs from accessing such sensitive regions of memory.",
+   "id": "T1003",
+   "name": "OS Credential Dumping",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.",
+   "id": "T1003.001",
+   "name": "LSASS Memory",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.",
+   "id": "T1003.002",
+   "name": "Security Account Manager",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.",
+   "id": "T1003.003",
+   "name": "NTDS",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.(Citation: Tilbury Windows Credentials)",
+   "id": "T1003.004",
+   "name": "LSA Secrets",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.",
+   "id": "T1003.005",
+   "name": "Cached Domain Credentials",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.",
+   "id": "T1003.006",
+   "name": "DCSync",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Follow best practices in restricting access to privileged accounts to avoid hostile programs from accessing sensitive information.",
+   "id": "T1003.007",
+   "name": "Proc Filesystem",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Follow best practices in restricting access to privileged accounts to avoid hostile programs from accessing such sensitive information.",
+   "id": "T1003.008",
+   "name": "/etc/passwd and /etc/shadow",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Consider removing the local Administrators group from the list of groups allowed to log in through RDP.",
+   "id": "T1021.001",
+   "name": "Remote Desktop Protocol",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Deny remote use of local admin credentials to log into systems. Do not allow domain user accounts to be in the local Administrators group multiple systems.",
+   "id": "T1021.002",
+   "name": "SMB/Windows Admin Shares",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Modify Registry settings (directly or using Dcomcnfg.exe) in `HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\AppID\\{{AppID_GUID}}` associated with the process-wide security of individual COM applications.(Citation: Microsoft Process Wide Com Keys)\n\nModify Registry settings (directly or using Dcomcnfg.exe) in `HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Ole` associated with system-wide security defaults for all COM applications that do not set their own process-wide security.(Citation: Microsoft System Wide Com Keys) (Citation: Microsoft COM ACL)",
+   "id": "T1021.003",
+   "name": "Distributed Component Object Model",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "If the service is necessary, lock down critical enclaves with separate WinRM accounts and permissions.",
+   "id": "T1021.006",
+   "name": "Windows Remote Management",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Limit the number of high-privileged domain and cloud accounts, and ensure that these are not used for day-to-day operations. Ensure that on-premises accounts do not have privileged cloud permissions and that isolated, cloud-only accounts are used for managing cloud environments.(Citation: Protecting Microsoft 365 From On-Premises Attacks)",
+   "id": "T1021.007",
+   "name": "Cloud Services",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Prevent credential overlap across systems of administrator and privileged accounts. (Citation: FireEye WMI 2015)",
+   "id": "T1047",
+   "name": "Windows Management Instrumentation",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Configure the Increase Scheduling Priority option to only allow the Administrators group the rights to schedule a priority process. This can be can be configured through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Increase scheduling priority. (Citation: TechNet Scheduling Priority)",
+   "id": "T1053",
+   "name": "Scheduled Task/Job",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Configure the Increase Scheduling Priority option to only allow the Administrators group the rights to schedule a priority process. This can be configured through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Increase scheduling priority. (Citation: TechNet Scheduling Priority)",
+   "id": "T1053.002",
+   "name": "At",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Configure the Increase Scheduling Priority option to only allow the Administrators group the rights to schedule a priority process. This can be configured through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Increase scheduling priority. (Citation: TechNet Scheduling Priority)",
+   "id": "T1053.005",
+   "name": "Scheduled Task",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit access to the root account and prevent users from creating and/or modifying systemd timer unit files. ",
+   "id": "T1053.006",
+   "name": "Systemd Timers",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensure containers are not running as root by default. In Kubernetes environments, consider defining Pod Security Standards that prevent pods from running privileged containers.(Citation: Kubernetes Hardening Guide)",
+   "id": "T1053.007",
+   "name": "Container Orchestration Job",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Utilize Yama (ex: /proc/sys/kernel/yama/ptrace_scope) to mitigate ptrace based process injection by restricting the use of ptrace to privileged users only. Other mitigation controls involve the deployment of security kernel modules that provide advanced access control and process restrictions such as SELinux, grsecurity, and AppArmor.",
+   "id": "T1055",
+   "name": "Process Injection",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Utilize Yama (ex: /proc/sys/kernel/yama/ptrace_scope) to mitigate ptrace based process injection by restricting the use of ptrace to privileged users only. Other mitigation controls involve the deployment of security kernel modules that provide advanced access control and process restrictions such as SELinux, grsecurity, and AppArmor. ",
+   "id": "T1055.008",
+   "name": "Ptrace System Calls",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Do not allow administrator accounts that have permissions to modify the Web content of organization login portals to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1056.003",
+   "name": "Web Portal Capture",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "When PowerShell is necessary, consider restricting PowerShell execution policy to administrators. Be aware that there are methods of bypassing the PowerShell execution policy, depending on environment configuration.(Citation: Netspi PowerShell Execution Policy Bypass)\n\nPowerShell JEA (Just Enough Administration) may also be used to sandbox administration and limit what commands admins/users can execute through remote PowerShell sessions.(Citation: Microsoft PS JEA)",
+   "id": "T1059",
+   "name": "Command and Scripting Interpreter",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "When PowerShell is necessary, consider restricting PowerShell execution policy to administrators. Be aware that there are methods of bypassing the PowerShell execution policy, depending on environment configuration.(Citation: Netspi PowerShell Execution Policy Bypass)\n\nPowerShell JEA (Just Enough Administration) may also be used to sandbox administration and limit what commands admins/users can execute through remote PowerShell sessions.(Citation: Microsoft PS JEA)",
+   "id": "T1059.001",
+   "name": "PowerShell",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Use of Authentication, Authorization, and Accounting (AAA) systems will limit actions administrators can perform and provide a history of user actions to detect unauthorized use and abuse. TACACS+ can keep control over which commands administrators are permitted to use through the configuration of authentication and command authorization(Citation: Cisco IOS Software Integrity Assurance - AAA) (Citation: Cisco IOS Software Integrity Assurance - TACACS)",
+   "id": "T1059.008",
+   "name": "Network Device CLI",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Use of proper Identity and Access Management (IAM) with Role Based Access Control (RBAC) policies to limit actions administrators can perform and provide a history of administrative actions to detect unauthorized use and abuse.",
+   "id": "T1059.009",
+   "name": "Cloud API",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Restrict permissions on API access. RBAC in Kubernetes involve permissions that are additive, meaning there are no explicit \"deny\" rules. These permissions can be defined within a particular namespace or within cluster-scoped resources. Securing the Docker daemon can be done by using SSH or TLS with certificate authorization. Container management tools such as Docker and Podman may offer ways to run containers as rootless, which prevents them from running with privileged permissions.",
+   "id": "T1059.013",
+   "name": "Container CLI/API",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Grant access to application deployment systems only to a limited number of authorized administrators.",
+   "id": "T1072",
+   "name": "Software Deployment Tools",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Audit domain and local accounts as well as their permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account. (Citation: TechNet Credential Theft) (Citation: TechNet Least Privilege) These audits should also include if default accounts have been enabled, or if new local accounts are created that have not been authorized. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers. (Citation: Microsoft Securing Privileged Access)",
+   "id": "T1078",
+   "name": "Valid Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Audit domain account permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account. Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled and use of accounts is segmented, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers. Limit credential overlap across systems to prevent access if account credentials are obtained.",
+   "id": "T1078.002",
+   "name": "Domain Accounts",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Audit local accounts permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account. (Citation: TechNet Credential Theft) (Citation: TechNet Least Privilege) Limit the usage of local administrator accounts to be used for day-to-day operations that may expose them to potential adversaries. \n\nFor example, audit the use of service accounts in Kubernetes, and avoid automatically granting them access to the Kubernetes API if this is not required.(Citation: Kubernetes Service Accounts) Implementing LAPS may also help prevent reuse of local administrator credentials across a domain.(Citation: Microsoft Remote Use of Local)",
+   "id": "T1078.003",
+   "name": "Local Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Review privileged cloud account permission levels routinely to look for those that could allow an adversary to gain wide access, such as Global Administrator and Privileged Role Administrator in Azure AD.(Citation: TechNet Credential Theft)(Citation: TechNet Least Privilege)(Citation: Microsoft Azure security baseline for Azure Active Directory) These reviews should also check if new privileged cloud accounts have been created that were not authorized. For example, in Azure AD environments configure alerts to notify when accounts have gone many days without using privileged roles, as these roles may be able to be removed.(Citation: Microsoft Security Alerts for Azure AD Roles) Consider using temporary, just-in-time (JIT) privileged access to Azure AD resources rather than permanently assigning privileged roles.(Citation: Microsoft Azure security baseline for Azure Active Directory)",
+   "id": "T1078.004",
+   "name": "Cloud Accounts",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Do not allow domain administrator accounts to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1098",
+   "name": "Account Manipulation",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Do not allow domain administrator or root accounts to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1098.001",
+   "name": "Additional Cloud Credentials",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Do not allow domain administrator accounts to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1098.002",
+   "name": "Additional Email Delegate Permissions",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensure that all accounts use the least privileges they require. In Azure AD environments, consider using Privileged Identity Management (PIM) to define roles that require two or more approvals before assignment to users.(Citation: Microsoft Requests for Azure AD Roles in Privileged Identity Management)",
+   "id": "T1098.003",
+   "name": "Additional Cloud Roles",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit permissions so that users and user groups cannot create tokens. This setting should be defined for the local system account only. GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Create a token object. (Citation: Microsoft Create Token) Also define who can create a process level token to only the local and network service through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Replace a process level token.(Citation: Microsoft Replace Process Token)\n\nAdministrators should log in as a standard user but run their tools with administrator privileges using the built-in access token manipulation command <code>runas</code>.(Citation: Microsoft runas)",
+   "id": "T1134",
+   "name": "Access Token Manipulation",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit permissions so that users and user groups cannot create tokens. This setting should be defined for the local system account only. GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Create a token object. (Citation: Microsoft Create Token) Also define who can create a process level token to only the local and network service through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Replace a process level token.(Citation: Microsoft Replace Process Token)\n\nAdministrators should log in as a standard user but run their tools with administrator privileges using the built-in access token manipulation command <code>runas</code>.(Citation: Microsoft runas)",
+   "id": "T1134.001",
+   "name": "Token Impersonation/Theft",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit permissions so that users and user groups cannot create tokens. This setting should be defined for the local system account only. GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Create a token object. (Citation: Microsoft Create Token) Also define who can create a process level token to only the local and network service through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Replace a process level token.(Citation: Microsoft Replace Process Token)\n\nAdministrators should log in as a standard user but run their tools with administrator privileges using the built-in access token manipulation command <code>runas</code>.(Citation: Microsoft runas)",
+   "id": "T1134.002",
+   "name": "Create Process with Token",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit permissions so that users and user groups cannot create tokens. This setting should be defined for the local system account only. GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Create a token object. (Citation: Microsoft Create Token) Also define who can create a process level token to only the local and network service through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Replace a process level token.(Citation: Microsoft Replace Process Token)\n\nAdministrators should log in as a standard user but run their tools with administrator privileges using the built-in access token manipulation command <code>runas</code>.(Citation: Microsoft runas)",
+   "id": "T1134.003",
+   "name": "Make and Impersonate Token",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit the number of accounts with permissions to create other accounts. Do not allow domain administrator accounts to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1136",
+   "name": "Create Account",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Limit the number of accounts permitted to create other accounts. Limit the usage of local administrator accounts to be used for day-to-day operations that may expose them to potential adversaries.",
+   "id": "T1136.001",
+   "name": "Local Account",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Limit the number of accounts with permissions to create other accounts. Do not allow domain administrator accounts to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1136.002",
+   "name": "Domain Account",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Limit the number of accounts with permissions to create other accounts. Do not allow privileged accounts to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1136.003",
+   "name": "Cloud Account",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Use least privilege for service accounts will limit what permissions the exploited process gets on the rest of the system.",
+   "id": "T1190",
+   "name": "Exploit Public-Facing Application",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Minimize permissions and access for service accounts to limit impact of exploitation.",
+   "id": "T1210",
+   "name": "Exploitation of Remote Services",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Restrict execution of particularly vulnerable binaries to privileged accounts or groups that need to use it to lessen the opportunities for malicious usage.",
+   "id": "T1218",
+   "name": "System Binary Proxy Execution",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Restrict execution of Msiexec.exe to privileged accounts or groups that need to use it to lessen the opportunities for malicious usage.",
+   "id": "T1218.007",
+   "name": "Msiexec",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Ensure critical system files as well as those known to be abused by adversaries have restrictive permissions and are owned by an appropriately privileged account, especially if access is not required by users nor will inhibit system functionality.",
+   "id": "T1222",
+   "name": "File and Directory Permissions Modification",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure critical system files as well as those known to be abused by adversaries have restrictive permissions and are owned by an appropriately privileged account, especially if access is not required by users nor will inhibit system functionality.",
+   "id": "T1222.001",
+   "name": "Windows Permissions",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure critical system files as well as those known to be abused by adversaries have restrictive permissions and are owned by an appropriately privileged account, especially if access is not required by users nor will inhibit system functionality.",
+   "id": "T1222.002",
+   "name": "Linux and Mac Permissions",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Use least privilege and protect administrative access to the Domain Controller and Active Directory Federation Services (AD FS) server. Do not create service accounts with administrative privileges.",
+   "id": "T1484",
+   "name": "Domain or Tenant Policy Modification",
+   "platforms": [
+    "Identity Provider",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Use the principal of least privilege and protect administrative access to domain trusts and identity tenants.",
+   "id": "T1484.002",
+   "name": "Trust Modification",
+   "platforms": [
+    "Identity Provider",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Prevent adversary access to privileged accounts or access necessary to replace system firmware.",
+   "id": "T1495",
+   "name": "Firmware Corruption",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Do not allow administrator accounts that have permissions to add component software on these services to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems.",
+   "id": "T1505",
+   "name": "Server Software Component",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Do not allow administrator accounts that have permissions to add component software on these services to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems. ",
+   "id": "T1505.001",
+   "name": "SQL Stored Procedures",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Do not allow administrator accounts that have permissions to add component software on these services to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems. ",
+   "id": "T1505.002",
+   "name": "Transport Agent",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Do not allow administrator accounts that have permissions to add IIS components to be used for day-to-day operations that may expose these permissions to potential adversaries and/or other unprivileged systems.",
+   "id": "T1505.004",
+   "name": "IIS Components",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Limit permissions associated with creating and modifying platform images or containers based on the principle of least privilege.",
+   "id": "T1525",
+   "name": "Implant Internal Image",
+   "platforms": [
+    "Containers",
+    "IaaS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Ensure proper permissions are in place to help prevent adversary access to privileged accounts necessary to perform these actions",
+   "id": "T1542",
+   "name": "Pre-OS Boot",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Prevent adversary access to privileged accounts or access necessary to perform this technique.",
+   "id": "T1542.001",
+   "name": "System Firmware",
+   "platforms": [
+    "Network Devices",
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Ensure proper permissions are in place to help prevent adversary access to privileged accounts necessary to install a bootkit.",
+   "id": "T1542.003",
+   "name": "Bootkit",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Use of Authentication, Authorization, and Accounting (AAA) systems will limit actions administrators can perform and provide a history of user actions to detect unauthorized use and abuse. TACACS+ can keep control over which commands administrators are permitted to use through the configuration of authentication and command authorization. (Citation: Cisco IOS Software Integrity Assurance - AAA) (Citation: Cisco IOS Software Integrity Assurance - TACACS)",
+   "id": "T1542.005",
+   "name": "TFTP Boot",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Manage the creation, modification, use, and permissions associated to privileged accounts, including SYSTEM and root.",
+   "id": "T1543",
+   "name": "Create or Modify System Process",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "The creation and modification of systemd service unit files is generally reserved for administrators such as the Linux root user and other users with superuser privileges. ",
+   "id": "T1543.002",
+   "name": "Systemd Service",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Manage the creation, modification, use, and permissions associated to privileged accounts, including SYSTEM and root.",
+   "id": "T1546",
+   "name": "Event Triggered Execution",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Prevent credential overlap across systems of administrator and privileged accounts.(Citation: FireEye WMI 2015)",
+   "id": "T1546.003",
+   "name": "Windows Management Instrumentation Event Subscription",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Limit access to the root account and prevent users from loading kernel modules and extensions through proper privilege separation and limiting Privilege Escalation opportunities.",
+   "id": "T1547.006",
+   "name": "Kernel Modules and Extensions",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Remove users from the local administrator group on systems.\n\nBy requiring a password, even if an adversary can get terminal access, they must know the password to run anything in the sudoers file. Setting the timestamp_timeout to 0 will require the user to input their password every time sudo is executed.",
+   "id": "T1548",
+   "name": "Abuse Elevation Control Mechanism",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Remove users from the local administrator group on systems.",
+   "id": "T1548.002",
+   "name": "Bypass User Account Control",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "By requiring a password, even if an adversary can get terminal access, they must know the password to run anything in the sudoers file. Setting the <code>timestamp_timeout</code> to 0 will require the user to input their password every time <code>sudo</code> is executed.",
+   "id": "T1548.003",
+   "name": "Sudo and Sudo Caching",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Remove unnecessary users from the local administrator group on systems.",
+   "id": "T1548.006",
+   "name": "TCC Manipulation",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit credential overlap across systems to prevent the damage of credential compromise and reduce the adversary's ability to perform Lateral Movement between systems.",
+   "id": "T1550",
+   "name": "Use Alternate Authentication Material",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Limit credential overlap across systems to prevent the damage of credential compromise and reduce the adversary's ability to perform Lateral Movement between systems.",
+   "id": "T1550.002",
+   "name": "Pass the Hash",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Limit domain admin account permissions to domain controllers and limited servers. Delegate other admin functions to separate accounts.(Citation: ADSecurity AD Kerberos Attacks)",
+   "id": "T1550.003",
+   "name": "Pass the Ticket",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "If it is necessary that software must store credentials in the Registry, then ensure the associated accounts have limited permissions so they cannot be abused if obtained by an adversary.",
+   "id": "T1552",
+   "name": "Unsecured Credentials",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "If it is necessary that software must store credentials in the Registry, then ensure the associated accounts have limited permissions so they cannot be abused if obtained by an adversary.",
+   "id": "T1552.002",
+   "name": "Credentials in Registry",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Use the principle of least privilege for privileged accounts such as the service account in Kubernetes. For example, if a pod is not required to access the Kubernetes API, consider disabling the service account altogether.(Citation: Kubernetes Service Accounts)",
+   "id": "T1552.007",
+   "name": "Container API",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Manage the creation, modification, use, and permissions associated to privileged accounts, including SYSTEM and root.",
+   "id": "T1553",
+   "name": "Subvert Trust Controls",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Limit the usage of local administrator and domain administrator accounts to be used for day-to-day operations that may expose them to potential adversaries.",
+   "id": "T1553.006",
+   "name": "Code Signing Policy Modification",
+   "platforms": [
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Limit the number of accounts and services with permission to query information from password stores to only those required. Ensure that accounts and services with permissions to query password stores only have access to the secrets they require.",
+   "id": "T1555",
+   "name": "Credentials from Password Stores",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit the number of cloud accounts and services with permission to query the secrets manager to only those required. Ensure that accounts and services with permissions to query the secrets manager only have access to the secrets they require.",
+   "id": "T1555.006",
+   "name": "Cloud Secrets Management Stores",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Audit domain and local accounts as well as their permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account. (Citation: TechNet Credential Theft) (Citation: TechNet Least Privilege) These audits should also include if default accounts have been enabled, or if new local accounts are created that have not be authorized. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers. (Citation: Microsoft Securing Privileged Access)\n\nLimit access to the root account and prevent users from modifying protected components through proper privilege separation (ex SELinux, grsecurity, AppArmor, etc.) and limiting Privilege Escalation opportunities.\n\nLimit on-premises accounts with access to the hybrid identity solution in place. For example, limit Azure AD Global Administrator accounts to only those required, and ensure that these are dedicated cloud-only accounts rather than hybrid ones.(Citation: MagicWeb)",
+   "id": "T1556",
+   "name": "Modify Authentication Process",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Audit domain and local accounts as well as their permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account. (Citation: TechNet Credential Theft) (Citation: TechNet Least Privilege) These audits should also include if default accounts have been enabled, or if new local accounts are created that have not be authorized. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers. (Citation: Microsoft Securing Privileged Access)",
+   "id": "T1556.001",
+   "name": "Domain Controller Authentication",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit access to the root account and prevent users from modifying PAM components through proper privilege separation (ex SELinux, grsecurity, AppArmor, etc.) and limiting Privilege Escalation opportunities.",
+   "id": "T1556.003",
+   "name": "Pluggable Authentication Modules",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Restrict administrator accounts to as few individuals as possible, following least privilege principles.  Prevent credential overlap across systems of administrator and privileged accounts, particularly between network and non-network platforms, such as servers or endpoints.",
+   "id": "T1556.004",
+   "name": "Network Device Authentication",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Audit domain and local accounts as well as their permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account.(Citation: TechNet Credential Theft)(Citation: TechNet Least Privilege) These audits should also include if default accounts have been enabled, or if new local accounts are created that have not be authorized. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.(Citation: Microsoft Securing Privileged Access)",
+   "id": "T1556.005",
+   "name": "Reversible Encryption",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit on-premises accounts with access to the hybrid identity solution in place. For example, limit Entra ID Global Administrator accounts to only those required, and ensure that these are dedicated cloud-only accounts rather than hybrid ones.(Citation: MagicWeb)",
+   "id": "T1556.007",
+   "name": "Hybrid Identity",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit domain admin account permissions to domain controllers and limited servers. Delegate other admin functions to separate accounts.\n\nLimit service accounts to minimal required privileges, including membership in privileged groups such as Domain Administrators.(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+   "id": "T1558",
+   "name": "Steal or Forge Kerberos Tickets",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit domain admin account permissions to domain controllers and limited servers. Delegate other admin functions to separate accounts.",
+   "id": "T1558.001",
+   "name": "Golden Ticket",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit service accounts to minimal required privileges, including membership in privileged groups such as Domain Administrators.(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+   "id": "T1558.002",
+   "name": "Silver Ticket",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit service accounts to minimal required privileges, including membership in privileged groups such as Domain Administrators.(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+   "id": "T1558.003",
+   "name": "Kerberoasting",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Modify Registry settings (directly or using Dcomcnfg.exe) in `HKEY_LOCAL_MACHINE\\\\SOFTWARE\\\\Classes\\\\AppID\\\\{AppID_GUID}` associated with the process-wide security of individual COM applications.(Citation: Microsoft Process Wide Com Keys)\n\nModify Registry settings (directly or using Dcomcnfg.exe) in `HKEY_LOCAL_MACHINE\\\\SOFTWARE\\\\Microsoft\\\\Ole` associated with system-wide security defaults for all COM applications that do no set their own process-wide security.(Citation: Microsoft System Wide Com Keys) (Citation: Microsoft COM ACL)",
+   "id": "T1559",
+   "name": "Inter-Process Communication",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Modify Registry settings (directly or using Dcomcnfg.exe) in `HKEY_LOCAL_MACHINE\\\\SOFTWARE\\\\Classes\\\\AppID\\\\{AppID_GUID}` associated with the process-wide security of individual COM applications.(Citation: Microsoft Process Wide Com Keys)\n\nModify Registry settings (directly or using Dcomcnfg.exe) in `HKEY_LOCAL_MACHINE\\\\SOFTWARE\\\\Microsoft\\\\Ole` associated with system-wide security defaults for all COM applications that do no set their own process-wide security.(Citation: Microsoft System Wide Com Keys) (Citation: Microsoft COM ACL)",
+   "id": "T1559.001",
+   "name": "Component Object Model",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Do not allow remote access to services as a privileged account unless necessary.",
+   "id": "T1563",
+   "name": "Remote Service Session Hijacking",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Do not allow remote access via SSH as root or other privileged accounts.",
+   "id": "T1563.001",
+   "name": "SSH Hijacking",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Consider removing the local Administrators group from the list of groups allowed to log in through RDP.",
+   "id": "T1563.002",
+   "name": "RDP Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Ensure that permissions disallow services that run at a higher permissions level from being created or interacted with by a user with a lower permission level.",
+   "id": "T1569",
+   "name": "System Services",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure that permissions disallow services that run at a higher permissions level from being created or interacted with by a user with a lower permission level.",
+   "id": "T1569.002",
+   "name": "Service Execution",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Restrict administrator accounts to as few individuals as possible, following least privilege principles.  Prevent credential overlap across systems of administrator and privileged accounts, particularly between network and non-network platforms, such as servers or endpoints.",
+   "id": "T1599",
+   "name": "Network Boundary Bridging",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Restrict administrator accounts to as few individuals as possible, following least privilege principles.  Prevent credential overlap across systems of administrator and privileged accounts, particularly between network and non-network platforms, such as servers or endpoints.",
+   "id": "T1599.001",
+   "name": "Network Address Translation Traversal",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Restrict administrator accounts to as few individuals as possible, following least privilege principles.  Prevent credential overlap across systems of administrator and privileged accounts, particularly between network and non-network platforms, such as servers or endpoints.",
+   "id": "T1601",
+   "name": "Modify System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Restrict administrator accounts to as few individuals as possible, following least privilege principles.  Prevent credential overlap across systems of administrator and privileged accounts, particularly between network and non-network platforms, such as servers or endpoints.",
+   "id": "T1601.001",
+   "name": "Patch System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Restrict administrator accounts to as few individuals as possible, following least privilege principles.  Prevent credential overlap across systems of administrator and privileged accounts, particularly between network and non-network platforms, such as servers or endpoints.",
+   "id": "T1601.002",
+   "name": "Downgrade System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Restrict permissions and access to the AD FS server to only originate from privileged access workstations.(Citation: FireEye ADFS)",
+   "id": "T1606",
+   "name": "Forge Web Credentials",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Restrict permissions and access to the AD FS server to only originate from privileged access workstations.(Citation: FireEye ADFS)",
+   "id": "T1606.002",
+   "name": "SAML Tokens",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure containers are not running as root by default. In Kubernetes environments, consider defining Pod Security Standards that prevent pods from running privileged containers and using the `NodeRestriction` admission controller to deny the kublet access to nodes and pods outside of the node it belongs to.(Citation: Kubernetes Hardening Guide) (Citation: Kubernetes Admission Controllers)",
+   "id": "T1609",
+   "name": "Container Administration Command",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure containers are not running as root by default and do not use unnecessary privileges or mounted components. In Kubernetes environments, consider defining Pod Security Standards that prevent pods from running privileged containers.(Citation: Kubernetes Hardening Guide)",
+   "id": "T1611",
+   "name": "Escape to Host",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensure containers are not running as root by default. In Kubernetes environments, consider defining Pod Security Standards that prevent pods from running privileged containers.(Citation: Kubernetes Hardening Guide)",
+   "id": "T1612",
+   "name": "Build Image on Host",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Limit the number of cloud accounts with permissions to remotely execute commands on virtual machines, and ensure that these are not used for day-to-day operations. In Azure, limit the number of accounts with the roles Azure Virtual Machine Contributer and above, and consider using temporary Just-in-Time (JIT) roles to avoid permanently assigning privileged access to virtual machines.(Citation: Mandiant Azure Run Command 2021) ",
+   "id": "T1651",
+   "name": "Cloud Administration Command",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Prevent AI-assisted analysis agents from exercising privileged capabilities solely as a consequence of artifact-derived instructions. Require independent authorization for privileged or consequential operations outside the expected analysis workflow. ",
+   "id": "T1685.007",
+   "name": "Impair Autonomous Defenses",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Restrict administrator accounts to as few individuals as possible, following least privilege principles, that may be abused to remotely boot a machine in safe mode.(Citation: CyberArk Labs Safe Mode 2016)",
+   "id": "T1688",
+   "name": "Safe Mode Boot",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Prevent AI agents processing untrusted or externally controlled content from automatically exercising privileged permissions. Require additional authorization for sensitive operations derived from retrieved content.",
+   "id": "T1698",
+   "name": "Indirect Prompt Injection",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Restrict access to privileged AI capabilities and require explicit authorization or human approval for AI-generated actions involving administrative functions, sensitive resources, or privileged tools. ",
+   "id": "T1699",
+   "name": "Direct Prompt Injection",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  }
+ ]
+}

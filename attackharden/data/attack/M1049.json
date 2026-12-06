@@ -1,0 +1,333 @@
+{
+ "description": "Antivirus/Antimalware solutions utilize signatures, heuristics, and behavioral analysis to detect, block, and remediate malicious software, including viruses, trojans, ransomware, and spyware. These solutions continuously monitor endpoints and systems for known malicious patterns and suspicious behaviors that indicate compromise. Antivirus/Antimalware software should be deployed across all devices, with automated updates to ensure protection against the latest threats. This mitigation can be implemented through the following measures:\n\nSignature-Based Detection:\n\n- Implementation: Use predefined signatures to identify known malware based on unique patterns such as file hashes, byte sequences, or command-line arguments. This method is effective against known threats.\n- Use Case: When malware like \"Emotet\" is detected, its signature (such as a specific file hash) matches a known database of malicious software, triggering an alert and allowing immediate quarantine of the infected file.\n\nHeuristic-Based Detection:\n\n- Implementation: Deploy heuristic algorithms that analyze behavior and characteristics of files and processes to identify potential malware, even if it doesn’t match a known signature.\n- Use Case: If a program attempts to modify multiple critical system files or initiate suspicious network communications, heuristic analysis may flag it as potentially malicious, even if no specific malware signature is available.\n\nBehavioral Detection (Behavior Prevention):\n\n- Implementation: Use behavioral analysis to detect patterns of abnormal activities, such as unusual system calls, unauthorized file encryption, or attempts to escalate privileges.\n- Use Case: Behavioral analysis can detect ransomware attacks early by identifying behavior like mass file encryption, even before a specific ransomware signature has been identified.\n\nReal-Time Scanning:\n\n- Implementation: Enable real-time scanning to automatically inspect files and network traffic for signs of malware as they are accessed, downloaded, or executed.\n- Use Case: When a user downloads an email attachment, the antivirus solution scans the file in real-time, checking it against both signatures and heuristics to detect any malicious content before it can be opened.\n\nCloud-Assisted Threat Intelligence:\n\n- Implementation: Use cloud-based threat intelligence to ensure the antivirus solution can access the latest malware definitions and real-time threat feeds from a global database of emerging threats.\n- Use Case: Cloud-assisted antivirus solutions quickly identify newly discovered malware by cross-referencing against global threat databases, providing real-time protection against zero-day attacks.\n\n**Tools for Implementation**:\n\n- Endpoint Security Platforms: Use solutions such as EDR for comprehensive antivirus/antimalware protection across all systems.\n- Centralized Management: Implement centralized antivirus management consoles that provide visibility into threat activity, enable policy enforcement, and automate updates.\n- Behavioral Analysis Tools: Leverage solutions with advanced behavioral analysis capabilities to detect malicious activity patterns that don’t rely on known signatures.",
+ "id": "M1049",
+ "name": "Antivirus/Antimalware",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Anti-virus can be used to automatically detect and quarantine suspicious files. Consider utilizing the Antimalware Scan Interface (AMSI) on Windows 10+ to analyze commands after being processed/interpreted. (Citation: Microsoft AMSI June 2015)",
+   "id": "T1027",
+   "name": "Obfuscated Files or Information",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Employ heuristic-based malware detection. Ensure updated virus definitions and create custom signatures for observed malware. ",
+   "id": "T1027.002",
+   "name": "Software Packing",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically detect and quarantine suspicious files.",
+   "id": "T1027.009",
+   "name": "Embedded Payloads",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Consider utilizing the Antimalware Scan Interface (AMSI) on Windows 10+ to analyze commands after being processed/interpreted. ",
+   "id": "T1027.010",
+   "name": "Command Obfuscation",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Use signatures or heuristics to detect malicious LNK and subsequently downloaded files.",
+   "id": "T1027.012",
+   "name": "LNK Icon Smuggling",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically detect and quarantine suspicious files, including those with high entropy measurements or with otherwise potentially malicious signs of obfuscation.",
+   "id": "T1027.013",
+   "name": "Encrypted/Encoded File",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically detect and quarantine suspicious files. Employment of advanced anti-malware techniques that make use of technologies like machine learning and behavior-based mechanisms to conduct signature-less malware detection will also be more effective than traditional indicator-based detection methods. ",
+   "id": "T1027.014",
+   "name": "Polymorphic Code",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically detect and quarantine suspicious files. Consider anti-virus products capable of unpacking and inspecting compressed files recursively, as well as analyzing SFX archives. ",
+   "id": "T1027.015",
+   "name": "Compression",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically detect and quarantine suspicious files. Behavior-based detections, rather than reliance on static code analysis, may help to identify malicious files that rely heavily on junk code.(Citation: ReasonLabs)",
+   "id": "T1027.016",
+   "name": "Junk Code Insertion",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically quarantine suspicious files.",
+   "id": "T1036",
+   "name": "Masquerading",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically quarantine suspicious files. ",
+   "id": "T1036.008",
+   "name": "Masquerade File Type",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically quarantine suspicious files. ",
+   "id": "T1059",
+   "name": "Command and Scripting Interpreter",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically quarantine suspicious files. ",
+   "id": "T1059.001",
+   "name": "PowerShell",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically quarantine suspicious files. ",
+   "id": "T1059.005",
+   "name": "Visual Basic",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically quarantine suspicious files. ",
+   "id": "T1059.006",
+   "name": "Python",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Anti-virus can be used to automatically quarantine suspicious files.(Citation: Mandiant Cloudy Logs 2023)",
+   "id": "T1080",
+   "name": "Taint Shared Content",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Network/Host intrusion prevention systems, antivirus, and detonation chambers can be employed to prevent documents from fetching and/or executing malicious payloads.(Citation: Anomali Template Injection MAR 2018)",
+   "id": "T1221",
+   "name": "Template Injection",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Common tools for detecting Linux rootkits include: rkhunter (Citation: SourceForge rkhunter), chrootkit (Citation: Chkrootkit Main), although rootkits may be designed to evade certain detection tools.",
+   "id": "T1547.006",
+   "name": "Kernel Modules and Extensions",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Review and audit file/folder exclusions, and limit scope of exclusions to only what is required where possible.(Citation: Microsoft File Folder Exclusions)",
+   "id": "T1564",
+   "name": "Hide Artifacts",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Review and audit file/folder exclusions, and limit scope of exclusions to only what is required where possible.(Citation: Microsoft File Folder Exclusions)",
+   "id": "T1564.012",
+   "name": "File/Path Exclusions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Anti-virus can automatically quarantine suspicious files.",
+   "id": "T1566",
+   "name": "Phishing",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Anti-virus can also automatically quarantine suspicious files.",
+   "id": "T1566.001",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Anti-virus can also automatically quarantine suspicious files.",
+   "id": "T1566.003",
+   "name": "Spearphishing via Service",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  }
+ ]
+}

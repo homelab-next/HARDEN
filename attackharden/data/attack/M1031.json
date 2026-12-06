@@ -1,0 +1,873 @@
+{
+ "description": "Use intrusion detection signatures to block traffic at network boundaries.",
+ "id": "M1031",
+ "name": "Network Intrusion Prevention",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate some obfuscation activity at the network level.",
+   "id": "T1001",
+   "name": "Data Obfuscation",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate some obfuscation activity at the network level. ",
+   "id": "T1001.001",
+   "name": "Junk Data",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate some obfuscation activity at the network level. ",
+   "id": "T1001.002",
+   "name": "Steganography",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate some obfuscation activity at the network level.",
+   "id": "T1001.003",
+   "name": "Protocol or Service Impersonation",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific protocol used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools. (Citation: University of Birmingham C2)",
+   "id": "T1008",
+   "name": "Fallback Channels",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool command and control signatures over time or construct protocols in such a way to avoid detection by common defensive tools. (Citation: University of Birmingham C2)",
+   "id": "T1029",
+   "name": "Scheduled Transfer",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level.",
+   "id": "T1030",
+   "name": "Data Transfer Size Limits",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool command and control signatures over time or construct protocols in such a way to avoid detection by common defensive tools. (Citation: University of Birmingham C2)",
+   "id": "T1041",
+   "name": "Exfiltration Over C2 Channel",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Use network intrusion detection/prevention systems to detect and prevent remote service scans.",
+   "id": "T1046",
+   "name": "Network Service Discovery",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level.",
+   "id": "T1048",
+   "name": "Exfiltration Over Alternative Protocol",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level. ",
+   "id": "T1048.001",
+   "name": "Exfiltration Over Symmetric Encrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level. ",
+   "id": "T1048.002",
+   "name": "Exfiltration Over Asymmetric Encrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level. ",
+   "id": "T1048.003",
+   "name": "Exfiltration Over Unencrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1071",
+   "name": "Application Layer Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. ",
+   "id": "T1071.001",
+   "name": "Web Protocols",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. ",
+   "id": "T1071.002",
+   "name": "File Transfer Protocols",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. ",
+   "id": "T1071.003",
+   "name": "Mail Protocols",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. ",
+   "id": "T1071.004",
+   "name": "DNS",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1071.005",
+   "name": "Publish/Subscribe Protocols",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific C2 protocol used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools. (Citation: University of Birmingham C2)",
+   "id": "T1090",
+   "name": "Proxy",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific C2 protocol used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools.(Citation: University of Birmingham C2)",
+   "id": "T1090.001",
+   "name": "Internal Proxy",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific C2 protocol used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools.(Citation: University of Birmingham C2)",
+   "id": "T1090.002",
+   "name": "External Proxy",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1095",
+   "name": "Non-Application Layer Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1102",
+   "name": "Web Service",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1102.001",
+   "name": "Dead Drop Resolver",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1102.002",
+   "name": "Bidirectional Communication",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1102.003",
+   "name": "One-Way Communication",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1104",
+   "name": "Multi-Stage Channels",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware or unusual data transfer over known protocols like FTP can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools.(Citation: University of Birmingham C2)",
+   "id": "T1105",
+   "name": "Ingress Tool Transfer",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools. (Citation: University of Birmingham C2)",
+   "id": "T1132",
+   "name": "Data Encoding",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools.",
+   "id": "T1132.001",
+   "name": "Standard Encoding",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools.",
+   "id": "T1132.002",
+   "name": "Non-Standard Encoding",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "If a link is being visited by a user, network intrusion prevention systems and systems designed to scan and remove malicious downloads can be used to block activity.",
+   "id": "T1204",
+   "name": "User Execution",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "If a link is being visited by a user, network intrusion prevention systems and systems designed to scan and remove malicious downloads can be used to block activity.",
+   "id": "T1204.001",
+   "name": "Malicious Link",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Network prevention intrusion systems and systems designed to scan and remove malicious downloads can be used to block activity.",
+   "id": "T1204.003",
+   "name": "Malicious Image",
+   "platforms": [
+    "Containers",
+    "IaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "If a link is being requested by a user, network intrusion prevention systems and systems designed to scan and remove malicious downloads can be used to block activity. ",
+   "id": "T1204.004",
+   "name": "Malicious Copy and Paste",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Network prevention intrusion systems and systems designed to scan and remove malicious downloads can be used to block activity. ",
+   "id": "T1204.005",
+   "name": "Malicious Library",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures may be able to prevent traffic to remote access services.",
+   "id": "T1219",
+   "name": "Remote Access Tools",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network/Host intrusion prevention systems, antivirus, and detonation chambers can be employed to prevent documents from fetching and/or executing malicious payloads.(Citation: Anomali Template Injection MAR 2018)",
+   "id": "T1221",
+   "name": "Template Injection",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific protocols, such as TFTP, can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific technique used by a particular adversary or tool, and will likely be different across various network configurations.  ",
+   "id": "T1542.004",
+   "name": "ROMMONkit",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific protocols, such as TFTP, can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific technique used by a particular adversary or tool, and will likely be different across various network configurations. ",
+   "id": "T1542.005",
+   "name": "TFTP Boot",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that can identify traffic patterns indicative of AiTM activity can be used to mitigate activity at the network level.",
+   "id": "T1557",
+   "name": "Adversary-in-the-Middle",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that can identify traffic patterns indicative of AiTM activity can be used to mitigate activity at the network level.",
+   "id": "T1557.001",
+   "name": "Name Resolution Poisoning and SMB Relay",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that can identify traffic patterns indicative of AiTM activity can be used to mitigate activity at the network level.",
+   "id": "T1557.002",
+   "name": "ARP Cache Poisoning",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that can identify traffic patterns indicative of AiTM activity can be used to mitigate activity at the network level.(Citation: dhcp_serv_op_events)",
+   "id": "T1557.003",
+   "name": "DHCP Spoofing",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Wireless intrusion prevention systems (WIPS) can identify traffic patterns indicative of adversary-in-the-middle activity and scan for evils twins and rogue access points.",
+   "id": "T1557.004",
+   "name": "Evil Twin",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Network intrusion prevention systems and systems designed to scan and remove malicious email attachments or links can be used to block activity.",
+   "id": "T1566",
+   "name": "Phishing",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Network intrusion prevention systems and systems designed to scan and remove malicious email attachments can be used to block activity.",
+   "id": "T1566.001",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Malware researchers can reverse engineer malware variants that use dynamic resolution and determine future C2 infrastructure that the malware will attempt to contact, but this is a time and resource intensive effort.(Citation: Cybereason Dissecting DGAs)(Citation: Cisco Umbrella DGA Brute Force)",
+   "id": "T1568",
+   "name": "Dynamic Resolution",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Malware researchers can reverse engineer malware variants that use DGAs and determine future domains that the malware will attempt to contact, but this is a time and resource intensive effort.(Citation: Cybereason Dissecting DGAs)(Citation: Cisco Umbrella DGA Brute Force) Malware is also increasingly incorporating seed values that can be unique for each instance, which would then need to be determined to extract future generated domains. In some cases, the seed that a particular sample uses can be extracted from DNS traffic.(Citation: Akamai DGA Mitigation) Even so, there can be thousands of possible domains generated per day; this makes it impractical for defenders to preemptively register all possible C2 domains due to the cost.",
+   "id": "T1568.002",
+   "name": "Domain Generation Algorithms",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware or unusual data transfer over known tools and protocols like FTP can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. (Citation: University of Birmingham C2)",
+   "id": "T1570",
+   "name": "Lateral Tool Transfer",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1571",
+   "name": "Non-Standard Port",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. ",
+   "id": "T1572",
+   "name": "Protocol Tunneling",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1573",
+   "name": "Encrypted Channel",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1573.001",
+   "name": "Symmetric Cryptography",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+   "id": "T1573.002",
+   "name": "Asymmetric Cryptography",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Configure intrusion prevention devices to detect SNMP queries and commands from unauthorized sources.(Citation: US-CERT-TA18-106A)",
+   "id": "T1602",
+   "name": "Data from Configuration Repository",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Configure intrusion prevention devices to detect SNMP queries and commands from unauthorized sources.(Citation: US-CERT-TA18-106A)",
+   "id": "T1602.001",
+   "name": "SNMP (MIB Dump)",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Configure intrusion prevention devices to detect SNMP queries and commands from unauthorized sources. Create signatures to detect Smart Install (SMI) usage from sources other than trusted director.(Citation: US-CERT TA18-106A Network Infrastructure Devices 2018)",
+   "id": "T1602.002",
+   "name": "Network Device Configuration Dump",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Deploy inline application-layer protections capable of identifying and preventing automated activity before requests reach protected application functionality. Use multiple automation signals rather than relying exclusively on successful CAPTCHA completion.",
+   "id": "T1696",
+   "name": "Anti-Automation Evasion",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Configure inline bot-management and web application protections to continue enforcing automation controls after a client successfully completes a CAPTCHA. Use challenge-token state as one input rather than as a durable trust determination, and prevent requests that subsequently exhibit automated or abusive behavior.",
+   "id": "T1696.001",
+   "name": "Automate CAPTCHA Completion",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Deploy layered inline controls that prevent automated access based on observed request and session behavior rather than relying solely on challenge presentation. Use silent challenges, browser/client validation, rate controls, and bot-management signals to prevent clients that mimic legitimate users from obtaining unrestricted access to protected functionality.",
+   "id": "T1696.002",
+   "name": "Avoid CAPTCHA",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  }
+ ]
+}

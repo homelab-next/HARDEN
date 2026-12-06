@@ -1,0 +1,485 @@
+{
+ "description": "Software configuration refers to making security-focused adjustments to the settings of applications, middleware, databases, or other software to mitigate potential threats. These changes help reduce the attack surface, enforce best practices, and protect sensitive data. This mitigation can be implemented through the following measures:\n\nConduct a Security Review of Application Settings:\n\n- Review the software documentation to identify recommended security configurations.\n- Compare default settings against organizational policies and compliance requirements.\n\nImplement Access Controls and Permissions:\n\n- Restrict access to sensitive features or data within the software.\n- Enforce least privilege principles for all roles and accounts interacting with the software.\n\nEnable Logging and Monitoring:\n\n- Configure detailed logging for key application events such as authentication failures, configuration changes, or unusual activity.\n- Integrate logs with a centralized monitoring solution, such as a SIEM.\n\nUpdate and Patch Software Regularly:\n\n- Ensure the software is kept up-to-date with the latest security patches to address known vulnerabilities.\n- Use automated patch management tools to streamline the update process.\n\nDisable Unnecessary Features or Services:\n\n- Turn off unused functionality or components that could introduce vulnerabilities, such as debugging interfaces or deprecated APIs.\n\nTest Configuration Changes:\n\n- Perform configuration changes in a staging environment before applying them in production.\n- Conduct regular audits to ensure that settings remain aligned with security policies.\n\n*Tools for Implementation*\n\nConfiguration Management Tools:\n\n- Ansible: Automates configuration changes across multiple applications and environments.\n- Chef: Ensures consistent application settings through code-based configuration management.\n- Puppet: Automates software configurations and audits changes for compliance.\n\nSecurity Benchmarking Tools:\n\n- CIS-CAT: Provides benchmarks and audits for secure software configurations.\n- Aqua Security Trivy: Scans containerized applications for configuration issues.\n\nVulnerability Management Solutions:\n\n- Nessus: Identifies misconfigurations and suggests corrective actions.\n\nLogging and Monitoring Tools:\n\n- Splunk: Aggregates and analyzes application logs to detect suspicious activity.",
+ "id": "M1054",
+ "name": "Software Configuration",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "PRE",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "For the Office Test method, create the Registry key used to execute it and set the permissions to \"Read Control\" to prevent easy access to the key without administrator permissions or requiring Privilege Escalation. (Citation: Palo Alto Office Test Sofacy)",
+   "id": "T1137",
+   "name": "Office Application Startup",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Create the Registry key used to execute it and set the permissions to \"Read Control\" to prevent easy access to the key without administrator permissions or requiring Privilege Escalation.(Citation: Palo Alto Office Test Sofacy)",
+   "id": "T1137.002",
+   "name": "Office Test",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Consider implementing data retention policies to automate periodically archiving and/or deleting data that is no longer needed.  ",
+   "id": "T1213",
+   "name": "Data from Information Repositories",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider implementing data retention policies to automate periodically archiving and/or deleting data that is no longer needed.   ",
+   "id": "T1213.004",
+   "name": "Customer Relationship Management Software",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider implementing data retention policies to automate periodically archiving and/or deleting data that is no longer needed. ",
+   "id": "T1213.006",
+   "name": "Databases",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Cloud service providers may allow customers to deactivate unused regions.(Citation: CloudSploit - Unused AWS Regions)",
+   "id": "T1535",
+   "name": "Unused/Unsupported Cloud Regions",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Configure appropriate data sharing restrictions in cloud services. For example, external sharing in Microsoft SharePoint and Google Drive can be turned off altogether, blocked for certain domains, or restricted to certain users.(Citation: Google Workspace External Sharing) (Citation: Microsoft 365 External Sharing)",
+   "id": "T1537",
+   "name": "Transfer Data to Cloud Account",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Configure browsers or tasks to regularly delete persistent cookies.\n\nAdditionally, minimize the length of time a web cookie is viable to potentially reduce the impact of stolen cookies while also increasing the needed frequency of cookie theft attempts – providing defenders with additional chances at detection.(Citation: Token tactics) For example, use non-persistent cookies to limit the duration a session ID will remain on the web client cache where an attacker could obtain it.(Citation: Session Management Cheat Sheet)",
+   "id": "T1539",
+   "name": "Steal Web Session Cookie",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Where possible, consider enforcing the use of container services in rootless mode to limit the possibility of privilege escalation or malicious effects on the host running the container.",
+   "id": "T1543",
+   "name": "Create or Modify System Process",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Where possible, consider enforcing the use of container services in rootless mode to limit the possibility of privilege escalation or malicious effects on the host running the container.  ",
+   "id": "T1543.005",
+   "name": "Container Service",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Avoid PowerShell profiles if not needed. Use the -No Profile flag with when executing PowerShell scripts remotely to prevent local profiles and scripts from being executed.",
+   "id": "T1546.013",
+   "name": "PowerShell Profile",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Configure browsers or tasks to regularly delete persistent cookies.",
+   "id": "T1550.004",
+   "name": "Web Session Cookie",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "HTTP Public Key Pinning (HPKP) is one method to mitigate potential [Adversary-in-the-Middle](https://attack.mitre.org/techniques/T1557) situations where and adversary uses a mis-issued or fraudulent certificate to intercept encrypted communications by enforcing use of an expected certificate. (Citation: Wikipedia HPKP)",
+   "id": "T1553",
+   "name": "Subvert Trust Controls",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "HTTP Public Key Pinning (HPKP) is one method to mitigate potential [Adversary-in-the-Middle](https://attack.mitre.org/techniques/T1557) situations where and adversary uses a mis-issued or fraudulent certificate to intercept encrypted communications by enforcing use of an expected certificate. (Citation: Wikipedia HPKP)",
+   "id": "T1553.004",
+   "name": "Install Root Certificate",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Consider re-locking password managers after a short timeout to limit the time plaintext credentials live in memory from decrypted databases.",
+   "id": "T1555.005",
+   "name": "Password Managers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Consider disabling embedded files in Office programs, such as OneNote, that do not work with Protected View.(Citation: Enigma Reviving DDE Jan 2018)(Citation: GitHub Disable DDEAUTO Oct 2017)",
+   "id": "T1559",
+   "name": "Inter-Process Communication",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Consider disabling embedded files in Office programs, such as OneNote, that do not work with Protected View.(Citation: Enigma Reviving DDE Jan 2018)(Citation: GitHub Disable DDEAUTO Oct 2017)",
+   "id": "T1559.002",
+   "name": "Dynamic Data Exchange",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing)",
+   "id": "T1566",
+   "name": "Phishing",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing)",
+   "id": "T1566.001",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing).\n\nFurthermore, policies may enforce / install browser extensions that protect against IDN and homograph attacks.",
+   "id": "T1566.002",
+   "name": "Spearphishing Link",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Consider implementing policies for DNS servers, such as Zone Transfer Policies, that enforce a list of validated servers permitted for zone transfers.(Citation: DNS-msft)",
+   "id": "T1590.002",
+   "name": "DNS",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing)",
+   "id": "T1598",
+   "name": "Phishing for Information",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing)",
+   "id": "T1598.002",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing)\n\nFurthermore, policies may enforce / install browser extensions that protect against IDN and homograph attacks. Browser password managers may also be configured to only populate credential fields when the URL matches that of the original, legitimate site. ",
+   "id": "T1598.003",
+   "name": "Spearphishing Link",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Allowlist MIB objects and implement SNMP views.(Citation: Cisco Securing SNMP)",
+   "id": "T1602",
+   "name": "Data from Configuration Repository",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Allowlist MIB objects and implement SNMP views.(Citation: Cisco Securing SNMP)",
+   "id": "T1602.001",
+   "name": "SNMP (MIB Dump)",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Allowlist MIB objects and implement SNMP views. Disable Smart Install (SMI) if not used.(Citation: Cisco Securing SNMP)(Citation: US-CERT TA18-106A Network Infrastructure Devices 2018) ",
+   "id": "T1602.002",
+   "name": "Network Device Configuration Dump",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Configure browsers/applications to regularly delete persistent web credentials (such as cookies).",
+   "id": "T1606",
+   "name": "Forge Web Credentials",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Configure browsers/applications to regularly delete persistent web cookies.",
+   "id": "T1606.001",
+   "name": "Web Cookies",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "In Azure environments, consider setting a policy to block subscription transfers.(Citation: Azure Subscription Policies) In AWS environments, consider using Service Control Policies to prevent the use of the `LeaveOrganization` API call.(Citation: AWS RE:Inforce Threat Detection 2024)",
+   "id": "T1666",
+   "name": "Modify Cloud Resource Hierarchy",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing) Note that additional filtering may be necessary if emails are coming from legitimate sources. ",
+   "id": "T1667",
+   "name": "Email Bombing",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Where possible, avoid allowing pipelines to run unreviewed code. Where this is necessary, ensure that these pipelines are executed on isolated nodes without access to secrets. In GitHub, avoid using the `pull_request_target` trigger if possible, do not treat user-controlled inputs (such as branch names) as trusted, and do not use self-hosted runners on public repositories.  ",
+   "id": "T1677",
+   "name": "Poisoned Pipeline Execution",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Use anti-spoofing and email authentication mechanisms to filter messages based on validity checks of the sender domain (using SPF) and integrity of messages (using DKIM). Enabling these mechanisms within an organization (through policies such as DMARC) may enable recipients (intra-org and cross domain) to perform similar message filtering and validation.(Citation: Microsoft Anti Spoofing)(Citation: ACSC Email Spoofing)",
+   "id": "T1684.002",
+   "name": "Email Spoofing",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Consider automatically relaunching forwarding mechanisms at recurring intervals (ex: temporal, on-logon, etc.) as well as applying appropriate change management to firewall rules and other related system configurations.",
+   "id": "T1685",
+   "name": "Disable or Modify Tools",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure that endpoint defenses run in safe mode.(Citation: CyberArk Labs Safe Mode 2016)",
+   "id": "T1688",
+   "name": "Safe Mode Boot",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Consider implementing policies on internal web servers, such HTTP Strict Transport Security, that enforce the use of HTTPS/network traffic encryption to prevent insecure connections.(Citation: Chromium HSTS)",
+   "id": "T1689",
+   "name": "Downgrade Attack",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  }
+ ]
+}

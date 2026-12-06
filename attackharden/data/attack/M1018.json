@@ -1,0 +1,1685 @@
+{
+ "description": "User Account Management involves implementing and enforcing policies for the lifecycle of user accounts, including creation, modification, and deactivation. Proper account management reduces the attack surface by limiting unauthorized access, managing account privileges, and ensuring accounts are used according to organizational policies. This mitigation can be implemented through the following measures:\n\nEnforcing the Principle of Least Privilege\n\n- Implementation: Assign users only the minimum permissions required to perform their job functions. Regularly audit accounts to ensure no excess permissions are granted.\n- Use Case: Reduces the risk of privilege escalation by ensuring accounts cannot perform unauthorized actions.\n\nImplementing Strong Password Policies\n\n- Implementation: Enforce password complexity requirements (e.g., length, character types). Require password expiration every 90 days and disallow password reuse.\n- Use Case: Prevents adversaries from gaining unauthorized access through password guessing or brute force attacks.\n\nManaging Dormant and Orphaned Accounts\n\n- Implementation: Implement automated workflows to disable accounts after a set period of inactivity (e.g., 30 days). Remove orphaned accounts (e.g., accounts without an assigned owner) during regular account audits.\n- Use Case: Eliminates dormant accounts that could be exploited by attackers.\n\nAccount Lockout Policies\n\n- Implementation: Configure account lockout thresholds (e.g., lock accounts after five failed login attempts). Set lockout durations to a minimum of 15 minutes.\n- Use Case: Mitigates automated attack techniques that rely on repeated login attempts.\n\nMulti-Factor Authentication (MFA) for High-Risk Accounts\n\n- Implementation: Require MFA for all administrative accounts and high-risk users. Use MFA mechanisms like hardware tokens, authenticator apps, or biometrics.\n- Use Case: Prevents unauthorized access, even if credentials are stolen.\n\nRestricting Interactive Logins\n\n- Implementation: Restrict interactive logins for privileged accounts to specific secure systems or management consoles. Use group policies to enforce logon restrictions.\n- Use Case: Protects sensitive accounts from misuse or exploitation.\n\n*Tools for Implementation*\n\nBuilt-in Tools:\n\n- Microsoft Active Directory (AD): Centralized account management and RBAC enforcement.\n- Group Policy Object (GPO): Enforce password policies, logon restrictions, and account lockout policies.\n\nIdentity and Access Management (IAM) Tools:\n\n- Okta: Centralized user provisioning, MFA, and SSO integration.\n- Microsoft Azure Active Directory: Provides advanced account lifecycle management, role-based access, and conditional access policies.\n\nPrivileged Account Management (PAM):\n- CyberArk, BeyondTrust, Thycotic: Manage and monitor privileged account usage, enforce session recording, and JIT access.",
+ "id": "M1018",
+ "name": "User Account Management",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Ensure only accounts required to configure and manage backups have the privileges to do so. Monitor these accounts for unauthorized backup activity.",
+   "id": "T1006",
+   "name": "Direct Volume Access",
+   "platforms": [
+    "Network Devices",
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "In cloud environments, ensure that users are not granted permissions to create or modify traffic mirrors unless this is explicitly required.",
+   "id": "T1020.001",
+   "name": "Traffic Duplication",
+   "platforms": [
+    "IaaS",
+    "Network Devices"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Limit the accounts that may use remote services. Limit the permissions for accounts that are at higher risk of compromise; for example, configure SSH so users can only run specific programs.",
+   "id": "T1021",
+   "name": "Remote Services",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Limit remote user permissions if remote access is necessary.",
+   "id": "T1021.001",
+   "name": "Remote Desktop Protocol",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Limit which user accounts are allowed to login via SSH.",
+   "id": "T1021.004",
+   "name": "SSH",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Limit which users are allowed to access compute infrastructure via cloud native methods.",
+   "id": "T1021.008",
+   "name": "Direct Cloud VM Connections",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Consider defining and enforcing a naming convention for user accounts to more easily spot generic account names that do not fit the typical schema.",
+   "id": "T1036",
+   "name": "Masquerading",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Consider defining and enforcing a naming convention for user accounts to more easily spot generic account names that do not fit the typical schema. ",
+   "id": "T1036.010",
+   "name": "Masquerade Account Name",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "In cloud environments, ensure that users are not granted permissions to create or modify traffic mirrors unless this is explicitly required.",
+   "id": "T1040",
+   "name": "Network Sniffing",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "discovery"
+   ]
+  },
+  {
+   "description": "By default, only administrators are allowed to connect remotely using WMI. Restrict other users who are allowed to connect, or disallow all users to connect remotely to WMI.",
+   "id": "T1047",
+   "name": "Windows Management Instrumentation",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Configure user permissions groups and roles for access to cloud storage.(Citation: Microsoft Azure Storage Security, 2019) Implement strict Identity and Access Management (IAM) controls to prevent access to storage solutions except for the applications, users, and services that require access.(Citation: Amazon S3 Security, 2019) Ensure that temporary access tokens are issued rather than permanent credentials, especially when access is being granted to entities outside of the internal security boundary.(Citation: Amazon  AWS Temporary Security Credentials)",
+   "id": "T1048",
+   "name": "Exfiltration Over Alternative Protocol",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and remediate Privilege Escalation vectors so only authorized administrators can create scheduled tasks on remote systems.",
+   "id": "T1053",
+   "name": "Scheduled Task/Job",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and remediate Privilege Escalation vectors so only authorized administrators can create scheduled tasks on remote systems. In Linux environments, users account-level access to <code>[at](https://attack.mitre.org/software/S0110)</code> can be managed using <code>at.allow</code> and <code>at.deny</code> files. Users listed in the at.allow are enabled to schedule actions using at, whereas users listed in at.deny file disabled from the utility.",
+   "id": "T1053.002",
+   "name": "At",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "<code>cron</code> permissions are controlled by <code>/etc/cron.allow and /etc/cron.deny</code>. If there is a <code>cron.allow</code> file, then the user or users that need to use <code>cron</code> will need to be listed in the file. <code>cron.deny</code> is used to explicitly disallow users from using cron. If neither files exist, then only the super user is allowed to run cron.",
+   "id": "T1053.003",
+   "name": "Cron",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and remediate Privilege Escalation vectors so only authorized administrators can create scheduled tasks on remote systems. ",
+   "id": "T1053.005",
+   "name": "Scheduled Task",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit user access to system utilities such as 'systemctl' or 'systemd-run' to users who have a legitimate need.",
+   "id": "T1053.006",
+   "name": "Systemd Timers",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and remediate privilege escalation vectors so only authorized administrators can create container orchestration jobs.",
+   "id": "T1053.007",
+   "name": "Container Orchestration Job",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Use of Authentication, Authorization, and Accounting (AAA) systems will limit actions users can perform and provide a history of user actions to detect unauthorized use and abuse. Ensure least privilege principles are applied to user accounts and groups so that only authorized users can perform configuration changes. (Citation: Cisco IOS Software Integrity Assurance - AAA)",
+   "id": "T1059.008",
+   "name": "Network Device CLI",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure that any accounts used by third-party providers to access these systems are traceable to the third-party and are not used throughout the network or used by other third-party providers in the same environment. Ensure there are regular reviews of accounts provisioned to these systems to verify continued business need, and ensure there is governance to trace de-provisioning of access that is no longer required. Ensure proper system and access isolation for critical network systems through use of account privilege separation.",
+   "id": "T1072",
+   "name": "Software Deployment Tools",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Regularly audit user accounts for activity and deactivate or remove any that are no longer needed.",
+   "id": "T1078",
+   "name": "Valid Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Regularly review and manage domain accounts to ensure that only active, necessary accounts exist. Remove or disable inactive and unnecessary accounts to reduce the risk of adversaries abusing these accounts to gain unauthorized access or move laterally within the network.",
+   "id": "T1078.002",
+   "name": "Domain Accounts",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Enforce user account management practices for local accounts to limit access and remove inactive or unused accounts. By doing so, you reduce the attack surface available to adversaries and prevent unauthorized access to local systems.",
+   "id": "T1078.003",
+   "name": "Local Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Periodically review user accounts and remove those that are inactive or unnecessary. Limit the ability for user accounts to create additional accounts.",
+   "id": "T1078.004",
+   "name": "Cloud Accounts",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Manage the creation, modification, use, and permissions associated to user accounts.",
+   "id": "T1087",
+   "name": "Account Discovery",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Limit permissions to discover cloud accounts in accordance with least privilege. Organizations should limit the number of users within the organization with an IAM role that has administrative privileges, strive to reduce all permanent privileged role assignments, and conduct periodic entitlement reviews on IAM users, roles and policies.",
+   "id": "T1087.004",
+   "name": "Cloud Account",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Ensure that low-privileged user accounts do not have permissions to modify accounts or account-related policies.",
+   "id": "T1098",
+   "name": "Account Manipulation",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensure that low-privileged user accounts do not have permission to add access keys to accounts. In AWS environments, prohibit users from calling the `sts:GetFederationToken` API unless explicitly required.(Citation: Crowdstrike AWS User Federation Persistence)",
+   "id": "T1098.001",
+   "name": "Additional Cloud Credentials",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensure that low-privileged user accounts do not have permissions to add permissions to accounts or update IAM policies.",
+   "id": "T1098.003",
+   "name": "Additional Cloud Roles",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "In cloud environments, ensure that only users who explicitly require the permissions to update instance metadata or configurations can do so.",
+   "id": "T1098.004",
+   "name": "SSH Authorized Keys",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensure that low-privileged accounts do not have permissions to add permissions to accounts or to update container cluster roles. ",
+   "id": "T1098.006",
+   "name": "Additional Container Cluster Roles",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Proactively reset accounts that are known to be part of breached credentials either immediately, or after detecting bruteforce attempts.",
+   "id": "T1110",
+   "name": "Brute Force",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Proactively reset accounts that are known to be part of breached credentials either immediately, or after detecting bruteforce attempts.",
+   "id": "T1110.004",
+   "name": "Credential Stuffing",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "An adversary must already have administrator level access on the local system to make full use of this technique; be sure to restrict users and accounts to the least privileges they require.  ",
+   "id": "T1134",
+   "name": "Access Token Manipulation",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "An adversary must already have administrator level access on the local system to make full use of this technique; be sure to restrict users and accounts to the least privileges they require.  ",
+   "id": "T1134.001",
+   "name": "Token Impersonation/Theft",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "An adversary must already have administrator level access on the local system to make full use of this technique; be sure to restrict users and accounts to the least privileges they require.",
+   "id": "T1134.002",
+   "name": "Create Process with Token",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "An adversary must already have administrator level access on the local system to make full use of this technique; be sure to restrict users and accounts to the least privileges they require.  ",
+   "id": "T1134.003",
+   "name": "Make and Impersonate Token",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Since browser pivoting requires a high integrity process to launch from, restricting user permissions and addressing Privilege Escalation and [Bypass User Account Control](https://attack.mitre.org/techniques/T1548/002) opportunities can limit the exposure to this technique.",
+   "id": "T1185",
+   "name": "Browser Session Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Implement robust user account management practices to limit permissions associated with software execution. Ensure that software runs with the lowest necessary privileges, avoiding the use of root or administrator accounts when possible. By restricting permissions, you can minimize the risk of propagation and unauthorized actions in the event of a supply chain compromise, reducing the attack surface for adversaries to exploit within compromised systems.",
+   "id": "T1195",
+   "name": "Supply Chain Compromise",
+   "platforms": [
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "\nConsider limiting access to the BITS interface to specific users or groups.(Citation: Symantec BITS May 2007)",
+   "id": "T1197",
+   "name": "BITS Jobs",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "execution"
+   ]
+  },
+  {
+   "description": "Properly manage accounts and permissions used by parties in trusted relationships to minimize potential abuse by the party and if the party is compromised by an adversary. In Office 365 environments, partner relationships and roles can be viewed under the “Partner Relationships” page.(Citation: Office 365 Partner Relationships)\n",
+   "id": "T1199",
+   "name": "Trusted Relationship",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege. Consider implementing access control mechanisms that include both authentication and authorization.",
+   "id": "T1213",
+   "name": "Data from Information Repositories",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege. Consider implementing access control mechanisms that include both authentication and authorization.",
+   "id": "T1213.001",
+   "name": "Confluence",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege. Consider implementing access control mechanisms that include both authentication and authorization.",
+   "id": "T1213.002",
+   "name": "Sharepoint",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege. Consider implementing access control mechanisms that include both authentication and authorization for code repositories.",
+   "id": "T1213.003",
+   "name": "Code Repositories",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege. Consider implementing access control mechanisms that include both authentication and authorization. ",
+   "id": "T1213.004",
+   "name": "Customer Relationship Management Software",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege. Consider implementing access control mechanisms that include both authentication and authorization. ",
+   "id": "T1213.006",
+   "name": "Databases",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider implementing WMI and security filtering to further tailor which users and computers a GPO will apply to.(Citation: Wald0 Guide to GPOs)(Citation: Microsoft WMI Filters)(Citation: Microsoft GPO Security Filtering)",
+   "id": "T1484",
+   "name": "Domain or Tenant Policy Modification",
+   "platforms": [
+    "Identity Provider",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Consider implementing WMI and security filtering to further tailor which users and computers a GPO will apply to.(Citation: Wald0 Guide to GPOs)(Citation: Microsoft WMI Filters)(Citation: Microsoft GPO Security Filtering)",
+   "id": "T1484.001",
+   "name": "Group Policy Modification",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "In cloud environments, limit permissions to create new identity providers to only those accounts that require them. In AWS environments, consider using Service Control policies to limit the use of API calls such as `CreateSAMLProvider` or `CreateOpenIDConnectProvider`. ",
+   "id": "T1484.002",
+   "name": "Trust Modification",
+   "platforms": [
+    "Identity Provider",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "In cloud environments, limit permissions to modify cloud bucket lifecycle policies (e.g., `PutLifecycleConfiguration` in AWS) to only those accounts that require it. In AWS environments, consider using Service Control policies to limit the use of the `PutBucketLifecycle` API call. ",
+   "id": "T1485",
+   "name": "Data Destruction",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "In cloud environments, limit permissions to modify cloud bucket lifecycle policies (e.g., `PutLifecycleConfiguration` in AWS) to only those accounts that require it. In AWS environments, consider using Service Control policies to limit the use of the `PutBucketLifecycle` API call. ",
+   "id": "T1485.001",
+   "name": "Lifecycle-Triggered Deletion",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and groups so that only authorized administrators can interact with service changes and service configurations.",
+   "id": "T1489",
+   "name": "Service Stop",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Limit the user accounts that have access to backups to only those required. In AWS environments, consider using Service Control Policies to restrict API calls to delete backups, snapshots, and images. ",
+   "id": "T1490",
+   "name": "Inhibit System Recovery",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least privilege by limiting privileges of user accounts so only authorized accounts can modify and/or add server software components.(Citation: NSA and ASD Detect and Prevent Web Shells 2020)",
+   "id": "T1505",
+   "name": "Server Software Component",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least privilege by limiting privileges of user accounts so only authorized accounts can modify the web directory.(Citation: NSA and ASD Detect and Prevent Web Shells 2020)",
+   "id": "T1505.003",
+   "name": "Web Shell",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enforce role-based access control to limit accounts to the least privileges they require. A Cloud Access Security Broker (CASB) can be used to set usage policies and manage user permissions on cloud applications to prevent access to application access tokens. In Kubernetes applications, set “automountServiceAccountToken: false” in the YAML specification of pods that do not require access to service account tokens.(Citation: Kubernetes Hardening Guide)",
+   "id": "T1528",
+   "name": "Steal Application Access Token",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Configure user permissions groups and roles for access to cloud storage.(Citation: Microsoft Azure Storage Security, 2019) Implement strict Identity and Access Management (IAM) controls to prevent access to storage solutions except for the applications, users, and services that require access.(Citation: Amazon S3 Security, 2019) Ensure that temporary access tokens are issued rather than permanent credentials, especially when access is being granted to entities outside of the internal security boundary.(Citation: Amazon  AWS Temporary Security Credentials)",
+   "id": "T1530",
+   "name": "Data from Cloud Storage",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Limit user account and IAM policies to the least privileges required.",
+   "id": "T1537",
+   "name": "Transfer Data to Cloud Account",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege by limiting dashboard visibility to only the resources required. This may limit the discovery value of the dashboard in the event of a compromised account.",
+   "id": "T1538",
+   "name": "Cloud Service Dashboard",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and groups so that only authorized administrators can interact with system-level process changes and service configurations.",
+   "id": "T1543",
+   "name": "Create or Modify System Process",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit user access to system utilities such as `systemctl` to only users who have a legitimate need.",
+   "id": "T1543.002",
+   "name": "Systemd Service",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and groups so that only authorized administrators can interact with service changes and service configurations. ",
+   "id": "T1543.003",
+   "name": "Windows Service",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and remediate Privilege Escalation vectors so only authorized administrators can create new Launch Daemons.",
+   "id": "T1543.004",
+   "name": "Launch Daemon",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit access to utilities such as docker to only users who have a legitimate need, especially if using docker in rootful mode. In Kubernetes environments, only grant privileges to deploy pods to users that require it.  ",
+   "id": "T1543.005",
+   "name": "Container Service",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "By default, only administrators are allowed to connect remotely using WMI; restrict other users that are allowed to connect, or disallow all users from connecting remotely to WMI.",
+   "id": "T1546.003",
+   "name": "Windows Management Instrumentation Event Subscription",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Limit the privileges of user accounts so that only authorized administrators can perform Winlogon helper changes.",
+   "id": "T1547.004",
+   "name": "Winlogon Helper DLL",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Use MDM to disable user's ability to install or approve kernel extensions, and ensure all approved kernel extensions are in alignment with policies specified in <code>com.apple.syspolicy.kernel-extension-policy</code>.(Citation: Apple TN2459 Kernel Extensions)(Citation: MDMProfileConfigMacOS)\n",
+   "id": "T1547.006",
+   "name": "Kernel Modules and Extensions",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit Privileges for Shortcut Creation: While the SeCreateSymbolicLinkPrivilege is not directly related to .lnk file creation, you should still enforce least privilege principles by limiting user rights to create and modify shortcuts, especially in system-critical locations. This can be done through GPO: Computer Configuration > [Policies] > Windows Settings > Security Settings > Local Policies > User Rights Assignment: Create symbolic links. (Citation: UCF STIG Symbolic Links)\n\nRegular User Permissions Review: Regularly review and audit user permissions to ensure that only necessary accounts have write access to startup folders and critical system directories.",
+   "id": "T1547.009",
+   "name": "Shortcut Modification",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit user accounts that can load or unload device drivers by disabling <code>SeLoadDriverPrivilege</code>.",
+   "id": "T1547.012",
+   "name": "Print Processors",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts so only authorized privileged users can create and modify XDG autostart entries.",
+   "id": "T1547.013",
+   "name": "XDG Autostart Entries",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit the privileges of cloud accounts to assume, create, or impersonate additional roles, policies, and permissions to only those required. Where just-in-time access is enabled, consider requiring manual approval for temporary elevation of privileges.",
+   "id": "T1548",
+   "name": "Abuse Elevation Control Mechanism",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Limit the privileges of cloud accounts to assume, create, or impersonate additional roles, policies, and permissions to only those required. Where just-in-time access is enabled, consider requiring manual approval for temporary elevation of privileges.",
+   "id": "T1548.005",
+   "name": "Temporary Elevated Cloud Access",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least-privilege. Do not allow a domain user to be in the local administrator group on multiple systems.",
+   "id": "T1550",
+   "name": "Use Alternate Authentication Material",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Do not allow a domain user to be in the local administrator group on multiple systems.",
+   "id": "T1550.002",
+   "name": "Pass the Hash",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Do not allow a user to be a local administrator for multiple systems.",
+   "id": "T1550.003",
+   "name": "Pass the Ticket",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Enforce authentication and role-based access control on the container API to restrict users to the least privileges required.(Citation: Kubernetes Hardening Guide) When using Kubernetes, avoid giving users wildcard permissions or adding users to the `system:masters` group, and use `RoleBindings` rather than `ClusterRoleBindings` to limit user privileges to specific namespaces.(Citation: Kubernetes RBAC)",
+   "id": "T1552.007",
+   "name": "Container API",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Implement strict user account management policies to prevent unnecessary accounts from accessing sensitive systems. Regularly audit user accounts to identify and disable inactive accounts that may be targeted by attackers to extract credentials or gain unauthorized access.",
+   "id": "T1555.003",
+   "name": "Credentials from Web Browsers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Implement strict user account management policies to prevent unnecessary accounts from accessing sensitive systems. Regularly audit user accounts to identify and disable inactive accounts that may be targeted by attackers to extract credentials or gain unauthorized access.",
+   "id": "T1555.005",
+   "name": "Password Managers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that proper policies are implemented to dictate the the secure enrollment and deactivation of authentication mechanisms, such as MFA, for user accounts.",
+   "id": "T1556",
+   "name": "Modify Authentication Process",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that proper policies are implemented to dictate the secure enrollment and deactivation of MFA for user accounts.",
+   "id": "T1556.006",
+   "name": "Multi-Factor Authentication",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit permissions to modify conditional access policies to only those required.",
+   "id": "T1556.009",
+   "name": "Conditional Access Policies",
+   "platforms": [
+    "IaaS",
+    "Identity Provider"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit remote user permissions if remote access is necessary.",
+   "id": "T1563",
+   "name": "Remote Service Session Hijacking",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Limit remote user permissions if remote access is necessary.",
+   "id": "T1563.002",
+   "name": "RDP Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Apply user account management principles to limit permissions for accounts interacting with email attachments, ensuring that only necessary accounts have the ability to open or execute files. Restricting account privileges reduces the potential impact of malicious attachments by preventing unauthorized execution or spread of malware within the environment.",
+   "id": "T1566.001",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Azure AD Administrators apply limitations upon the ability for users to grant consent to unfamiliar or unverified third-party applications. ",
+   "id": "T1566.002",
+   "name": "Spearphishing Link",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Enforce strict user account management policies on third-party service accounts to control access and limit privileges. Configure accounts with the minimum permissions necessary to perform their roles and regularly review access levels. This minimizes the risk of adversaries exploiting service accounts to execute spearphishing attacks or gain unauthorized access to sensitive resources.",
+   "id": "T1566.003",
+   "name": "Spearphishing via Service",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Prevent users from installing their own launch agents or launch daemons.",
+   "id": "T1569",
+   "name": "System Services",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Prevent users from installing their own launch agents or launch daemons.",
+   "id": "T1569.001",
+   "name": "Launchctl",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Limit user access to `systemctl` to only users who have a legitimate need.",
+   "id": "T1569.003",
+   "name": "Systemctl",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and groups so that only authorized administrators can interact with service changes and service binary target path locations. Deny execution from user directories such as file download directories and temp directories where able.\n\nEnsure that proper permissions and directory access control are set to deny users the ability to write files to the top-level directory <code>C:</code> and system directories, such as <code>C:\\Windows\\</code>, to reduce places where malicious files could be placed for execution.",
+   "id": "T1574",
+   "name": "Hijack Execution Flow",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and groups so that only authorized administrators can interact with service changes and service binary target path locations. Deny execution from user directories such as file download directories and temp directories where able.",
+   "id": "T1574.005",
+   "name": "Executable Installer File Permissions Weakness",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Limit privileges of user accounts and groups so that only authorized administrators can interact with service changes and service binary target path locations. Deny execution from user directories such as file download directories and temp directories where able.",
+   "id": "T1574.010",
+   "name": "Services File Permissions Weakness",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Limit the privileges of user accounts so that only authorized administrators can edit system environment variables.",
+   "id": "T1574.012",
+   "name": "COR_PROFILER",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Limit permissions for creating, deleting, and otherwise altering compute components in accordance with least privilege. Organizations should limit the number of users within the organization with an IAM role that has administrative privileges, strive to reduce all permanent privileged role assignments, and conduct periodic entitlement reviews on IAM users, roles and policies.(Citation: Mandiant M-Trends 2020)",
+   "id": "T1578",
+   "name": "Modify Cloud Compute Infrastructure",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Limit permissions for creating snapshots or backups in accordance with least privilege. Organizations should limit the number of users within the organization with an IAM role that has administrative privileges, strive to reduce all permanent privileged role assignments, and conduct periodic entitlement reviews on IAM users, roles and policies.(Citation: Mandiant M-Trends 2020)",
+   "id": "T1578.001",
+   "name": "Create Snapshot",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Limit permissions for creating new instances in accordance with least privilege. Organizations should limit the number of users within the organization with an IAM role that has administrative privileges, strive to reduce all permanent privileged role assignments, and conduct periodic entitlement reviews on IAM users, roles and policies.(Citation: Mandiant M-Trends 2020)",
+   "id": "T1578.002",
+   "name": "Create Cloud Instance",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Limit permissions for deleting new instances in accordance with least privilege. Organizations should limit the number of users within the organization with an IAM role that has administrative privileges, strive to reduce all permanent privileged role assignments, and conduct periodic entitlement reviews on IAM users, roles and policies.(Citation: Mandiant M-Trends 2020)",
+   "id": "T1578.003",
+   "name": "Delete Cloud Instance",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Limit permissions to request quotas adjustments or modify tenant-level compute setting to only those required.",
+   "id": "T1578.005",
+   "name": "Modify Cloud Compute Configurations",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Limit permissions to discover cloud infrastructure in accordance with least privilege. Organizations should limit the number of users within the organization with an IAM role that has administrative privileges, strive to reduce all permanent privileged role assignments, and conduct periodic entitlement reviews on IAM users, roles and policies.",
+   "id": "T1580",
+   "name": "Cloud Infrastructure Discovery",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Ensure that user accounts with administrative rights follow best practices, including use of privileged access workstations, Just in Time/Just Enough Administration (JIT/JEA), and strong authentication. Reduce the number of users that are members of highly privileged Directory Roles.(Citation: Microsoft SolarWinds Customer Guidance) In AWS environments, prohibit users from calling the `sts:GetFederationToken` API unless explicitly required.(Citation: Crowdstrike AWS User Federation Persistence)",
+   "id": "T1606",
+   "name": "Forge Web Credentials",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that user accounts with administrative rights follow best practices, including use of privileged access workstations, Just in Time/Just Enough Administration (JIT/JEA), and strong authentication. Reduce the number of users that are members of highly privileged Directory Roles.(Citation: Microsoft SolarWinds Customer Guidance)",
+   "id": "T1606.002",
+   "name": "SAML Tokens",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Enforce authentication and role-based access control on the container service to restrict users to the least privileges required.(Citation: Kubernetes Hardening Guide) When using Kubernetes, avoid giving users wildcard permissions or adding users to the `system:masters` group, and use `RoleBindings` rather than `ClusterRoleBindings` to limit user privileges to specific namespaces.(Citation: Kubernetes RBAC)",
+   "id": "T1609",
+   "name": "Container Administration Command",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least privilege by limiting container dashboard access to only the necessary users. When using Kubernetes, avoid giving users wildcard permissions or adding users to the `system:masters` group, and use `RoleBindings` rather than `ClusterRoleBindings` to limit user privileges to specific namespaces.(Citation: Kubernetes RBAC)",
+   "id": "T1610",
+   "name": "Deploy Container",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Enforce the principle of least privilege by limiting dashboard visibility to only the required users. When using Kubernetes, avoid giving users wildcard permissions or adding users to the `system:masters` group, and use `RoleBindings` rather than `ClusterRoleBindings` to limit user privileges to specific namespaces.(Citation: Kubernetes RBAC)",
+   "id": "T1613",
+   "name": "Container and Resource Discovery",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Restrict granting of permissions related to listing objects in cloud storage to necessary accounts.",
+   "id": "T1619",
+   "name": "Cloud Storage Object Discovery",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Remove permissions to create, modify, or run serverless resources from users that do not explicitly require them.",
+   "id": "T1648",
+   "name": "Serverless Execution",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Limit the ability to access and export sensitive logs to privileged accounts where possible.",
+   "id": "T1654",
+   "name": "Log Enumeration",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Limit access/authority to execute sensitive transactions, and switch to systems and procedures designed to authenticate/approve payments and purchase requests outside of insecure communication lines such as email.",
+   "id": "T1657",
+   "name": "Financial Theft",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Limit permissions to add, delete, or modify resource groups to only those required. ",
+   "id": "T1666",
+   "name": "Modify Cloud Resource Hierarchy",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "If not required, restrict the permissions of users to perform Guest Operations on ESXi-hosted VMs.(Citation: Broadcom Virtual Machine Guest Operations Privileges)",
+   "id": "T1675",
+   "name": "ESXi Administration Command",
+   "platforms": [
+    "ESXi"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure that CI/CD pipelines only have permissions they require to complete their operations. Additionally, limit the number of users who have write access to internal repositories to only those necessary.",
+   "id": "T1677",
+   "name": "Poisoned Pipeline Execution",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure proper user permissions are in place to prevent adversaries from disabling or interfering with security services.",
+   "id": "T1685",
+   "name": "Disable or Modify Tools",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure proper user permissions are in place to prevent adversaries from disabling or interfering with logging.",
+   "id": "T1685.001",
+   "name": "Disable or Modify Windows Event Log",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Configure default account policy to enable logging. Manage policies to ensure only necessary users have permissions to make changes to logging policies.",
+   "id": "T1685.002",
+   "name": "Disable or Modify Cloud Log",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "An adversary must already have root level access on the local system to make full use of this technique; be sure to restrict users and accounts to the least privileges they require.",
+   "id": "T1685.004",
+   "name": "Disable or Modify Linux Audit System Log",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Run AI-assisted analysis services using dedicated identities with permissions limited to required analysis functions. Separate analysis authority from broader analyst, administrative, or production access. ",
+   "id": "T1685.007",
+   "name": "Impair Autonomous Defenses",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure proper user permissions are in place to prevent adversaries from disabling or modifying firewall settings.",
+   "id": "T1686",
+   "name": "Disable or Modify System Firewall",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure least privilege principles are applied to Identity and Access Management (IAM) security policies.(Citation: Expel IO Evil in AWS)",
+   "id": "T1686.001",
+   "name": "Cloud Firewall",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure proper user permissions are in place to prevent adversaries from disabling or modifying firewall settings.",
+   "id": "T1686.002",
+   "name": "Network Device Firewall",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Ensure proper user permissions are in place to prevent adversaries from disabling or modifying firewall settings.",
+   "id": "T1686.003",
+   "name": "Windows Host Firewall",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Restrict which users may create/use ASPs; disable ASP creation where unnecessary; remove existing ASPs. Microsoft allows admins to disable creation and separately delete existing ASPs; Google administrators can view/revoke users' application-specific passwords.",
+   "id": "T1697",
+   "name": "Steal Application Specific Passwords",
+   "platforms": [
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Use dedicated identities for AI agents and restrict their permissions to the minimum resources and actions required by the approved workflow. Do not allow retrieved content to change the authorization context associated with the agent. ",
+   "id": "T1698",
+   "name": "Indirect Prompt Injection",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Associate AI interactions with authenticated identities and constrain AI-mediated actions to the permissions of the initiating user. Do not allow prompt content to establish or elevate the authorization context used by downstream tools or services. ",
+   "id": "T1699",
+   "name": "Direct Prompt Injection",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  }
+ ]
+}

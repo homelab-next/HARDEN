@@ -1,0 +1,73 @@
+{
+ "description": "SSL/TLS inspection involves decrypting encrypted network traffic to examine its content for signs of malicious activity. This capability is crucial for detecting threats that use encryption to evade detection, such as phishing, malware, or data exfiltration. After inspection, the traffic is re-encrypted and forwarded to its destination. This mitigation can be implemented through the following measures:\n\nDeploy SSL/TLS Inspection Appliances:\n\n- Implement SSL/TLS inspection solutions to decrypt and inspect encrypted traffic.\n- Ensure appliances are placed at critical network choke points for maximum coverage.\n\nConfigure Decryption Policies:\n\n- Define rules to decrypt traffic for specific applications, ports, or domains.\n- Avoid decrypting sensitive or privacy-related traffic, such as financial or healthcare websites, to comply with regulations.\n\nIntegrate Threat Intelligence:\n\n- Use threat intelligence feeds to correlate inspected traffic with known indicators of compromise (IOCs).\n\nIntegrate with Security Tools:\n\n- Combine SSL/TLS inspection with SIEM and NDR tools to analyze decrypted traffic and generate alerts for suspicious activity.\n- Example Tools: Splunk, Darktrace\n\nImplement Certificate Management:\n\n- Use trusted internal or third-party certificates for traffic re-encryption after inspection.\n- Regularly update certificate authorities (CAs) to ensure secure re-encryption.\n\nMonitor and Tune:\n\n- Continuously monitor SSL/TLS inspection logs for anomalies and fine-tune policies to reduce false positives.",
+ "id": "M1020",
+ "name": "SSL/TLS Inspection",
+ "platforms": [
+  "ESXi",
+  "Linux",
+  "Network Devices",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "If it is possible to inspect HTTPS traffic, the captures can be analyzed for connections that appear to be domain fronting.",
+   "id": "T1090",
+   "name": "Proxy",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "If it is possible to inspect HTTPS traffic, the captures can be analyzed for connections that appear to be domain fronting.",
+   "id": "T1090.004",
+   "name": "Domain Fronting",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "SSL/TLS inspection can be used to see the contents of encrypted sessions to look for network-based indicators of malware communication protocols.",
+   "id": "T1573",
+   "name": "Encrypted Channel",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "SSL/TLS inspection can be used to see the contents of encrypted sessions to look for network-based indicators of malware communication protocols.",
+   "id": "T1573.002",
+   "name": "Asymmetric Cryptography",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "description": "User Account Control (UAC) is a security feature in Microsoft Windows that prevents unauthorized changes to the operating system. UAC prompts users to confirm or provide administrator credentials when an action requires elevated privileges. Proper configuration of UAC reduces the risk of privilege escalation attacks. This mitigation can be implemented through the following measures:\n\nEnable UAC Globally:\n\n- Ensure UAC is enabled through Group Policy by setting `User Account Control: Run all administrators in Admin Approval Mode` to `Enabled`.\n\nRequire Credential Prompt:\n\n- Use Group Policy to configure UAC to prompt for administrative credentials instead of just confirmation (`User Account Control: Behavior of the elevation prompt`).\n\nRestrict Built-in Administrator Account:\n\nSet `Admin Approval Mode` for the built-in Administrator account to `Enabled` in Group Policy.\n\nSecure the UAC Prompt:\n\n- Configure UAC prompts to display on the secure desktop (`User Account Control: Switch to the secure desktop when prompting for elevation`).\n\nPrevent UAC Bypass:\n\n- Block untrusted applications from triggering UAC prompts by configuring `User Account Control: Only elevate executables that are signed and validated`.\n- Use EDR tools to detect and block known UAC bypass techniques.\n\nMonitor UAC-Related Events:\n\n- Use Windows Event Viewer to monitor for event ID 4688 (process creation) and look for suspicious processes attempting to invoke UAC elevation.\n\n*Tools for Implementation*\n\nBuilt-in Windows Tools:\n\n- Group Policy Editor: Configure UAC settings centrally for enterprise environments.\n- Registry Editor: Modify UAC-related settings directly, such as `EnableLUA` and `ConsentPromptBehaviorAdmin`.\n\nEndpoint Security Solutions:\n\n- Microsoft Defender for Endpoint: Detects and blocks UAC bypass techniques.\n- Sysmon: Logs process creations and monitors UAC elevation attempts for suspicious activity.\n\nThird-Party Security Tools:\n\n- Process Monitor (Sysinternals): Tracks real-time processes interacting with UAC.\n- EventSentry: Monitors Windows Event Logs for UAC-related alerts.",
+ "id": "M1052",
+ "name": "User Account Control",
+ "platforms": [
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Office Suite",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Changing UAC settings to \"Always Notify\" will give the user more visibility when UAC elevation is requested, however, this option will not be popular among users due to the constant UAC interruptions.",
+   "id": "T1546.011",
+   "name": "Application Shimming",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Although UAC bypass techniques exist, it is still prudent to use the highest enforcement level for UAC when possible and mitigate bypass opportunities that exist with techniques such as [DLL](https://attack.mitre.org/techniques/T1574/001).",
+   "id": "T1548",
+   "name": "Abuse Elevation Control Mechanism",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Although UAC bypass techniques exist, it is still prudent to use the highest enforcement level for UAC when possible and mitigate bypass opportunities that exist with techniques such as [DLL](https://attack.mitre.org/techniques/T1574/001).",
+   "id": "T1548.002",
+   "name": "Bypass User Account Control",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Enable pass the hash mitigations to apply UAC restrictions to local accounts on network logon. The associated Registry key is located <code>HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\LocalAccountTokenFilterPolicy</code>.\n\nThrough GPO: Computer Configuration > [Policies] > Administrative Templates > SCM: Pass the Hash Mitigations: Apply UAC restrictions to local accounts on network logons.(Citation: GitHub IAD Secure Host Baseline UAC Filtering)",
+   "id": "T1550.002",
+   "name": "Pass the Hash",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Turn off UAC's privilege elevation for standard users <code>[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System]</code> to automatically deny elevation requests, add: <code>\"ConsentPromptBehaviorUser\"=dword:00000000</code>. Consider enabling installer detection for all users by adding: <code>\"EnableInstallerDetection\"=dword:00000001</code>. This will prompt for a password for installation and also log the attempt. To disable installer detection, instead add: <code>\"EnableInstallerDetection\"=dword:00000000</code>. This may prevent potential elevation of privileges through exploitation during the process of UAC detecting the installer, but will allow the installation process to continue without being logged.  (Citation: Executable Installers are Vulnerable)",
+   "id": "T1574",
+   "name": "Hijack Execution Flow",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Turn off UAC's privilege elevation for standard users <code>[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System]</code> to automatically deny elevation requests, add: <code>\"ConsentPromptBehaviorUser\"=dword:00000000</code>. Consider enabling installer detection for all users by adding: <code>\"EnableInstallerDetection\"=dword:00000001</code>. This will prompt for a password for installation and also log the attempt. To disable installer detection, instead add: <code>\"EnableInstallerDetection\"=dword:00000000</code>. This may prevent potential elevation of privileges through exploitation during the process of UAC detecting the installer, but will allow the installation process to continue without being logged.  (Citation: Executable Installers are Vulnerable)",
+   "id": "T1574.005",
+   "name": "Executable Installer File Permissions Weakness",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Turn off UAC's privilege elevation for standard users <code>[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System]</code>to automatically deny elevation requests, add: <code>\"ConsentPromptBehaviorUser\"=dword:00000000</code>. Consider enabling installer detection for all users by adding: <code>\"EnableInstallerDetection\"=dword:00000001</code>. This will prompt for a password for installation and also log the attempt. To disable installer detection, instead add: <code>\"EnableInstallerDetection\"=dword:00000000</code>. This may prevent potential elevation of privileges through exploitation during the process of UAC detecting the installer, but will allow the installation process to continue without being logged.(Citation: Executable Installers are Vulnerable)",
+   "id": "T1574.010",
+   "name": "Services File Permissions Weakness",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  }
+ ]
+}

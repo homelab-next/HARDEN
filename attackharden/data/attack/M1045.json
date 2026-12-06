@@ -1,0 +1,300 @@
+{
+ "description": "Code Signing is a security process that ensures the authenticity and integrity of software by digitally signing executables, scripts, and other code artifacts. It prevents untrusted or malicious code from executing by verifying the digital signatures against trusted sources. Code signing protects against tampering, impersonation, and distribution of unauthorized or malicious software, forming a critical defense against supply chain and software exploitation attacks. This mitigation can be implemented through the following measures:\n\nEnforce Signed Code Execution:\n\n- Implementation: Configure operating systems (e.g., Windows with AppLocker or Linux with Secure Boot) to allow only signed code to execute.\n- Use Case: Prevent the execution of malicious PowerShell scripts by requiring all scripts to be signed with a trusted certificate.\n\nVendor-Signed Driver Enforcement:\n\n- Implementation: Enable kernel-mode code signing to ensure that only drivers signed by trusted vendors can be loaded.\n- Use Case: A malicious driver attempting to modify system memory fails to load because it lacks a valid signature.\n\nCertificate Revocation Management:\n\n- Implementation: Use Online Certificate Status Protocol (OCSP) or Certificate Revocation Lists (CRLs) to block certificates associated with compromised or deprecated code.\n- Use Case: A compromised certificate used to sign a malicious update is revoked, preventing further execution of the software.\n\nThird-Party Software Verification:\n\n- Implementation: Require software from external vendors to be signed with valid certificates before deployment.\n- Use Case: An organization only deploys signed and verified third-party software to prevent supply chain attacks.\n\nScript Integrity in CI/CD Pipelines:\n\n- Implementation: Integrate code signing into CI/CD pipelines to sign and verify code artifacts before production release.\n- Use Case: A software company ensures that all production builds are signed, preventing tampered builds from reaching customers.\n\n**Key Components of Code Signing**\n\n- Digital Signature Verification: Verifies the authenticity of code by ensuring it was signed by a trusted entity.\n- Certificate Management: Uses Public Key Infrastructure (PKI) to manage signing certificates and revocation lists.\n- Enforced Policy for Unsigned Code: Prevents the execution of unsigned or untrusted binaries and scripts.\n- Hash Integrity Check: Confirms that code has not been altered since signing by comparing cryptographic hashes.\n",
+ "id": "M1045",
+ "name": "Code Signing",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Require signed binaries.",
+   "id": "T1036",
+   "name": "Masquerading",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Require signed binaries.",
+   "id": "T1036.001",
+   "name": "Invalid Code Signature",
+   "platforms": [
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Require signed binaries and images.",
+   "id": "T1036.005",
+   "name": "Match Legitimate Resource Name or Location",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Where possible, only permit execution of signed scripts.",
+   "id": "T1059",
+   "name": "Command and Scripting Interpreter",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Set PowerShell execution policy to execute only signed scripts.",
+   "id": "T1059.001",
+   "name": "PowerShell",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Require that all AppleScript be signed by a trusted developer ID before being executed - this will prevent random AppleScript code from executing.(Citation: applescript signing) This subjects AppleScript code to the same scrutiny as other .app files passing through Gatekeeper.",
+   "id": "T1059.002",
+   "name": "AppleScript",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Enforce binary and application integrity with digital signature verification to prevent untrusted code from executing.(Citation: Microsoft Learn ClickOnce and Authenticode)",
+   "id": "T1127.002",
+   "name": "ClickOnce",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Utilize a trust model such as Docker Content Trust with digital signatures to ensure runtime verification of the integrity and publisher of specific image tags.(Citation: Content trust in Docker)(Citation: Content trust in Azure Container Registry)",
+   "id": "T1204.003",
+   "name": "Malicious Image",
+   "platforms": [
+    "Containers",
+    "IaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure all application component binaries are signed by the correct application developers.",
+   "id": "T1505",
+   "name": "Server Software Component",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Ensure all application component binaries are signed by the correct application developers. ",
+   "id": "T1505.001",
+   "name": "SQL Stored Procedures",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Ensure all application component binaries are signed by the correct application developers. ",
+   "id": "T1505.002",
+   "name": "Transport Agent",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Ensure IIS DLLs and binaries are signed by the correct application developers.",
+   "id": "T1505.004",
+   "name": "IIS Components",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enabling the `execInstalledOnly` feature prevents unsigned binaries from being run on ESXi hosts.(Citation: Google Cloud Threat Intelligence ESXi Hardening 2023)",
+   "id": "T1505.006",
+   "name": "vSphere Installation Bundles",
+   "platforms": [
+    "ESXi"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Several cloud service providers support content trust models that require container images be signed by trusted sources.(Citation: Content trust in Azure Container Registry)(Citation: Content trust in Docker)",
+   "id": "T1525",
+   "name": "Implant Internal Image",
+   "platforms": [
+    "Containers",
+    "IaaS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enforce registration and execution of only legitimately signed service drivers where possible.",
+   "id": "T1543",
+   "name": "Create or Modify System Process",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Enforce registration and execution of only legitimately signed service drivers where possible.",
+   "id": "T1543.003",
+   "name": "Windows Service",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Enforce that all binaries be signed by the correct Apple Developer IDs.",
+   "id": "T1546.006",
+   "name": "LC_LOAD_DYLIB Addition",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enforce execution of only signed PowerShell scripts. Sign profiles to avoid them from being modified.",
+   "id": "T1546.013",
+   "name": "PowerShell Profile",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Ensure all application component binaries are signed by the correct application developers.",
+   "id": "T1554",
+   "name": "Compromise Host Software Binary",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Many vendors provide digitally signed operating system images to validate the integrity of the software used on their platform.  Make use of this feature where possible in order to prevent and/or detect attempts by adversaries to compromise the system image. (Citation: Cisco IOS Software Integrity Assurance - Deploy Signed IOS)",
+   "id": "T1601",
+   "name": "Modify System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Many vendors provide digitally signed operating system images to validate the integrity of the software used on their platform.  Make use of this feature where possible in order to prevent and/or detect attempts by adversaries to compromise the system image. (Citation: Cisco IOS Software Integrity Assurance - Deploy Signed IOS)",
+   "id": "T1601.001",
+   "name": "Patch System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Many vendors provide digitally signed operating system images to validate the integrity of the software used on their platform.  Make use of this feature where possible in order to prevent and/or detect attempts by adversaries to compromise the system image. (Citation: Cisco IOS Software Integrity Assurance - Deploy Signed IOS)",
+   "id": "T1601.002",
+   "name": "Downgrade System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  }
+ ]
+}

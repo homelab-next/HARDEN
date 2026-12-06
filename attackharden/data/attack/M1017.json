@@ -1,0 +1,879 @@
+{
+ "description": "User Training involves educating employees and contractors on recognizing, reporting, and preventing cyber threats that rely on human interaction, such as phishing, social engineering, and other manipulative techniques. Comprehensive training programs create a human firewall by empowering users to be an active component of the organization's cybersecurity defenses. This mitigation can be implemented through the following measures:\n\nCreate Comprehensive Training Programs:\n\n- Design training modules tailored to the organization's risk profile, covering topics such as phishing, password management, and incident reporting.\n- Provide role-specific training for high-risk employees, such as helpdesk staff or executives.\n\nUse Simulated Exercises:\n\n- Conduct phishing simulations to measure user susceptibility and provide targeted follow-up training.\n- Run social engineering drills to evaluate employee responses and reinforce protocols.\n\nLeverage Gamification and Engagement:\n\n- Introduce interactive learning methods such as quizzes, gamified challenges, and rewards for successful detection and reporting of threats.\n\nIncorporate Security Policies into Onboarding:\n\n- Include cybersecurity training as part of the onboarding process for new employees.\n- Provide easy-to-understand materials outlining acceptable use policies and reporting procedures.\n\nRegular Refresher Courses:\n\n- Update training materials to include emerging threats and techniques used by adversaries.\n- Ensure all employees complete periodic refresher courses to stay informed.\n\nEmphasize Real-World Scenarios:\n\n- Use case studies of recent attacks to demonstrate the consequences of successful phishing or social engineering.\n- Discuss how specific employee actions can prevent or mitigate such attacks.",
+ "id": "M1017",
+ "name": "User Training",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "PRE",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Limit credential overlap across accounts and systems by training users and administrators not to use the same password for multiple accounts.",
+   "id": "T1003",
+   "name": "OS Credential Dumping",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit credential overlap across accounts and systems by training users and administrators not to use the same password for multiple accounts.",
+   "id": "T1003.001",
+   "name": "LSASS Memory",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit credential overlap across accounts and systems by training users and administrators not to use the same password for multiple accounts.",
+   "id": "T1003.002",
+   "name": "Security Account Manager",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit credential overlap across accounts and systems by training users and administrators not to use the same password for multiple accounts.",
+   "id": "T1003.003",
+   "name": "NTDS",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit credential overlap across accounts and systems by training users and administrators not to use the same password for multiple accounts.",
+   "id": "T1003.004",
+   "name": "LSA Secrets",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Limit credential overlap across accounts and systems by training users and administrators not to use the same password for multiple accounts.",
+   "id": "T1003.005",
+   "name": "Cached Domain Credentials",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that a finite amount of ingress points to a software deployment system exist with restricted access for those required to allow and enable newly deployed software.",
+   "id": "T1027",
+   "name": "Obfuscated Files or Information",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Train users not to open email attachments or click unknown links (URLs). Such training fosters more secure habits within your organization and will limit many of the risks.  ",
+   "id": "T1036",
+   "name": "Masquerading",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Train users to look for double extensions in filenames, and in general use training as a way to bring awareness to common phishing and spearphishing techniques and how to raise suspicion for potentially malicious events.",
+   "id": "T1036.007",
+   "name": "Double File Extension",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Use user training as a way to bring awareness and raise suspicion for potentially malicious events and dialog boxes (ex: Office documents prompting for credentials).",
+   "id": "T1056.002",
+   "name": "GUI Input Capture",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Have a strict approval policy for use of deployment systems.",
+   "id": "T1072",
+   "name": "Software Deployment Tools",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Applications may send push notifications to verify a login as a form of multi-factor authentication (MFA). Train users to only accept valid push notifications and to report suspicious push notifications.",
+   "id": "T1078",
+   "name": "Valid Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Applications may send push notifications to verify a login as a form of multi-factor authentication (MFA). Train users to only accept valid push notifications and to report suspicious push notifications.",
+   "id": "T1078.002",
+   "name": "Domain Accounts",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Applications may send push notifications to verify a login as a form of multi-factor authentication (MFA). Train users to only accept valid push notifications and to report suspicious push notifications.",
+   "id": "T1078.004",
+   "name": "Cloud Accounts",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Remove smart cards when not in use.",
+   "id": "T1111",
+   "name": "Multi-Factor Authentication Interception",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Train users to minimize extension use, and to only install trusted extensions. ",
+   "id": "T1176",
+   "name": "Software Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Close out all browser sessions when finished using them to prevent any potentially malicious extensions from continuing to run.",
+   "id": "T1176.001",
+   "name": "Browser Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Train users to minimize IDE extension use, and to only install trusted extensions. ",
+   "id": "T1176.002",
+   "name": "IDE Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Close all browser sessions regularly and when they are no longer needed.",
+   "id": "T1185",
+   "name": "Browser Session Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Train users to be aware of access or manipulation attempts by an adversary to reduce the risk of successful spearphishing, social engineering, and other techniques that involve user interaction.",
+   "id": "T1189",
+   "name": "Drive-by Compromise",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Use user training as a way to bring awareness to common phishing and spearphishing techniques and how to raise suspicion for potentially malicious events.",
+   "id": "T1204",
+   "name": "User Execution",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Use user training as a way to bring awareness to common phishing and spearphishing techniques and how to raise suspicion for potentially malicious events.",
+   "id": "T1204.001",
+   "name": "Malicious Link",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Use user training as a way to bring awareness to common phishing and spearphishing techniques and how to raise suspicion for potentially malicious events.",
+   "id": "T1204.002",
+   "name": "Malicious File",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Train users to be aware of the existence of malicious images and how to avoid deploying instances and containers from them.",
+   "id": "T1204.003",
+   "name": "Malicious Image",
+   "platforms": [
+    "Containers",
+    "IaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Train developers to be aware of the existence of malicious libraries and how to avoid installing them. ",
+   "id": "T1204.005",
+   "name": "Malicious Library",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Develop and publish policies that define acceptable information to be stored in repositories.",
+   "id": "T1213",
+   "name": "Data from Information Repositories",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Develop and publish policies that define acceptable information to be stored in Confluence repositories.",
+   "id": "T1213.001",
+   "name": "Confluence",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Develop and publish policies that define acceptable information to be stored in SharePoint repositories.",
+   "id": "T1213.002",
+   "name": "Sharepoint",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Develop and publish policies that define acceptable information to be stored in code repositories.",
+   "id": "T1213.003",
+   "name": "Code Repositories",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Develop and publish policies that define acceptable information to be stored in CRM databases and acceptable handling of customer data. Only store customer information required for business operations. ",
+   "id": "T1213.004",
+   "name": "Customer Relationship Management Software",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Develop and publish policies that define acceptable information to be posted in chat applications. ",
+   "id": "T1213.005",
+   "name": "Messaging Applications",
+   "platforms": [
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Develop and publish policies that define acceptable information to be stored in databases and acceptable handling of customer data. Only store information required for business operations. ",
+   "id": "T1213.006",
+   "name": "Databases",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Train users to identify social engineering techniques and spearphishing emails that could be used to deliver malicious documents.",
+   "id": "T1221",
+   "name": "Template Injection",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Users need to be trained to not authorize third-party applications they don’t recognize. The user should pay particular attention to the redirect URL: if the URL is a misspelled or convoluted sequence of words related to an expected service or SaaS application, the website is likely trying to spoof a legitimate service. Users should also be cautious about the permissions they are granting to apps. For example, offline access and access to read emails should excite higher suspicions because adversaries can utilize SaaS APIs to discover credentials and other sensitive communications.",
+   "id": "T1528",
+   "name": "Steal Application Access Token",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Train users to identify aspects of phishing attempts where they're asked to enter credentials into a site that has the incorrect domain for the application they are logging into. Additionally, train users not to run untrusted JavaScript in their browser, such as by copying and pasting code or dragging and dropping bookmarklets.",
+   "id": "T1539",
+   "name": "Steal Web Session Cookie",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Holding the Shift key while logging in prevents apps from opening automatically.(Citation: Re-Open windows on Mac)",
+   "id": "T1547.007",
+   "name": "Re-opened Applications",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensure that developers and system administrators are aware of the risk associated with having plaintext passwords in software configuration files that may be left on endpoint systems or servers.",
+   "id": "T1552",
+   "name": "Unsecured Credentials",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that developers and system administrators are aware of the risk associated with having plaintext passwords in software configuration files that may be left on endpoint systems or servers.",
+   "id": "T1552.001",
+   "name": "Credentials In Files",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that developers and system administrators are aware of the risk associated with sharing unsecured passwords across communication services.",
+   "id": "T1552.008",
+   "name": "Chat Messages",
+   "platforms": [
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Provide user training on secure practices for managing credentials, including avoiding storing sensitive passwords in browsers and using password managers securely. Users should also be educated on identifying phishing attempts that could steal session cookies or credentials.",
+   "id": "T1555.003",
+   "name": "Credentials from Web Browsers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Provide user training on secure practices for managing credentials, including avoiding storing sensitive passwords in browsers and using password managers securely. Users should also be educated on identifying phishing attempts that could steal session cookies or credentials.",
+   "id": "T1555.005",
+   "name": "Password Managers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Train users to recognize and handle suspicious email attachments. Emphasize the importance of caution when opening attachments from unknown or unexpected sources, even if they appear legitimate. Implement email warning banners to alert users about emails originating from outside the organization or containing attachments, reinforcing awareness and helping users identify potential spearphishing attempts.",
+   "id": "T1556.001",
+   "name": "Domain Controller Authentication",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Train users to be suspicious about certificate errors. Adversaries may use their own certificates in an attempt to intercept HTTPS traffic. Certificate errors may arise when the application’s certificate does not match the one expected by the host.",
+   "id": "T1557",
+   "name": "Adversary-in-the-Middle",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Train users to be suspicious about certificate errors. Adversaries may use their own certificates in an attempt to intercept HTTPS traffic. Certificate errors may arise when the application’s certificate does not match the one expected by the host.",
+   "id": "T1557.002",
+   "name": "ARP Cache Poisoning",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Train users to be suspicious about access points marked as “Open” or “Unsecure” as well as certificate errors. Certificate errors may arise when the application’s certificate does not match the one expected by the host.",
+   "id": "T1557.004",
+   "name": "Evil Twin",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and phishing emails.",
+   "id": "T1566",
+   "name": "Phishing",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and spearphishing emails.",
+   "id": "T1566.001",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and spearphishing emails with malicious links which includes phishing for consent with OAuth 2.0. Additionally, users may perform visual checks of the domains they visit; however, homographs in ASCII and in IDN domains and URL schema obfuscation may render manual checks difficult. Use email warning banners to alert users when emails contain links from external senders, prompting them to exercise caution and reducing the likelihood of falling victim to spearphishing attacks. Phishing training and other cybersecurity training may raise awareness to check URLs before visiting the sites.",
+   "id": "T1566.002",
+   "name": "Spearphishing Link",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and spearphishing messages with malicious links.",
+   "id": "T1566.003",
+   "name": "Spearphishing via Service",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify and report social engineering techniques and spearphishing attempts, while also being suspicious of and verifying the identify of callers.(Citation: CISA Phishing)",
+   "id": "T1566.004",
+   "name": "Spearphishing Voice",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and spearphishing attempts.",
+   "id": "T1598",
+   "name": "Phishing for Information",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and spearphishing attempts.",
+   "id": "T1598.001",
+   "name": "Spearphishing Service",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and spearphishing attempts.",
+   "id": "T1598.002",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify social engineering techniques and spearphishing attempts. Additionally, users may perform visual checks of the domains they visit; however, homographs in ASCII and in IDN domains and URL schema obfuscation may render manual checks difficult. Phishing training and other cybersecurity training may raise awareness to check URLs before visiting the sites.",
+   "id": "T1598.003",
+   "name": "Spearphishing Link",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Users can be trained to identify and report social engineering techniques and spearphishing attempts, while also being suspicious of and verifying the identify of callers.(Citation: CISA Phishing)",
+   "id": "T1598.004",
+   "name": "Spearphishing Voice",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Train users to only accept 2FA/MFA requests from login attempts they initiated, to review source location of the login attempt prompting the 2FA/MFA requests, and to report suspicious/unsolicited prompts.",
+   "id": "T1621",
+   "name": "Multi-Factor Authentication Request Generation",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Train and encourage users to identify social engineering techniques used to enable financial theft. Also consider training users on procedures to prevent and respond to swatting and doxing, acts increasingly deployed by financially motivated groups to further coerce victims into satisfying ransom/extortion demands.(Citation: Cyber Safety Review Board: Lapsus)(Citation: SWAT-hospital)",
+   "id": "T1657",
+   "name": "Financial Theft",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Train users to be aware of access or manipulation attempts by an adversary to reduce the risk of successful social engineering via e-mail bombing.",
+   "id": "T1667",
+   "name": "Email Bombing",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Reduces success of phishing/vishing/impersonation and modern “human interface” lures.(Citation: SE SentinelOne 2)(Citation: Sophos User Interaction)(Citation: Unit 42 Global Incident Response Report 2026)",
+   "id": "T1684",
+   "name": "Social Engineering",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Train users to be aware of impersonation tricks and how to counter them, for example confirming incoming requests through an independent platform like a phone call or in-person, to reduce risk.",
+   "id": "T1684.001",
+   "name": "Impersonation",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "ASPs can be obtained through social engineering, which your technique explicitly includes. Train users not to generate or disclose ASPs in response to unsolicited instructions.",
+   "id": "T1697",
+   "name": "Steal Application Specific Passwords",
+   "platforms": [
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Train users and administrators to treat content processed by AI agents as potentially adversarial and to require independent validation before approving sensitive actions proposed as a result of externally sourced content.",
+   "id": "T1698",
+   "name": "Indirect Prompt Injection",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Train users responsible for AI-enabled systems to recognize attempts to manipulate system instructions, role boundaries, or safety controls through user-provided prompts and to independently validate consequential AI-generated actions. ",
+   "id": "T1699",
+   "name": "Direct Prompt Injection",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Employ user training to include the implications of AI agent use within corporate environments ",
+   "id": "T1700",
+   "name": "AI-Enabled Exfiltration",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  }
+ ]
+}

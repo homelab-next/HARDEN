@@ -1,0 +1,217 @@
+{
+ "description": "Application Isolation and Sandboxing refers to the technique of restricting the execution of code to a controlled and isolated environment (e.g., a virtual environment, container, or sandbox). This method prevents potentially malicious code from affecting the rest of the system or network by limiting access to sensitive resources and critical operations. The goal is to contain threats and minimize their impact. This mitigation can be implemented through the following measures:\n\nBrowser Sandboxing:\n\n- Use Case: Implement browser sandboxing to isolate untrusted web content and prevent malicious web pages or scripts from accessing sensitive system resources or initiating unauthorized downloads.\n- Implementation: Use browsers with built-in sandboxing features (e.g., Google Chrome, Microsoft Edge) or deploy enhanced browser security frameworks that limit the execution scope of active content. Consider controls that monitor or restrict script-based file generation and downloads commonly abused in evasion techniques like HTML smuggling.\n\nApplication Virtualization:\n\n- Use Case: Deploy critical or high-risk applications in a virtualized environment to ensure any compromise does not affect the host system.\n- Implementation: Use application virtualization platforms to run applications in isolated environments.\n\nEmail Attachment Sandboxing:\n\n- Use Case: Route email attachments to a sandbox environment to detect and block malware before delivering emails to end-users.\n- Implementation: Integrate security solutions with sandbox capabilities to analyze email attachments.\n\nEndpoint Sandboxing:\n\n- Use Case: Run all downloaded files and applications in a restricted environment to monitor their behavior for malicious activity.\n- Implementation: Use endpoint protection tools for sandboxing at the endpoint level.",
+ "id": "M1048",
+ "name": "Application Isolation and Sandboxing",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Ensure all COM alerts and Protected View are enabled.(Citation: Microsoft Protected View)",
+   "id": "T1021.003",
+   "name": "Distributed Component Object Model",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Use Browser Extensions or Built-in Security Tools that:\n\n- Monitor JavaScript API calls such as `Blob`, `URL.createObjectURL,` and `msSaveOrOpenBlob`\n- Intercept and analyze HTML5 `download` attributes for suspicious payload generation\n- Alert or block behaviors that match known HTML smuggling patterns (e.g., blob-to-disk payload construction)\n\nApply Content Security Policy (CSP) headers to:\n\n- Restrict inline JavaScript and dynamic script generation\n- Disallow downloads from unauthorized sources or blob URIs\n- Prevent cross-origin resource sharing (CORS) abuse commonly used in smuggling chains\n\nEnable or enforce enterprise browser security controls, such as:\n\n- Endpoint's Network Protection and Attack Surface Reduction (ASR) rules, which can block Office and browser processes from creating child processes or writing to disk in suspicious ways\n- Google Chrome Enterprise Policies, which can control file download behavior, restrict extensions, and isolate risky browsing environments\n\nDeploy browser sandboxing solutions that can isolate JavaScript execution environments and enforce behavioral policy restrictions",
+   "id": "T1027.006",
+   "name": "HTML Smuggling",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Browser sandboxes can be used to mitigate some of the impact of exploitation, but sandbox escapes may still exist. ",
+   "id": "T1027.017",
+   "name": "SVG Smuggling",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Make it difficult for adversaries to advance their operation through exploitation of undiscovered or unpatched vulnerabilities by using sandboxing. Other types of virtualization and application microsegmentation may also mitigate the impact of some types of exploitation. Risks of additional exploits and weaknesses in these systems may still exist. (Citation: Ars Technica Pwn2Own 2017 VM Escape)",
+   "id": "T1068",
+   "name": "Exploitation for Privilege Escalation",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Browser sandboxes can be used to mitigate some of the impact of exploitation, but sandbox escapes may still exist.(Citation: Windows Blogs Microsoft Edge Sandbox)(Citation: Ars Technica Pwn2Own 2017 VM Escape)\n\nOther types of virtualization and application microsegmentation may also mitigate the impact of client-side exploitation. The risks of additional exploits and weaknesses in implementation may still exist for these types of systems.(Citation: Ars Technica Pwn2Own 2017 VM Escape)",
+   "id": "T1189",
+   "name": "Drive-by Compromise",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Application isolation will limit what other processes and system features the exploited target can access.",
+   "id": "T1190",
+   "name": "Exploit Public-Facing Application",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Browser sandboxes can be used to mitigate some of the impact of exploitation, but sandbox escapes may still exist. (Citation: Windows Blogs Microsoft Edge Sandbox) (Citation: Ars Technica Pwn2Own 2017 VM Escape)\n\nOther types of virtualization and application microsegmentation may also mitigate the impact of client-side exploitation. Risks of additional exploits and weaknesses in those systems may still exist. (Citation: Ars Technica Pwn2Own 2017 VM Escape)",
+   "id": "T1203",
+   "name": "Exploitation for Client Execution",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Make it difficult for adversaries to advance their operation through exploitation of undiscovered or unpatched vulnerabilities by using sandboxing. Other types of virtualization and application microsegmentation may also mitigate the impact of some types of exploitation. Risks of additional exploits and weaknesses in these systems may still exist. (Citation: Ars Technica Pwn2Own 2017 VM Escape)",
+   "id": "T1210",
+   "name": "Exploitation of Remote Services",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Make it difficult for adversaries to advance their operation through exploitation of undiscovered or unpatched vulnerabilities by using sandboxing. Other types of virtualization and application microsegmentation may also mitigate the impact of some types of exploitation. Risks of additional exploits and weaknesses in these systems may still exist. (Citation: Ars Technica Pwn2Own 2017 VM Escape)",
+   "id": "T1211",
+   "name": "Exploitation for Stealth",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Make it difficult for adversaries to advance their operation through exploitation of undiscovered or unpatched vulnerabilities by using sandboxing. Other types of virtualization and application microsegmentation may also mitigate the impact of some types of exploitation. Risks of additional exploits and weaknesses in these systems may still exist.(Citation: Ars Technica Pwn2Own 2017 VM Escape)",
+   "id": "T1212",
+   "name": "Exploitation for Credential Access",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure all COM alerts and Protected View are enabled.(Citation: Microsoft Protected View)",
+   "id": "T1559",
+   "name": "Inter-Process Communication",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure all COM alerts and Protected View are enabled.(Citation: Microsoft Protected View)",
+   "id": "T1559.001",
+   "name": "Component Object Model",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Ensure Protected View is enabled.(Citation: Microsoft Protected View)",
+   "id": "T1559.002",
+   "name": "Dynamic Data Exchange",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Consider utilizing seccomp, seccomp-bpf, or a similar solution that restricts certain system calls such as mount. In Kubernetes environments, consider defining Pod Security Standards that limit container access to host process namespaces, the host network, and the host file system.(Citation: Kubernetes Hardening Guide)",
+   "id": "T1611",
+   "name": "Escape to Host",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Ensuring that LLM/AI systems are contained to only within the organizational network with no outside access can contain the exfiltration of sensitive data to within an organizational network.  ",
+   "id": "T1700",
+   "name": "AI-Enabled Exfiltration",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  }
+ ]
+}

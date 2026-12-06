@@ -1,0 +1,684 @@
+{
+ "description": "Set and enforce secure password policies for accounts to reduce the likelihood of unauthorized access. Strong password policies include enforcing password complexity, requiring regular password changes, and preventing password reuse. This mitigation can be implemented through the following measures:\n\nWindows Systems:\n\n- Use Group Policy Management Console (GPMC) to configure:\n    - Minimum password length (e.g., 12+ characters).\n    - Password complexity requirements.\n    - Password history (e.g., disallow last 24 passwords).\n    - Account lockout duration and thresholds.\n\nLinux Systems:\n\n- Configure Pluggable Authentication Modules (PAM):\n- Use `pam_pwquality` to enforce complexity and length requirements.\n- Implement `pam_tally2` or `pam_faillock` for account lockouts.\n- Use `pwunconv` to disable password reuse.\n\nPassword Managers:\n\n- Enforce usage of enterprise password managers (e.g., Bitwarden, 1Password, LastPass) to generate and store strong passwords.\n\nPassword Blacklisting:\n\n- Use tools like Have I Been Pwned password checks or NIST-based blacklist solutions to prevent users from setting compromised passwords.\n\nRegular Auditing:\n\n- Periodically audit password policies and account configurations to ensure compliance using tools like LAPS (Local Admin Password Solution) and vulnerability scanners.\n\n*Tools for Implementation*\n\nWindows:\n\n- Group Policy Management Console (GPMC): Enforce password policies.\n- Microsoft Local Administrator Password Solution (LAPS): Enforce random, unique admin passwords.\n\nLinux/macOS:\n\n- PAM Modules (pam_pwquality, pam_tally2, pam_faillock): Enforce password rules.\n- Lynis: Audit password policies and system configurations.\n\nCross-Platform:\n\n- Password Managers (Bitwarden, 1Password, KeePass): Manage and enforce strong passwords.\n- Have I Been Pwned API: Prevent the use of breached passwords.\n- NIST SP 800-63B compliant tools: Enforce password guidelines and blacklisting.",
+ "id": "M1027",
+ "name": "Password Policies",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003",
+   "name": "OS Credential Dumping",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.001",
+   "name": "LSASS Memory",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.002",
+   "name": "Security Account Manager",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.003",
+   "name": "NTDS",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.004",
+   "name": "LSA Secrets",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.005",
+   "name": "Cached Domain Credentials",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.006",
+   "name": "DCSync",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that root accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.007",
+   "name": "Proc Filesystem",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that root accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1003.008",
+   "name": "/etc/passwd and /etc/shadow",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Do not reuse local administrator account passwords across systems. Ensure password complexity and uniqueness such that the passwords cannot be cracked or guessed.",
+   "id": "T1021",
+   "name": "Remote Services",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Do not reuse local administrator account passwords across systems. Ensure password complexity and uniqueness such that the passwords cannot be cracked or guessed.",
+   "id": "T1021.002",
+   "name": "SMB/Windows Admin Shares",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Verify that account credentials that may be used to access deployment systems are unique and not used throughout the enterprise network.",
+   "id": "T1072",
+   "name": "Software Deployment Tools",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Applications and appliances that utilize default username and password should be changed immediately after the installation, and before deployment to a production environment.(Citation: US-CERT Alert TA13-175A Risks of Default Passwords on the Internet) When possible, applications that use SSH keys should be updated periodically and properly secured.\n\nPolicies should minimize (if not eliminate) reuse of passwords between different user accounts, especially employees using the same credentials for personal accounts that may not be defended by enterprise security resources.",
+   "id": "T1078",
+   "name": "Valid Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Applications and appliances that utilize default username and password should be changed immediately after the installation, and before deployment to a production environment. (Citation: US-CERT Alert TA13-175A Risks of Default Passwords on the Internet)",
+   "id": "T1078.001",
+   "name": "Default Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Implement and enforce strong password policies for domain accounts to ensure passwords are complex, unique, and regularly rotated. This reduces the likelihood of password guessing, credential stuffing, and other attack methods that rely on weak or static credentials.",
+   "id": "T1078.002",
+   "name": "Domain Accounts",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network.",
+   "id": "T1078.003",
+   "name": "Local Accounts",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Ensure that cloud accounts, particularly privileged accounts, have complex, unique passwords across all systems on the network. Passwords and access keys should be rotated regularly. This limits the amount of time credentials can be used to access resources if a credential is compromised without your knowledge. Cloud service providers may track access key age to help audit and identify keys that may need to be rotated.(Citation: AWS - IAM Console Best Practices)",
+   "id": "T1078.004",
+   "name": "Cloud Accounts",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies.(Citation: NIST 800-63-3)",
+   "id": "T1110",
+   "name": "Brute Force",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies. (Citation: NIST 800-63-3)",
+   "id": "T1110.001",
+   "name": "Password Guessing",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies. (Citation: NIST 800-63-3)",
+   "id": "T1110.002",
+   "name": "Password Cracking",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies. (Citation: NIST 800-63-3)",
+   "id": "T1110.003",
+   "name": "Password Spraying",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies. (Citation: NIST 800-63-3)",
+   "id": "T1110.004",
+   "name": "Credential Stuffing",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Use strong passwords to increase the difficulty of credential hashes from being cracked if they are obtained.",
+   "id": "T1187",
+   "name": "Forced Authentication",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure only valid password filters are registered. Filter DLLs must be present in Windows installation directory (<code>C:\\Windows\\System32\\</code> by default) of a domain controller and/or local computer with a corresponding entry in <code>HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\Notification Packages</code>. (Citation: Microsoft Install Password Filter n.d)",
+   "id": "T1201",
+   "name": "Password Policy Discovery",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Set and enforce secure password policies for accounts.",
+   "id": "T1550",
+   "name": "Use Alternate Authentication Material",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Ensure that local administrator accounts have complex, unique passwords.",
+   "id": "T1550.003",
+   "name": "Pass the Ticket",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Use strong passphrases for private keys to make cracking difficult. Do not store credentials within the Registry. Establish an organizational policy that prohibits password storage in files.",
+   "id": "T1552",
+   "name": "Unsecured Credentials",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Establish an organizational policy that prohibits password storage in files.",
+   "id": "T1552.001",
+   "name": "Credentials In Files",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Do not store credentials within the Registry.",
+   "id": "T1552.002",
+   "name": "Credentials in Registry",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Use strong passphrases for private keys to make cracking difficult.",
+   "id": "T1552.004",
+   "name": "Private Keys",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "The password for the user's login keychain can be changed from the user's login password. This increases the complexity for an adversary because they need to know an additional password.\n\nOrganizations may consider weighing the risk of storing credentials in password stores and web browsers. If system, software, or web browser credential disclosure is a significant concern, technical controls, policy, and user training may be used to prevent storage of credentials in improper locations.",
+   "id": "T1555",
+   "name": "Credentials from Password Stores",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "The password for the user's login keychain can be changed from the user's login password. This increases the complexity for an adversary because they need to know an additional password.",
+   "id": "T1555.001",
+   "name": "Keychain",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Organizations may consider weighing the risk of storing credentials in web browsers. If web browser credential disclosure is a significant concern, technical controls, policy, and user training may be used to prevent storage of credentials in web browsers.",
+   "id": "T1555.003",
+   "name": "Credentials from Web Browsers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies for master passwords.(Citation: NIST 800-63-3)",
+   "id": "T1555.005",
+   "name": "Password Managers",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that <code>AllowReversiblePasswordEncryption</code> property is set to disabled unless there are application requirements.(Citation: store_pwd_rev_enc)",
+   "id": "T1556",
+   "name": "Modify Authentication Process",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure that <code>AllowReversiblePasswordEncryption</code> property is set to disabled unless there are application requirements.(Citation: store_pwd_rev_enc)",
+   "id": "T1556.005",
+   "name": "Reversible Encryption",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure strong password length (ideally 25+ characters) and complexity for service accounts and that these passwords periodically expire.(Citation: AdSecurity Cracking Kerberos Dec 2015) Also consider using Group Managed Service Accounts or another third party product such as password vaulting.(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+   "id": "T1558",
+   "name": "Steal or Forge Kerberos Tickets",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure strong password length (ideally 25+ characters) and complexity for service accounts and that these passwords periodically expire.(Citation: AdSecurity Cracking Kerberos Dec 2015) Also consider using Group Managed Service Accounts or another third party product such as password vaulting.(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+   "id": "T1558.002",
+   "name": "Silver Ticket",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure strong password length (ideally 25+ characters) and complexity for service accounts and that these passwords periodically expire.(Citation: AdSecurity Cracking Kerberos Dec 2015) Also consider using Group Managed Service Accounts or another third party product such as password vaulting.(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+   "id": "T1558.003",
+   "name": "Kerberoasting",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure strong password length (ideally 25+ characters) and complexity for service accounts and that these passwords periodically expire. Also consider using Group Managed Service Accounts or another third party product such as password vaulting. (Citation: AdSecurity Cracking Kerberos Dec 2015)",
+   "id": "T1558.004",
+   "name": "AS-REP Roasting",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Set and enforce secure password policies for accounts.",
+   "id": "T1563",
+   "name": "Remote Service Session Hijacking",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Ensure SSH key pairs have strong passwords and refrain from using key-store technologies such as ssh-agent unless they are properly protected.",
+   "id": "T1563.001",
+   "name": "SSH Hijacking",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies. (Citation: NIST 800-63-3)",
+   "id": "T1599",
+   "name": "Network Boundary Bridging",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies. (Citation: NIST 800-63-3)",
+   "id": "T1599.001",
+   "name": "Network Address Translation Traversal",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies. (Citation: NIST 800-63-3)",
+   "id": "T1601",
+   "name": "Modify System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies.  (Citation: NIST 800-63-3)",
+   "id": "T1601.001",
+   "name": "Patch System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Refer to NIST guidelines when creating password policies.  (Citation: NIST 800-63-3)",
+   "id": "T1601.002",
+   "name": "Downgrade System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  }
+ ]
+}

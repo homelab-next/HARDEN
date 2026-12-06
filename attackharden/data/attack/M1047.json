@@ -1,0 +1,1498 @@
+{
+ "description": "Auditing is the process of recording activity and systematically reviewing and analyzing the activity and system configurations. The primary purpose of auditing is to detect anomalies and identify potential threats or weaknesses in the environment. Proper auditing configurations can also help to meet compliance requirements. The process of auditing encompasses regular analysis of user behaviors and system logs in support of proactive security measures.\n\nAuditing is applicable to all systems used within an organization, from the front door of a building to accessing a file on a fileserver. It is considered more critical for regulated industries such as, healthcare, finance and government where compliance requirements demand stringent tracking of user and system activates.This mitigation can be implemented through the following measures: \n\nSystem Audit:\n\n- Use Case: Regularly assess system configurations to ensure compliance with organizational security policies.\n- Implementation: Use tools to scan for deviations from established benchmarks.\n\nPermission Audits:\n\n- Use Case: Review file and folder permissions to minimize the risk of unauthorized access or privilege escalation.\n- Implementation: Run access reviews to identify users or groups with excessive permissions.\n\nSoftware Audits:\n\n- Use Case: Identify outdated, unsupported, or insecure software that could serve as an attack vector.\n- Implementation: Use inventory and vulnerability scanning tools to detect outdated versions and recommend secure alternatives.\n\nConfiguration Audits:\n\n- Use Case: Evaluate system and network configurations to ensure secure settings (e.g., disabled SMBv1, enabled MFA).\n- Implementation: Implement automated configuration scanning tools like SCAP (Security Content Automation Protocol) to identify non-compliant systems.\n\nNetwork Audits:\n\n- Use Case: Examine network traffic, firewall rules, and endpoint communications to identify unauthorized or insecure connections.\n- Implementation: Utilize tools such as Wireshark, or Zeek to monitor and log suspicious network behavior.",
+ "id": "M1047",
+ "name": "Audit",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "PRE",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses.",
+   "id": "T1021",
+   "name": "Remote Services",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Audit the Remote Desktop Users group membership regularly. Remove unnecessary accounts and groups from Remote Desktop Users groups.",
+   "id": "T1021.001",
+   "name": "Remote Desktop Protocol",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Inventory workstations for unauthorized VNC server software.",
+   "id": "T1021.005",
+   "name": "VNC",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Consider periodic review of common fileless storage locations (such as the Registry or WMI repository) to potentially identify abnormal and malicious data.",
+   "id": "T1027",
+   "name": "Obfuscated Files or Information",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Consider periodic review of common fileless storage locations (such as the Registry or WMI repository) to potentially identify abnormal and malicious data.",
+   "id": "T1027.011",
+   "name": "Fileless Storage",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Audit user accounts to ensure that each one has a defined purpose.",
+   "id": "T1036",
+   "name": "Masquerading",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Audit user accounts to ensure that each one has a defined purpose.  ",
+   "id": "T1036.010",
+   "name": "Masquerade Account Name",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Review and limit the fingerprinting surface to only necessary information on each browser to make the browser less unique. For example, the available fonts may be limited to a standard font list. (Citation: W3C)",
+   "id": "T1036.012",
+   "name": "Browser Fingerprint",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Toolkits like the PowerSploit framework contain PowerUp modules that can be used to explore systems for permission weaknesses in scheduled tasks that could be used to escalate privileges. (Citation: Powersploit)",
+   "id": "T1053",
+   "name": "Scheduled Task/Job",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Toolkits like the PowerSploit framework contain PowerUp modules that can be used to explore systems for permission weaknesses in scheduled tasks that could be used to escalate privileges. (Citation: Powersploit) Windows operating system also creates a registry key specifically associated with the creation of a scheduled task on the destination host at: Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\At1. (Citation: Secureworks - AT.exe Scheduled Task) In Linux and macOS environments, scheduled tasks using <code>[at](https://attack.mitre.org/software/S0110)</code> can be audited locally, or through centrally collected logging, using syslog, or auditd events from the host. (Citation: Kifarunix - Task Scheduling in Linux)",
+   "id": "T1053.002",
+   "name": "At",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Review changes to the <code>cron</code> schedule. <code>cron</code> execution can be reviewed within the <code>/var/log</code> directory. To validate the location of the <code>cron</code> log file, check the syslog config at <code>/etc/rsyslog.conf</code> or <code>/etc/syslog.conf</code>.",
+   "id": "T1053.003",
+   "name": "Cron",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Toolkits like the PowerSploit framework contain PowerUp modules that can be used to explore systems for permission weaknesses in scheduled tasks that could be used to escalate privileges. (Citation: Powersploit)",
+   "id": "T1053.005",
+   "name": "Scheduled Task",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Inventory systems for unauthorized command and scripting interpreter installations.",
+   "id": "T1059",
+   "name": "Command and Scripting Interpreter",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Inventory systems for unauthorized Python installations.",
+   "id": "T1059.006",
+   "name": "Python",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Inventory systems for unauthorized Lua installations.",
+   "id": "T1059.011",
+   "name": "Lua",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "In an Exchange environment, Administrators can use `Get-TransportRule` / `Remove-TransportRule` to discover and remove potentially malicious transport rules.(Citation: Microsoft Manage Mail Flow Rules 2023)",
+   "id": "T1070.008",
+   "name": "Clear Mailbox Data",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Routinely check user permissions to ensure only the expected users have the ability to list IAM identities or otherwise discover cloud accounts.",
+   "id": "T1087.004",
+   "name": "Cloud Account",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Periodically investigate ESXi hosts for open VMCI ports. Running the `lsof -A` command and inspecting results with a type of `SOCKET_VMCI` will reveal processes that have open VMCI ports.(Citation: Google Cloud Threat Intelligence ESXi Hardening 2023)",
+   "id": "T1095",
+   "name": "Non-Application Layer Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Enterprise email solutions have monitoring mechanisms that may include the ability to audit auto-forwarding rules on a regular basis.\n\nIn an Exchange environment, Administrators can use Get-InboxRule to discover and remove potentially malicious auto-forwarding rules.(Citation: Microsoft Tim McMichael Exchange Mail Forwarding 2) ",
+   "id": "T1114",
+   "name": "Email Collection",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Enterprise email solutions have monitoring mechanisms that may include the ability to audit auto-forwarding rules on a regular basis.\n\nIn an Exchange environment, Administrators can use `Get-InboxRule` / `Remove-InboxRule` and `Get-TransportRule` / `Remove-TransportRule` to discover and remove potentially malicious auto-fowarding and transport rules.(Citation: Microsoft Tim McMichael Exchange Mail Forwarding 2)(Citation: Microsoft Manage Mail Flow Rules 2023)(Citation: Microsoft Get-InboxRule) In addition to this, a MAPI Editor can be utilized to examine the underlying database structure and discover any modifications/tampering of the properties of auto-forwarding rules.(Citation: Pfammatter - Hidden Inbox Rules)",
+   "id": "T1114.003",
+   "name": "Email Forwarding Rule",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Ensure extensions that are installed are the intended ones, as many malicious extensions may masquerade as legitimate ones. ",
+   "id": "T1176",
+   "name": "Software Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": " Ensure extensions that are installed are the intended ones, as many malicious extensions will masquerade as legitimate ones.",
+   "id": "T1176.001",
+   "name": "Browser Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Ensure extensions that are installed are the intended ones, as many malicious extensions may masquerade as legitimate ones. ",
+   "id": "T1176.002",
+   "name": "IDE Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Audit images deployed within the environment to ensure they do not contain any malicious components.",
+   "id": "T1204.003",
+   "name": "Malicious Image",
+   "platforms": [
+    "Containers",
+    "IaaS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Consider periodic review of accounts and privileges for critical and sensitive repositories. Ensure that repositories such as cloud-hosted databases are not unintentionally exposed to the public, and that security groups assigned to them permit only necessary and authorized hosts.(Citation: AWS DB VPC)",
+   "id": "T1213",
+   "name": "Data from Information Repositories",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider periodic review of accounts and privileges for critical and sensitive Confluence repositories.",
+   "id": "T1213.001",
+   "name": "Confluence",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider periodic review of accounts and privileges for critical and sensitive SharePoint repositories.",
+   "id": "T1213.002",
+   "name": "Sharepoint",
+   "platforms": [
+    "Office Suite",
+    "Windows"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider periodic reviews of accounts and privileges for critical and sensitive code repositories. Scan code repositories for exposed credentials or other sensitive information.",
+   "id": "T1213.003",
+   "name": "Code Repositories",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider periodic review of accounts and privileges for critical and sensitive CRM data.",
+   "id": "T1213.004",
+   "name": "Customer Relationship Management Software",
+   "platforms": [
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Preemptively search through communication services to find inappropriately shared data, and take actions to reduce exposure when found. ",
+   "id": "T1213.005",
+   "name": "Messaging Applications",
+   "platforms": [
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Consider periodic review of accounts and privileges for critical and sensitive databases. ",
+   "id": "T1213.006",
+   "name": "Databases",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Map the trusts within existing domains/forests and keep trust relationships to a minimum.",
+   "id": "T1482",
+   "name": "Domain Trust Discovery",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Identify and correct GPO permissions abuse opportunities (ex: GPO modification privileges) using auditing tools such as [BloodHound](https://attack.mitre.org/software/S0521) (version 1.5.1 and later)(Citation: GitHub Bloodhound).",
+   "id": "T1484",
+   "name": "Domain or Tenant Policy Modification",
+   "platforms": [
+    "Identity Provider",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Identify and correct GPO permissions abuse opportunities (ex: GPO modification privileges) using auditing tools such as [BloodHound](https://attack.mitre.org/software/S0521) (version 1.5.1 and later).(Citation: GitHub Bloodhound)",
+   "id": "T1484.001",
+   "name": "Group Policy Modification",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Regularly check component software on critical services that adversaries may target for persistence to verify the integrity of the systems and identify if unexpected changes have been made.",
+   "id": "T1505",
+   "name": "Server Software Component",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Regularly check component software on critical services that adversaries may target for persistence to verify the integrity of the systems and identify if unexpected changes have been made. ",
+   "id": "T1505.001",
+   "name": "SQL Stored Procedures",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Regularly check component software on critical services that adversaries may target for persistence to verify the integrity of the systems and identify if unexpected changes have been made. ",
+   "id": "T1505.002",
+   "name": "Transport Agent",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Regularly check installed IIS components to verify the integrity of the web server and identify if unexpected changes have been made.",
+   "id": "T1505.004",
+   "name": "IIS Components",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Regularly check component software on critical services that adversaries may target for persistence to verify the integrity of the systems and identify if unexpected changes have been made.",
+   "id": "T1505.005",
+   "name": "Terminal Services DLL",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Periodically audit ESXi hosts to ensure that only approved VIBs are installed. The command `esxcli software vib list` lists installed VIBs, while the command `esxcli software vib signature verify` verifies the signatures of installed VIBs.(Citation: Google Cloud Threat Intelligence ESXi VIBs 2022)",
+   "id": "T1505.006",
+   "name": "vSphere Installation Bundles",
+   "platforms": [
+    "ESXi"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Periodically check the integrity of images and containers used in cloud deployments to ensure they have not been modified to include malicious software.",
+   "id": "T1525",
+   "name": "Implant Internal Image",
+   "platforms": [
+    "Containers",
+    "IaaS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Administrators should audit all cloud and container accounts to ensure that they are necessary and that the permissions granted to them are appropriate.  Additionally, administrators should perform an audit of all OAuth applications and the permissions they have been granted to access organizational data. This should be done extensively on all applications in order to establish a baseline, followed up on with periodic audits of new or updated applications. Suspicious applications should be investigated and removed.",
+   "id": "T1528",
+   "name": "Steal Application Access Token",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Frequently check permissions on cloud storage to ensure proper permissions are set to deny open or unprivileged access to resources.(Citation: Amazon S3 Security, 2019)",
+   "id": "T1530",
+   "name": "Data from Cloud Storage",
+   "platforms": [
+    "IaaS",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Implement auditing for authentication activities and user logins to detect the use of stolen session cookies. Monitor for impossible travel scenarios and anomalous behavior that could indicate the use of compromised session tokens or cookies.",
+   "id": "T1539",
+   "name": "Steal Web Session Cookie",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses.",
+   "id": "T1542",
+   "name": "Pre-OS Boot",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Periodically check the integrity of system image to ensure it has not been modified. (Citation: Cisco IOS Software Integrity Assurance - Image File Integrity) (Citation: Cisco IOS Software Integrity Assurance - Image File Verification) (Citation: Cisco IOS Software Integrity Assurance - Change Control) ",
+   "id": "T1542.004",
+   "name": "ROMMONkit",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Periodically check the integrity of the running configuration and system image to ensure they have not been modified. (Citation: Cisco IOS Software Integrity Assurance - Image File Verification) (Citation: Cisco IOS Software Integrity Assurance - Image File Integrity) (Citation: Cisco IOS Software Integrity Assurance - Change Control) ",
+   "id": "T1542.005",
+   "name": "TFTP Boot",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Use auditing tools capable of detecting privilege and service abuse opportunities on systems within an enterprise and correct them.",
+   "id": "T1543",
+   "name": "Create or Modify System Process",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Use auditing tools capable of detecting privilege and service abuse opportunities on systems within an enterprise and correct them. ",
+   "id": "T1543.003",
+   "name": "Windows Service",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Use auditing tools capable of detecting folder permissions abuse opportunities on systems, especially reviewing changes made to folders by third-party software.",
+   "id": "T1543.004",
+   "name": "Launch Daemon",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Binaries can also be baselined for what dynamic libraries they require, and if an app requires a new dynamic library that wasn't included as part of an update, it should be investigated.",
+   "id": "T1546.006",
+   "name": "LC_LOAD_DYLIB Addition",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Check for common UAC bypass weaknesses on Windows systems to be aware of the risk posture and address issues where appropriate.(Citation: Github UACMe)",
+   "id": "T1548",
+   "name": "Abuse Elevation Control Mechanism",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Check for common UAC bypass weaknesses on Windows systems to be aware of the risk posture and address issues where appropriate.(Citation: Github UACMe)",
+   "id": "T1548.002",
+   "name": "Bypass User Account Control",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Routinely check applications using Automation under Security & Privacy System Preferences. To reset permissions, user's can utilize the `tccutil reset` command. When using Mobile Device Management (MDM), review the list of enabled or disabled applications in the `MDMOverrides.plist` which overrides the TCC database.(Citation: TCC macOS bypass)",
+   "id": "T1548.006",
+   "name": "TCC Manipulation",
+   "platforms": [
+    "macOS"
+   ],
+   "tactics": [
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses.",
+   "id": "T1550",
+   "name": "Use Alternate Authentication Material",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Administrators should audit all cloud and container accounts to ensure that they are necessary and that the permissions granted to them are appropriate. Where possible, the ability to request temporary account tokens on behalf of another accounts should be disabled. Additionally, administrators can leverage audit tools to monitor actions that can be conducted as a result of OAuth 2.0 access. For instance, audit reports enable admins to identify privilege escalation actions such as role creations or policy modifications, which could be actions performed after initial access.",
+   "id": "T1550.001",
+   "name": "Application Access Token",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Preemptively search for files containing passwords or other credentials and take actions to reduce the exposure risk when found.",
+   "id": "T1552",
+   "name": "Unsecured Credentials",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Preemptively search for files containing passwords and take actions to reduce the exposure risk when found.",
+   "id": "T1552.001",
+   "name": "Credentials In Files",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Proactively search for credentials within the Registry and attempt to remediate the risk.",
+   "id": "T1552.002",
+   "name": "Credentials in Registry",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Ensure only authorized keys are allowed access to critical resources and audit access lists regularly.",
+   "id": "T1552.004",
+   "name": "Private Keys",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Search SYSVOL for any existing GGPs that may contain credentials and remove them.(Citation: ADSecurity Finding Passwords in SYSVOL)",
+   "id": "T1552.006",
+   "name": "Group Policy Preferences",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Preemptively search through communication services to find shared unsecured credentials. Searching for common patterns like \"<code>password is </code>\", “<code>password=</code>” and take actions to reduce exposure when found. ",
+   "id": "T1552.008",
+   "name": "Chat Messages",
+   "platforms": [
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Review authentication logs to ensure that mechanisms such as enforcement of MFA are functioning as intended.\n\nPeriodically review the hybrid identity solution in use for any discrepancies. For example, review all Pass Through Authentication (PTA) agents in the Azure Management Portal to identify any unwanted or unapproved ones.(Citation: Mandiant Azure AD Backdoors) If ADFS is in use, review DLLs and executable files in the AD FS and Global Assembly Cache directories to ensure that they are signed by Microsoft. Note that in some cases binaries may be catalog-signed, which may cause the file to appear unsigned when viewing file properties.(Citation: MagicWeb)\n\nPeriodically review for new and unknown network provider DLLs within the Registry (`HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\<NetworkProviderName>\\NetworkProvider\\ProviderPath`). Ensure only valid network provider DLLs are registered. The name of these can be found in the Registry key at `HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\NetworkProvider\\Order`, and have corresponding service subkey pointing to a DLL at `HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentC ontrolSet\\Services\\<NetworkProviderName>\\NetworkProvider`.",
+   "id": "T1556",
+   "name": "Modify Authentication Process",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Review MFA actions alongside authentication logs to ensure that MFA-based logins are functioning as intended. Review user accounts to ensure that all accounts have MFA enabled.(Citation: Mandiant Cloudy Logs 2023)",
+   "id": "T1556.006",
+   "name": "Multi-Factor Authentication",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Periodically review the hybrid identity solution in use for any discrepancies. For example, review all PTA agents in the Entra ID Management Portal to identify any unwanted or unapproved ones.(Citation: Mandiant Azure AD Backdoors) If ADFS is in use, review DLLs and executable files in the AD FS and Global Assembly Cache directories to ensure that they are signed by Microsoft. Note that in some cases binaries may be catalog-signed, which may cause the file to appear unsigned when viewing file properties.(Citation: MagicWeb)",
+   "id": "T1556.007",
+   "name": "Hybrid Identity",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Periodically review for new and unknown network provider DLLs within the Registry (`HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\<NetworkProviderName>\\NetworkProvider\\ProviderPath`).\n\nEnsure only valid network provider DLLs are registered. The name of these can be found in the Registry key at `HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\NetworkProvider\\Order`, and have corresponding service subkey pointing to a DLL at `HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentC ontrolSet\\Services\\<NetworkProviderName>\\NetworkProvider`.",
+   "id": "T1556.008",
+   "name": "Network Provider DLL",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses.",
+   "id": "T1558",
+   "name": "Steal or Forge Kerberos Tickets",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Kerberos preauthentication is enabled by default. Older protocols might not support preauthentication therefore it is possible to have this setting disabled. Make sure that all accounts have preauthentication whenever possible and audit changes to setting. Windows tools such as PowerShell may be used to easily find which accounts have preauthentication disabled.  (Citation: Microsoft Preauthentication Jul 2012)(Citation: Stealthbits Cracking AS-REP Roasting Jun 2019)",
+   "id": "T1558.004",
+   "name": "AS-REP Roasting",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Enable and perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses.(Citation: Brining MimiKatz to Unix) For example, use <code>auditd</code> to audit access to hashes, machine tickets, or <code>/tmp</code> files. If using sssd and Vintela, ensure kerberos is disabled if not being used.(Citation: audits linikatz)",
+   "id": "T1558.005",
+   "name": "Ccache Files",
+   "platforms": [
+    "Linux",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "System scans can be performed to identify unauthorized archival utilities.",
+   "id": "T1560",
+   "name": "Archive Collected Data",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "System scans can be performed to identify unauthorized archival utilities.",
+   "id": "T1560.001",
+   "name": "Archive via Utility",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Audit the Remote Desktop Users group membership regularly. Remove unnecessary accounts and groups from Remote Desktop Users groups.",
+   "id": "T1563.002",
+   "name": "RDP Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Periodically audit virtual machines for abnormalities.",
+   "id": "T1564",
+   "name": "Hide Artifacts",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Periodically audit virtual machines for abnormalities. On ESXi servers, periodically compare the output of `vim-cmd vmsvc/getallvms`, which lists all VMs in vCenter, and `escxli vm process list | grep Display`, which lists all VMs hosted on ESXi.(Citation: MITRE VMware Abuse 2024)",
+   "id": "T1564.006",
+   "name": "Run Virtual Instance",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Enterprise email solutions may have monitoring mechanisms that may include the ability to audit inbox rules on a regular basis. \n\nIn an Exchange environment, Administrators can use `Get-InboxRule` / `Remove-InboxRule` and `Get-TransportRule` / `Remove-TransportRule` to discover and remove potentially malicious inbox and transport rules.(Citation: Microsoft Get-InboxRule)(Citation: Microsoft Manage Mail Flow Rules 2023)",
+   "id": "T1564.008",
+   "name": "Email Hiding Rules",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses.",
+   "id": "T1566",
+   "name": "Phishing",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Enable auditing and monitoring for email attachments and file transfers to detect and investigate suspicious activity. Regularly review logs for anomalies related to attachments containing potentially malicious content, as well as any attempts to execute or interact with these files. This practice helps identify spearphishing attempts before they can lead to further compromise.",
+   "id": "T1566.001",
+   "name": "Spearphishing Attachment",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Audit applications and their permissions to ensure access to data and resources are limited based upon necessity and principle of least privilege.",
+   "id": "T1566.002",
+   "name": "Spearphishing Link",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Implement auditing and logging for interactions with third-party messaging services or collaboration platforms. Monitor user activity and review logs for signs of suspicious links, downloads, or file exchanges that could indicate spearphishing attempts. Effective auditing allows for the quick identification of malicious activity originating from compromised service accounts.",
+   "id": "T1566.003",
+   "name": "Spearphishing via Service",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Use auditing tools capable of detecting hijacking opportunities on systems within an enterprise and correct them. Toolkits like the PowerSploit framework contain PowerUp modules that can be used to explore systems for hijacking weaknesses.(Citation: Powersploit)\n\nUse the program sxstrace.exe that is included with Windows along with manual inspection to check manifest files for side-loading vulnerabilities in software.\n\nFind and eliminate path interception weaknesses in program configuration files, scripts, the PATH environment variable, services, and in shortcuts by surrounding PATH variables with quotation marks when functions allow for them. Be aware of the search order Windows uses for executing or loading binaries and use fully qualified paths wherever appropriate.\n\nClean up old Windows Registry keys when software is uninstalled to avoid keys with no associated legitimate binaries. Periodically search for and correct or report path interception weaknesses on systems that may have been introduced using custom or available tools that report software using insecure path configurations.(Citation: Microsoft CreateProcess)(Citation: Microsoft Dynamic-Link Library Security)(Citation: Vulnerability and Exploit Detector)",
+   "id": "T1574",
+   "name": "Hijack Execution Flow",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Use auditing tools capable of detecting DLL search order hijacking opportunities on systems within an enterprise and correct them. Toolkits like the PowerSploit framework contain PowerUp modules that can be used to explore systems for DLL hijacking weaknesses.(Citation: Powersploit)\n\nUse the program `sxstrace.exe` that is included with Windows, along with manual inspection, to check manifest files for side-by-side problems in software.(Citation: Microsoft Sxstrace)",
+   "id": "T1574.001",
+   "name": "DLL",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Use auditing tools capable of detecting file system permissions abuse opportunities on systems within an enterprise and correct them. Toolkits like the PowerSploit framework contain PowerUp modules that can be used to explore systems for service file system permissions weaknesses.(Citation: Powersploit)",
+   "id": "T1574.005",
+   "name": "Executable Installer File Permissions Weakness",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Find and eliminate path interception weaknesses in program configuration files, scripts, the PATH environment variable, services, and in shortcuts by surrounding PATH variables with quotation marks when functions allow for them. Be aware of the search order Windows uses for executing or loading binaries and use fully qualified paths wherever appropriate.\n\nClean up old Windows Registry keys when software is uninstalled to avoid keys with no associated legitimate binaries. Periodically search for and correct or report path interception weaknesses on systems that may have been introduced using custom or available tools that report software using insecure path configurations.(Citation: Microsoft CreateProcess)(Citation: Microsoft Dynamic-Link Library Security)(Citation: Vulnerability and Exploit Detector)",
+   "id": "T1574.007",
+   "name": "Path Interception by PATH Environment Variable",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Find and eliminate path interception weaknesses in program configuration files, scripts, the PATH environment variable, services, and in shortcuts by surrounding PATH variables with quotation marks when functions allow for them. Be aware of the search order Windows uses for executing or loading binaries and use fully qualified paths wherever appropriate.\n\nClean up old Windows Registry keys when software is uninstalled to avoid keys with no associated legitimate binaries. Periodically search for and correct or report path interception weaknesses on systems that may have been introduced using custom or available tools that report software using insecure path configurations.(Citation: Microsoft CreateProcess)(Citation: Microsoft Dynamic-Link Library Security)(Citation: Vulnerability and Exploit Detector)",
+   "id": "T1574.008",
+   "name": "Path Interception by Search Order Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Find and eliminate path interception weaknesses in program configuration files, scripts, the PATH environment variable, services, and in shortcuts by surrounding PATH variables with quotation marks when functions allow for them. Be aware of the search order Windows uses for executing or loading binaries and use fully qualified paths wherever appropriate.\n\nClean up old Windows Registry keys when software is uninstalled to avoid keys with no associated legitimate binaries. Periodically search for and correct or report path interception weaknesses on systems that may have been introduced using custom or available tools that report software using insecure path configurations.(Citation: Microsoft CreateProcess)(Citation: Microsoft Dynamic-Link Library Security)(Citation: Vulnerability and Exploit Detector)",
+   "id": "T1574.009",
+   "name": "Path Interception by Unquoted Path",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Use auditing tools capable of detecting file system permissions abuse opportunities on systems within an enterprise and correct them. Toolkits like the PowerSploit framework contain PowerUp modules that can be used to explore systems for service file system permissions weaknesses.(Citation: Powersploit)",
+   "id": "T1574.010",
+   "name": "Services File Permissions Weakness",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "execution"
+   ]
+  },
+  {
+   "description": "Routinely monitor user permissions to ensure only the expected users have the capability to modify cloud compute infrastructure components.",
+   "id": "T1578",
+   "name": "Modify Cloud Compute Infrastructure",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check user permissions to ensure only the expected users have the capability to create snapshots and backups.",
+   "id": "T1578.001",
+   "name": "Create Snapshot",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check user permissions to ensure only the expected users have the capability to create new instances.",
+   "id": "T1578.002",
+   "name": "Create Cloud Instance",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check user permissions to ensure only the expected users have the capability to delete new instances.",
+   "id": "T1578.003",
+   "name": "Delete Cloud Instance",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely monitor user permissions to ensure only the expected users have the capability to request quota adjustments or modify tenant-level compute settings.",
+   "id": "T1578.005",
+   "name": "Modify Cloud Compute Configurations",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Scan public code repositories for exposed credentials or other sensitive information before making commits. Ensure that any leaked credentials are removed from the commit history, not just the current latest version of the code.",
+   "id": "T1593",
+   "name": "Search Open Websites/Domains",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Scan public code repositories for exposed credentials or other sensitive information before making commits. Ensure that any leaked credentials are removed from the commit history, not just the current latest version of the code.",
+   "id": "T1593.003",
+   "name": "Code Repositories",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "Administrators should perform an audit of all access lists and the permissions they have been granted to access web applications and services. This should be done extensively on all resources in order to establish a baseline, followed up on with periodic audits of new or updated resources. Suspicious accounts/credentials should be investigated and removed.\n \nEnable advanced auditing on ADFS. Check the success and failure audit options in the ADFS Management snap-in. Enable Audit Application Generated events on the AD FS farm via Group Policy Object.(Citation: FireEye ADFS)",
+   "id": "T1606",
+   "name": "Forge Web Credentials",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Administrators should perform an audit of all access lists and the permissions they have been granted to access web applications and services. This should be done extensively on all resources in order to establish a baseline, followed up on with periodic audits of new or updated resources. Suspicious accounts/credentials should be investigated and removed.",
+   "id": "T1606.001",
+   "name": "Web Cookies",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Enable advanced auditing on AD FS. Check the success and failure audit options in the AD FS Management snap-in. Enable Audit Application Generated events on the AD FS farm via Group Policy Object.(Citation: FireEye ADFS)",
+   "id": "T1606.002",
+   "name": "SAML Tokens",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Scan images before deployment, and block those that are not in compliance with security policies. In Kubernetes environments, the admission controller can be used to validate images after a container deployment request is authenticated but before the container is deployed.(Citation: Kubernetes Hardening Guide)",
+   "id": "T1610",
+   "name": "Deploy Container",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Audit images deployed within the environment to ensure they do not contain any malicious components.",
+   "id": "T1612",
+   "name": "Build Image on Host",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Check and remediate unneeded existing authentication certificates as well as common abusable misconfigurations of CA settings and permissions, such as AD CS certificate enrollment permissions and published overly permissive certificate templates (which define available settings for created certificates). For example, available AD CS certificate templates can be checked via the Certificate Authority MMC snap-in (`certsrv.msc`). `certutil.exe` can also be used to examine various information within an AD CS CA database.(Citation: SpecterOps Certified Pre Owned)(Citation: GitHub PSPKIAudit)(Citation: GitHub Certify)",
+   "id": "T1649",
+   "name": "Steal or Forge Authentication Certificates",
+   "platforms": [
+    "Identity Provider",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Periodically inspect systems for abnormal and unexpected power settings that may indicate malicious activty.",
+   "id": "T1653",
+   "name": "Power Settings",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Periodically audit resource groups in the cloud management console to ensure that only expected items exist, especially close to the top of the hierarchy (e.g., AWS accounts and Azure subscriptions). Typically, top-level accounts (such as the AWS management account) should not contain any workloads or resources.(Citation: AWS Management Account Best Practices)",
+   "id": "T1666",
+   "name": "Modify Cloud Resource Hierarchy",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Periodically review SaaS integrations for unapproved or potentially malicious applications.  ",
+   "id": "T1671",
+   "name": "Cloud Application Integration",
+   "platforms": [
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enables correlation of email/identity/SaaS/endpoint activity that appears legitimate.(Citation: Proofpoint TA427 April 2024)(Citation: Unit 42 Global Incident Response Report 2026)",
+   "id": "T1684",
+   "name": "Social Engineering",
+   "platforms": [
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Periodically verify that tools are functioning appropriately – for example, that all expected hosts with EDRs or monitoring agents are checking in to the central console. Check EDRs to ensure that no unexpected exclusion paths have been added. In Microsoft Defender for Endpoint, exclusions can be reviewed with the `Get-MpPreference` cmdlet.(Citation: CodeX Microsoft Defender 2021)",
+   "id": "T1685",
+   "name": "Disable or Modify Tools",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Consider periodic review of <code>auditpol</code> settings for Administrator accounts and perform dynamic baselining on SIEM(s) to investigate potential malicious activity. Also ensure that the EventLog service and its threads are properly running.",
+   "id": "T1685.001",
+   "name": "Disable or Modify Windows Event Log",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check account role permissions to ensure only expected users and roles have permission to modify logging settings.\n\nTo ensure Audit rules can not be modified at runtime, add the `auditctl -e 2` as the last command in the audit.rules files. Once started, any attempt to change the configuration in this mode will be audited and denied. The configuration can only be changed by rebooting the machine.",
+   "id": "T1685.004",
+   "name": "Disable or Modify Linux Audit System Log",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Require AI-assisted security analysis workflows to preserve analysis status, artifact provenance, tool execution, termination reason, and completion state so that incomplete or unexpectedly redirected analysis can be independently identified and reviewed.",
+   "id": "T1685.007",
+   "name": "Impair Autonomous Defenses",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check account role permissions to ensure only expected users and roles have permission to modify system firewalls.",
+   "id": "T1686",
+   "name": "Disable or Modify System Firewall",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check account role permissions to ensure only expected users and roles have permission to modify cloud firewalls. ",
+   "id": "T1686.001",
+   "name": "Cloud Firewall",
+   "platforms": [
+    "IaaS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check account role permissions to ensure only expected users and roles have permission to modify system firewalls.",
+   "id": "T1686.002",
+   "name": "Network Device Firewall",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Routinely check account role permissions to ensure only expected users and roles have permission to modify system firewalls.",
+   "id": "T1686.003",
+   "name": "Windows Host Firewall",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "description": "Boot Integrity ensures that a system starts securely by verifying the integrity of its boot process, operating system, and associated components. This mitigation focuses on leveraging secure boot mechanisms, hardware-rooted trust, and runtime integrity checks to prevent tampering during the boot sequence. It is designed to thwart adversaries attempting to modify system firmware, bootloaders, or critical OS components. This mitigation can be implemented through the following measures:\n\nImplementation of Secure Boot:\n\n- Implementation: Enable UEFI Secure Boot on all systems and configure it to allow only signed bootloaders and operating systems.\n- Use Case: An adversary attempts to replace the system’s bootloader with a malicious version to gain persistence. Secure Boot prevents the untrusted bootloader from executing, halting the attack.\n\nUtilization of TPMs:\n\n- Implementation: Configure systems to use TPM-based attestation for boot integrity, ensuring that any modification to the firmware, bootloader, or OS is detected.\n- Use Case: A compromised firmware component alters the boot sequence. The TPM detects the change and triggers an alert, allowing the organization to respond before further damage.\n\nEnable Bootloader Passwords:\n\n- Implementation: Protect BIOS/UEFI settings with a strong password and limit physical access to devices.\n- Use Case: An attacker with physical access attempts to disable Secure Boot or modify the boot sequence. The password prevents unauthorized changes.\n\nRuntime Integrity Monitoring:\n\n- Implementation: Deploy solutions to verify the integrity of critical files and processes after boot.\n- Use Case: A malware infection modifies kernel modules post-boot. Runtime integrity monitoring detects the modification and prevents the malicious module from loading.",
+ "id": "M1046",
+ "name": "Boot Integrity",
+ "platforms": [
+  "ESXi",
+  "Linux",
+  "Network Devices",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Use secure methods to boot a system and verify the integrity of the operating system and loading mechanisms.",
+   "id": "T1195",
+   "name": "Supply Chain Compromise",
+   "platforms": [
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Use Trusted Platform Module technology and a secure or trusted boot process to prevent system integrity from being compromised. Check the integrity of the existing BIOS or EFI to determine if it is vulnerable to modification.(Citation: TCG Trusted Platform Module)(Citation: TechNet Secure Boot Process)",
+   "id": "T1195.003",
+   "name": "Compromise Hardware Supply Chain",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Check the integrity of the existing BIOS and device firmware to determine if it is vulnerable to modification.",
+   "id": "T1495",
+   "name": "Firmware Corruption",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Enabling secure boot allows validation of software and drivers during initial system boot.",
+   "id": "T1505",
+   "name": "Server Software Component",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enabling secure boot allows ESXi to validate software and drivers during initial system boot.(Citation: Google Cloud Threat Intelligence ESXi Hardening 2023)",
+   "id": "T1505.006",
+   "name": "vSphere Installation Bundles",
+   "platforms": [
+    "ESXi"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Use Trusted Platform Module technology and a secure or trusted boot process to prevent system integrity from being compromised. Check the integrity of the existing BIOS or EFI to determine if it is vulnerable to modification. (Citation: TCG Trusted Platform Module) (Citation: TechNet Secure Boot Process)",
+   "id": "T1542",
+   "name": "Pre-OS Boot",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Check the integrity of the existing BIOS or EFI to determine if it is vulnerable to modification. Use Trusted Platform Module technology. (Citation: TCG Trusted Platform Module) Move system's root of trust to hardware to prevent tampering with the SPI flash memory.(Citation: ESET LoJax Sept 2018) Technologies such as Intel Boot Guard can assist with this. (Citation: Intel Hardware-based Security Technologies)",
+   "id": "T1542.001",
+   "name": "System Firmware",
+   "platforms": [
+    "Network Devices",
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Use Trusted Platform Module technology and a secure or trusted boot process to prevent system integrity from being compromised.(Citation: TCG Trusted Platform Module)(Citation: TechNet Secure Boot Process)",
+   "id": "T1542.003",
+   "name": "Bootkit",
+   "platforms": [
+    "Linux",
+    "Windows"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enable secure boot features to validate the digital signature of the boot environment and system image using a special purpose hardware device. If the validation check fails, the device will fail to boot preventing loading of unauthorized software. (Citation: Cisco IOS Software Integrity Assurance - Secure Boot) ",
+   "id": "T1542.004",
+   "name": "ROMMONkit",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Enable secure boot features to validate the digital signature of the boot environment and system image using a special purpose hardware device. If the validation check fails, the device will fail to boot preventing loading of unauthorized software. (Citation: Cisco IOS Software Integrity Assurance - Secure Boot) ",
+   "id": "T1542.005",
+   "name": "TFTP Boot",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "stealth",
+    "persistence"
+   ]
+  },
+  {
+   "description": "Use of Secure Boot may prevent some implementations of modification to code signing policies.(Citation: Microsoft TESTSIGNING Feb 2021)",
+   "id": "T1553.006",
+   "name": "Code Signing Policy Modification",
+   "platforms": [
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Some vendors of embedded network devices provide cryptographic signing to ensure the integrity of operating system images at boot time.  Implement where available, following vendor guidelines. (Citation: Cisco IOS Software Integrity Assurance - Secure Boot)",
+   "id": "T1601",
+   "name": "Modify System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Some vendors of embedded network devices provide cryptographic signing to ensure the integrity of operating system images at boot time.  Implement where available, following vendor guidelines. (Citation: Cisco IOS Software Integrity Assurance - Secure Boot)",
+   "id": "T1601.001",
+   "name": "Patch System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  },
+  {
+   "description": "Some vendors of embedded network devices provide cryptographic signing to ensure the integrity of operating system images at boot time.  Implement where available, following vendor guidelines. (Citation: Cisco IOS Software Integrity Assurance - Secure Boot)",
+   "id": "T1601.002",
+   "name": "Downgrade System Image",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "defense-impairment"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,541 @@
+{
+ "description": "Network segmentation involves dividing a network into smaller, isolated segments to control and limit the flow of traffic between devices, systems, and applications. By segmenting networks, organizations can reduce the attack surface, restrict lateral movement by adversaries, and protect critical assets from compromise.\n\nEffective network segmentation leverages a combination of physical boundaries, logical separation through VLANs, and access control policies enforced by network appliances like firewalls, routers, and cloud-based configurations. This mitigation can be implemented through the following measures:\n\nSegment Critical Systems:\n\n- Identify and group systems based on their function, sensitivity, and risk. Examples include payment systems, HR databases, production systems, and internet-facing servers.\n- Use VLANs, firewalls, or routers to enforce logical separation.\n\nImplement DMZ for Public-Facing Services:\n\n- Host web servers, DNS servers, and email servers in a DMZ to limit their access to internal systems.\n- Apply strict firewall rules to filter traffic between the DMZ and internal networks.\n\nUse Cloud-Based Segmentation:\n\n- In cloud environments, use VPCs, subnets, and security groups to isolate applications and enforce traffic rules.\n- Apply AWS Transit Gateway or Azure VNet peering for controlled connectivity between cloud segments.\n\nApply Microsegmentation for Workloads:\n\n- Use software-defined networking (SDN) tools to implement workload-level segmentation and prevent lateral movement.\n\nRestrict Traffic with ACLs and Firewalls:\n\n- Apply Access Control Lists (ACLs) to network devices to enforce \"deny by default\" policies.\n- Use firewalls to restrict both north-south (external-internal) and east-west (internal-internal) traffic.\n\nMonitor and Audit Segmented Networks:\n\n- Regularly review firewall rules, ACLs, and segmentation policies.\n- Monitor network flows for anomalies to ensure segmentation is effective.\n\nTest Segmentation Effectiveness:\n\n- Perform periodic penetration tests to verify that unauthorized access is blocked between network segments.",
+ "id": "M1030",
+ "name": "Network Segmentation",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Do not leave RDP accessible from the internet. Enable firewall rules to block RDP traffic between network security zones within a network.",
+   "id": "T1021.001",
+   "name": "Remote Desktop Protocol",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Enable Windows firewall, which prevents DCOM instantiation by default.",
+   "id": "T1021.003",
+   "name": "Distributed Component Object Model",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "If the service is necessary, lock down critical enclaves with separate WinRM infrastructure and follow WinRM best practices on use of host firewalls to restrict WinRM access to allow communication only to/from specific devices.(Citation: NSA Spotting)",
+   "id": "T1021.006",
+   "name": "Windows Remote Management",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Deny direct access of broadcasts and multicast sniffing, and prevent attacks such as [Name Resolution Poisoning and SMB Relay](https://attack.mitre.org/techniques/T1557/001)",
+   "id": "T1040",
+   "name": "Network Sniffing",
+   "platforms": [
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "discovery"
+   ]
+  },
+  {
+   "description": "Ensure proper network segmentation is followed to protect critical servers and devices.",
+   "id": "T1046",
+   "name": "Network Service Discovery",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Follow best practices for network firewall configurations to allow only necessary ports and traffic to enter and exit the network.(Citation: TechNet Firewall Design)",
+   "id": "T1048",
+   "name": "Exfiltration Over Alternative Protocol",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Follow best practices for network firewall configurations to allow only necessary ports and traffic to enter and exit the network.(Citation: TechNet Firewall Design)",
+   "id": "T1048.001",
+   "name": "Exfiltration Over Symmetric Encrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Follow best practices for network firewall configurations to allow only necessary ports and traffic to enter and exit the network.(Citation: TechNet Firewall Design)",
+   "id": "T1048.002",
+   "name": "Exfiltration Over Asymmetric Encrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Follow best practices for network firewall configurations to allow only necessary ports and traffic to enter and exit the network.(Citation: TechNet Firewall Design)",
+   "id": "T1048.003",
+   "name": "Exfiltration Over Unencrypted Non-C2 Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "exfiltration"
+   ]
+  },
+  {
+   "description": "Ensure proper system isolation for critical network systems through use of firewalls.",
+   "id": "T1072",
+   "name": "Software Deployment Tools",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Properly configure firewalls and proxies to limit outgoing traffic to only necessary ports and through proper network gateway systems. Also ensure hosts are only provisioned to communicate over authorized interfaces.",
+   "id": "T1095",
+   "name": "Non-Application Layer Protocol",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Configure access controls and firewalls to limit access to critical systems and domain controllers. Most cloud environments support separate virtual private cloud (VPC) instances that enable further segmentation of cloud systems.",
+   "id": "T1098",
+   "name": "Account Manipulation",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Configure access controls and firewalls to limit access to critical systems and domain controllers. Most cloud environments support separate virtual private cloud (VPC) instances that enable further segmentation of cloud systems.",
+   "id": "T1098.001",
+   "name": "Additional Cloud Credentials",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Deny direct remote access to internal systems through the use of network proxies, gateways, and firewalls.",
+   "id": "T1133",
+   "name": "External Remote Services",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Configure access controls and firewalls to limit access to domain controllers and systems used to create and manage accounts.",
+   "id": "T1136",
+   "name": "Create Account",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Configure access controls and firewalls to limit access to domain controllers and systems used to create and manage accounts.",
+   "id": "T1136.002",
+   "name": "Domain Account",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Configure access controls and firewalls to limit access to critical systems and domain controllers. Most cloud environments support separate virtual private cloud (VPC) instances that enable further segmentation of cloud systems.",
+   "id": "T1136.003",
+   "name": "Cloud Account",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Office Suite",
+    "SaaS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Segment externally facing servers and services from the rest of the network with a DMZ or on separate hosting infrastructure.",
+   "id": "T1190",
+   "name": "Exploit Public-Facing Application",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Network segmentation can be used to isolate infrastructure components that do not require broad network access.",
+   "id": "T1199",
+   "name": "Trusted Relationship",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Segment networks and systems appropriately to reduce access to critical systems and services to controlled methods.",
+   "id": "T1210",
+   "name": "Exploitation of Remote Services",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Employ network segmentation for sensitive domains.(Citation: Harmj0y Domain Trusts).",
+   "id": "T1482",
+   "name": "Domain Trust Discovery",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Operate intrusion detection, analysis, and response systems on a separate network from the production environment to lessen the chances that an adversary can see and interfere with critical response functions.",
+   "id": "T1489",
+   "name": "Service Stop",
+   "platforms": [
+    "ESXi",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Deny direct remote access to internal systems through the use of network proxies, gateways, and firewalls.",
+   "id": "T1552.007",
+   "name": "Container API",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Network segmentation can be used to isolate infrastructure components that do not require broad network access. This may mitigate, or at least alleviate, the scope of AiTM activity.",
+   "id": "T1557",
+   "name": "Adversary-in-the-Middle",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Network segmentation can be used to isolate infrastructure components that do not require broad network access. This may mitigate, or at least alleviate, the scope of AiTM activity.",
+   "id": "T1557.001",
+   "name": "Name Resolution Poisoning and SMB Relay",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access",
+    "collection"
+   ]
+  },
+  {
+   "description": "Enable firewall rules to block unnecessary traffic between network security zones within a network.",
+   "id": "T1563",
+   "name": "Remote Service Session Hijacking",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Enable firewall rules to block RDP traffic between network security zones within a network.",
+   "id": "T1563.002",
+   "name": "RDP Hijacking",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Identify critical business and system processes that may be targeted by adversaries and work to isolate and secure those systems against unauthorized access and tampering.",
+   "id": "T1565",
+   "name": "Data Manipulation",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Identify critical business and system processes that may be targeted by adversaries and work to isolate and secure those systems against unauthorized access and tampering.",
+   "id": "T1565.003",
+   "name": "Runtime Data Manipulation",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "impact"
+   ]
+  },
+  {
+   "description": "Properly configure firewalls and proxies to limit outgoing traffic to only necessary ports for that particular network segment.",
+   "id": "T1571",
+   "name": "Non-Standard Port",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "command-and-control"
+   ]
+  },
+  {
+   "description": "Segregate SNMP traffic on a separate management network.(Citation: US-CERT TA17-156A SNMP Abuse 2017)",
+   "id": "T1602",
+   "name": "Data from Configuration Repository",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Segregate SNMP traffic on a separate management network.(Citation: US-CERT TA17-156A SNMP Abuse 2017)",
+   "id": "T1602.001",
+   "name": "SNMP (MIB Dump)",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Segregate SNMP traffic on a separate management network.(Citation: US-CERT TA17-156A SNMP Abuse 2017) ",
+   "id": "T1602.002",
+   "name": "Network Device Configuration Dump",
+   "platforms": [
+    "Network Devices"
+   ],
+   "tactics": [
+    "collection"
+   ]
+  },
+  {
+   "description": "Deny direct remote access to internal systems through the use of network proxies, gateways, and firewalls.",
+   "id": "T1610",
+   "name": "Deploy Container",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Deny direct remote access to internal systems through the use of network proxies, gateways, and firewalls.",
+   "id": "T1612",
+   "name": "Build Image on Host",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Deny direct remote access to internal systems through the use of network proxies, gateways, and firewalls.",
+   "id": "T1613",
+   "name": "Container and Resource Discovery",
+   "platforms": [
+    "Containers"
+   ],
+   "tactics": [
+    "discovery"
+   ]
+  },
+  {
+   "description": "Network segmentation can be used to isolate infrastructure components that do not require broad network access. Separate networking environments for Wi-Fi and Ethernet-wired networks, particularly where Ethernet-based networks allow for access to sensitive resources.",
+   "id": "T1669",
+   "name": "Wi-Fi Networks",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Restrict network resources and external destinations accessible to AI agents that process untrusted content. Limit outbound communication and access to unrelated internal services to reduce exfiltration and lateral effects following successful injection. ",
+   "id": "T1698",
+   "name": "Indirect Prompt Injection",
+   "platforms": [
+    "SaaS",
+    "Windows"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  }
+ ]
+}

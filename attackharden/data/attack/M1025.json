@@ -1,0 +1,110 @@
+{
+ "description": "Privileged Process Integrity focuses on defending highly privileged processes (e.g., system services, antivirus, or authentication processes) from tampering, injection, or compromise by adversaries. These processes often interact with critical components, making them prime targets for techniques like code injection, privilege escalation, and process manipulation. This mitigation can be implemented through the following measures:\n\nProtected Process Mechanisms:\n\n- Enable RunAsPPL on Windows systems to protect LSASS and other critical processes.\n- Use registry modifications to enforce protected process settings: `HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL`\n\nAnti-Injection and Memory Protection:\n\n- Enable Control Flow Guard (CFG), DEP, and ASLR to protect against process memory tampering.\n- Deploy endpoint protection tools that actively block process injection attempts.\n\nCode Signing Validation:\n\n- Implement policies for Windows Defender Application Control (WDAC) or AppLocker to enforce execution of signed binaries.\n- Ensure critical processes are signed with valid certificates.\n\nAccess Controls:\n\n- Use DACLs and MIC to limit which users and processes can interact with privileged processes.\n- Disable unnecessary debugging capabilities for high-privileged processes.\n\nKernel-Level Protections:\n\n- Ensure Kernel Patch Protection (PatchGuard) is enabled on Windows systems.\n- Leverage SELinux or AppArmor on Linux to enforce kernel-level security policies.\n\n*Tools for Implementation*\n\nProtected Process Light (PPL):\n\n- RunAsPPL (Windows)\n- Windows Defender Credential Guard\n\nCode Integrity and Signing:\n\n- Windows Defender Application Control (WDAC)\n- AppLocker\n- SELinux/AppArmor (Linux)\n\nMemory Protection:\n\n- Control Flow Guard (CFG), Data Execution Prevention (DEP), ASLR\n\nProcess Isolation/Sandboxing:\n\n- Firejail (Linux Sandbox)\n- Windows Sandbox\n- QEMU/KVM-based isolation\n\nKernel Protection:\n\n- PatchGuard (Windows Kernel Patch Protection)\n- SELinux (Mandatory Access Control for Linux)\n- AppArmor",
+ "id": "M1025",
+ "name": "Privileged Process Integrity",
+ "platforms": [
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "\nOn Windows 8.1 and Windows Server 2012 R2, enable Protected Process Light for LSA.(Citation: Microsoft LSA)",
+   "id": "T1003",
+   "name": "OS Credential Dumping",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "On Windows 8.1 and Windows Server 2012 R2, enable Protected Process Light for LSA.(Citation: Microsoft LSA)",
+   "id": "T1003.001",
+   "name": "LSASS Memory",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Windows 8.1, Windows Server 2012 R2, and later versions, may make LSA run as a Protected Process Light (PPL) by setting the Registry key <code>HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL</code>, which requires all DLLs loaded by LSA to be signed by Microsoft. (Citation: Graeber 2014) (Citation: Microsoft Configure LSA)",
+   "id": "T1547.002",
+   "name": "Authentication Package",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Windows 8.1, Windows Server 2012 R2, and later versions may make LSA run as a Protected Process Light (PPL) by setting the Registry key <code>HKLM\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\\\\RunAsPPL</code>, which requires all SSP DLLs to be signed by Microsoft. (Citation: Graeber 2014) (Citation: Microsoft Configure LSA)",
+   "id": "T1547.005",
+   "name": "Security Support Provider",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "On Windows 8.1 and Server 2012 R2, enable LSA Protection by setting the Registry key <code>HKEY_LOCAL_MACHINE\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Lsa\\\\RunAsPPL</code> to <code>dword:00000001</code>. (Citation: Microsoft LSA Protection Mar 2014) LSA Protection ensures that LSA plug-ins and drivers are only loaded if they are digitally signed with a Microsoft signature and adhere to the Microsoft Security Development Lifecycle (SDL) process guidance. ",
+   "id": "T1547.008",
+   "name": "LSASS Driver",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Enabled features, such as Protected Process Light (PPL), for LSA.(Citation: Microsoft LSA)",
+   "id": "T1556",
+   "name": "Modify Authentication Process",
+   "platforms": [
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  },
+  {
+   "description": "Enabled features, such as Protected Process Light (PPL), for LSA.(Citation: Microsoft LSA)",
+   "id": "T1556.001",
+   "name": "Domain Controller Authentication",
+   "platforms": [
+    "Windows"
+   ],
+   "tactics": [
+    "defense-impairment",
+    "persistence",
+    "credential-access"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,247 @@
+{
+ "id": "bundle--00000000-0000-4000-8000-000000000003",
+ "objects": [
+  {
+   "id": "x-mitre-collection--00000000-0000-4000-8000-000000000001",
+   "type": "x-mitre-collection",
+   "x_mitre_version": "0.1"
+  },
+  {
+   "definition": {
+    "statement": "Copyright, an invented statement."
+   },
+   "definition_type": "statement",
+   "id": "marking-definition--00000000-0000-4000-8000-000000000002",
+   "type": "marking-definition"
+  },
+  {
+   "description": "A technique.",
+   "external_references": [
+    {
+     "external_id": "T1001",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/T1001"
+    }
+   ],
+   "id": "attack-pattern--00000001-0000-4000-8000-000000000000",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "mitre-attack",
+     "phase_name": "execution"
+    }
+   ],
+   "name": "Alpha Technique",
+   "type": "attack-pattern",
+   "x_mitre_platforms": [
+    "Windows",
+    "Linux"
+   ]
+  },
+  {
+   "description": "A technique.",
+   "external_references": [
+    {
+     "external_id": "T1002",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/T1002"
+    }
+   ],
+   "id": "attack-pattern--00000002-0000-4000-8000-000000000000",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "mitre-attack",
+     "phase_name": "persistence"
+    }
+   ],
+   "name": "Beta Technique",
+   "type": "attack-pattern",
+   "x_mitre_platforms": [
+    "Windows"
+   ]
+  },
+  {
+   "description": "A technique.",
+   "external_references": [
+    {
+     "external_id": "T1003",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/T1003"
+    }
+   ],
+   "id": "attack-pattern--00000003-0000-4000-8000-000000000000",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "mitre-attack",
+     "phase_name": "discovery"
+    }
+   ],
+   "name": "Gamma Technique",
+   "type": "attack-pattern",
+   "x_mitre_platforms": [
+    "Linux",
+    "macOS"
+   ]
+  },
+  {
+   "description": "A technique.",
+   "external_references": [
+    {
+     "external_id": "T1004",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/T1004"
+    }
+   ],
+   "id": "attack-pattern--00000004-0000-4000-8000-000000000000",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "mitre-attack",
+     "phase_name": "impact"
+    }
+   ],
+   "name": "Delta Technique",
+   "type": "attack-pattern",
+   "x_mitre_platforms": [
+    "Linux"
+   ]
+  },
+  {
+   "description": "A technique.",
+   "external_references": [
+    {
+     "external_id": "T1001.001",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/T1001.001"
+    }
+   ],
+   "id": "attack-pattern--00000005-0000-4000-8000-000000000000",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "mitre-attack",
+     "phase_name": "execution"
+    }
+   ],
+   "name": "Alpha Sub-technique",
+   "type": "attack-pattern",
+   "x_mitre_platforms": [
+    "Windows"
+   ]
+  },
+  {
+   "description": "MITRE's general text of control one.",
+   "external_references": [
+    {
+     "external_id": "M1001",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/M1001"
+    }
+   ],
+   "id": "course-of-action--00000011-0000-4000-8000-000000000000",
+   "name": "Example Control One",
+   "type": "course-of-action"
+  },
+  {
+   "description": "MITRE's general text of control two.",
+   "external_references": [
+    {
+     "external_id": "M1002",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/M1002"
+    }
+   ],
+   "id": "course-of-action--00000012-0000-4000-8000-000000000000",
+   "name": "Example Control Two",
+   "type": "course-of-action"
+  },
+  {
+   "description": "MITRE's general text of control three.",
+   "external_references": [
+    {
+     "external_id": "M1003",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/M1003"
+    }
+   ],
+   "id": "course-of-action--00000013-0000-4000-8000-000000000000",
+   "name": "Example Control Three",
+   "type": "course-of-action"
+  },
+  {
+   "description": "Old text.",
+   "external_references": [
+    {
+     "external_id": "M1004",
+     "source_name": "mitre-attack",
+     "url": "https://example.org/M1004"
+    }
+   ],
+   "id": "course-of-action--00000014-0000-4000-8000-000000000000",
+   "name": "Retired Control",
+   "type": "course-of-action",
+   "x_mitre_deprecated": true
+  },
+  {
+   "description": "How control one stops technique one.",
+   "id": "relationship--00000001-0000-4000-8000-000000000000",
+   "relationship_type": "mitigates",
+   "source_ref": "course-of-action--00000011-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000001-0000-4000-8000-000000000000",
+   "type": "relationship"
+  },
+  {
+   "description": "How control one stops technique two.",
+   "id": "relationship--00000002-0000-4000-8000-000000000000",
+   "relationship_type": "mitigates",
+   "source_ref": "course-of-action--00000011-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000002-0000-4000-8000-000000000000",
+   "type": "relationship"
+  },
+  {
+   "id": "relationship--00000003-0000-4000-8000-000000000000",
+   "relationship_type": "mitigates",
+   "source_ref": "course-of-action--00000012-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000001-0000-4000-8000-000000000000",
+   "type": "relationship"
+  },
+  {
+   "description": "How control two stops the sub-technique.",
+   "id": "relationship--00000004-0000-4000-8000-000000000000",
+   "relationship_type": "mitigates",
+   "source_ref": "course-of-action--00000012-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000005-0000-4000-8000-000000000000",
+   "type": "relationship"
+  },
+  {
+   "description": "How control three stops technique three.",
+   "id": "relationship--00000005-0000-4000-8000-000000000000",
+   "relationship_type": "mitigates",
+   "source_ref": "course-of-action--00000013-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000003-0000-4000-8000-000000000000",
+   "type": "relationship"
+  },
+  {
+   "description": "A revoked link.",
+   "id": "relationship--00000006-0000-4000-8000-000000000000",
+   "relationship_type": "mitigates",
+   "revoked": true,
+   "source_ref": "course-of-action--00000013-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000004-0000-4000-8000-000000000000",
+   "type": "relationship"
+  },
+  {
+   "description": "Link of a retired control.",
+   "id": "relationship--00000007-0000-4000-8000-000000000000",
+   "relationship_type": "mitigates",
+   "source_ref": "course-of-action--00000014-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000004-0000-4000-8000-000000000000",
+   "type": "relationship"
+  },
+  {
+   "id": "relationship--00000008-0000-4000-8000-000000000000",
+   "relationship_type": "subtechnique-of",
+   "source_ref": "attack-pattern--00000005-0000-4000-8000-000000000000",
+   "target_ref": "attack-pattern--00000001-0000-4000-8000-000000000000",
+   "type": "relationship"
+  }
+ ],
+ "type": "bundle"
+}

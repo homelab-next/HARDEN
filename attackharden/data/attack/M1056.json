@@ -1,0 +1,989 @@
+{
+ "description": "Pre-compromise mitigations involve proactive measures and defenses implemented to prevent adversaries from successfully identifying and exploiting weaknesses during the Reconnaissance and Resource Development phases of an attack. These activities focus on reducing an organization's attack surface, identify adversarial preparation efforts, and increase the difficulty for attackers to conduct successful operations. This mitigation can be implemented through the following measures:\n\nLimit Information Exposure:\n\n- Regularly audit and sanitize publicly available data, including job posts, websites, and social media.\n- Use tools like OSINT monitoring platforms (e.g., SpiderFoot, Recon-ng) to identify leaked information.\n\nProtect Domain and DNS Infrastructure:\n\n- Enable DNSSEC and use WHOIS privacy protection.\n- Monitor for domain hijacking or lookalike domains using services like RiskIQ or DomainTools.\n\nExternal Monitoring:\n\n- Use tools like Shodan, Censys to monitor your external attack surface.\n- Deploy external vulnerability scanners to proactively address weaknesses.\n\nThreat Intelligence:\n\n- Leverage platforms like MISP, Recorded Future, or Anomali to track adversarial infrastructure, tools, and activity.\n\nContent and Email Protections:\n\n- Use email security solutions like Proofpoint, Microsoft Defender for Office 365, or Mimecast.\n- Enforce SPF/DKIM/DMARC policies to protect against email spoofing.\n\nTraining and Awareness:\n\n- Educate employees on identifying phishing attempts, securing their social media, and avoiding information leaks.",
+ "id": "M1056",
+ "name": "Pre-compromise",
+ "platforms": [
+  "PRE"
+ ],
+ "techniques": [
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1583",
+   "name": "Acquire Infrastructure",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "Organizations may intentionally register similar domains to their own to deter adversaries from creating typosquatting domains. Other facets of this technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1583.001",
+   "name": "Domains",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1583.002",
+   "name": "DNS Server",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1583.003",
+   "name": "Virtual Private Server",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1583.004",
+   "name": "Server",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1583.005",
+   "name": "Botnet",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1583.006",
+   "name": "Web Services",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. ",
+   "id": "T1583.007",
+   "name": "Serverless",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should be focused on initial access activities, such as drive by compromise where ad blocking adblockers can help prevent malicious code from executing.",
+   "id": "T1583.008",
+   "name": "Malvertising",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584",
+   "name": "Compromise Infrastructure",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584.001",
+   "name": "Domains",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584.002",
+   "name": "DNS Server",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584.003",
+   "name": "Virtual Private Server",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584.004",
+   "name": "Server",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584.005",
+   "name": "Botnet",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584.006",
+   "name": "Web Services",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. ",
+   "id": "T1584.007",
+   "name": "Serverless",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1584.008",
+   "name": "Network Devices",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1585",
+   "name": "Establish Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1585.001",
+   "name": "Social Media Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1585.002",
+   "name": "Email Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. ",
+   "id": "T1585.003",
+   "name": "Cloud Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1586",
+   "name": "Compromise Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1586.001",
+   "name": "Social Media Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1586.002",
+   "name": "Email Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1586.003",
+   "name": "Cloud Accounts",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1587",
+   "name": "Develop Capabilities",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1587.001",
+   "name": "Malware",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1587.002",
+   "name": "Code Signing Certificates",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1587.003",
+   "name": "Digital Certificates",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1587.004",
+   "name": "Exploits",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588",
+   "name": "Obtain Capabilities",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588.001",
+   "name": "Malware",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588.002",
+   "name": "Tool",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588.003",
+   "name": "Code Signing Certificates",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588.004",
+   "name": "Digital Certificates",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588.005",
+   "name": "Exploits",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588.006",
+   "name": "Vulnerabilities",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1588.007",
+   "name": "Artificial Intelligence",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1589",
+   "name": "Gather Victim Identity Information",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1589.001",
+   "name": "Credentials",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1589.002",
+   "name": "Email Addresses",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1589.003",
+   "name": "Employee Names",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1590",
+   "name": "Gather Victim Network Information",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1590.001",
+   "name": "Domain Properties",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1590.003",
+   "name": "Network Trust Dependencies",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1590.004",
+   "name": "Network Topology",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1590.005",
+   "name": "IP Addresses",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1590.006",
+   "name": "Network Security Appliances",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1591",
+   "name": "Gather Victim Org Information",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1591.001",
+   "name": "Determine Physical Locations",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1591.002",
+   "name": "Business Relationships",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1591.003",
+   "name": "Identify Business Tempo",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1591.004",
+   "name": "Identify Roles",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1592",
+   "name": "Gather Victim Host Information",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1592.001",
+   "name": "Hardware",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1592.002",
+   "name": "Software",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1592.003",
+   "name": "Firmware",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1592.004",
+   "name": "Client Configurations",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1593.001",
+   "name": "Social Media",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1593.002",
+   "name": "Search Engines",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1594",
+   "name": "Search Victim-Owned Websites",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1595",
+   "name": "Active Scanning",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1595.001",
+   "name": "Scanning IP Blocks",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1595.002",
+   "name": "Vulnerability Scanning",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1595.003",
+   "name": "Wordlist Scanning",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1596",
+   "name": "Search Open Technical Databases",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1596.001",
+   "name": "DNS/Passive DNS",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1596.002",
+   "name": "WHOIS",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1596.003",
+   "name": "Digital Certificates",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1596.004",
+   "name": "CDNs",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1596.005",
+   "name": "Scan Databases",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1597",
+   "name": "Search Closed Sources",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1597.001",
+   "name": "Threat Intel Vendors",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on minimizing the amount and sensitivity of data available to external parties.",
+   "id": "T1597.002",
+   "name": "Purchase Technical Data",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608",
+   "name": "Stage Capabilities",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608.001",
+   "name": "Upload Malware",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608.002",
+   "name": "Upload Tool",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608.003",
+   "name": "Install Digital Certificate",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608.004",
+   "name": "Drive-by Target",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608.005",
+   "name": "Link Target",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608.006",
+   "name": "SEO Poisoning",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls.",
+   "id": "T1608.007",
+   "name": "AI Result Poisoning",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. ",
+   "id": "T1650",
+   "name": "Acquire Access",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on designing defenses that are not reliant on atomic indicators.",
+   "id": "T1681",
+   "name": "Search Threat Vendor Data",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on designing defenses that are not reliant on atomic indicators.",
+   "id": "T1682",
+   "name": "Query Public AI Services",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "reconnaissance"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on designing defenses that are not reliant on atomic indicators. ",
+   "id": "T1683",
+   "name": "Generate Content",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on designing defenses that are not reliant on atomic indicators. ",
+   "id": "T1683.001",
+   "name": "Written Content",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  },
+  {
+   "description": "This technique cannot be easily mitigated with preventive controls since it is based on behaviors performed outside of the scope of enterprise defenses and controls. Efforts should focus on designing defenses that are not reliant on atomic indicators. ",
+   "id": "T1683.002",
+   "name": "Audio-Visual Content",
+   "platforms": [
+    "PRE"
+   ],
+   "tactics": [
+    "resource-development"
+   ]
+  }
+ ]
+}

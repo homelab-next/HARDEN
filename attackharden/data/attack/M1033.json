@@ -1,0 +1,257 @@
+{
+ "description": "Prevent users or groups from installing unauthorized or unapproved software to reduce the risk of introducing malicious or vulnerable applications. This can be achieved through allowlists, software restriction policies, endpoint management tools, and least privilege access principles. This mitigation can be implemented through the following measures:\n\nApplication Whitelisting\n\n- Implement Microsoft AppLocker or Windows Defender Application Control (WDAC) to create and enforce allowlists for approved software.\n- Whitelist applications based on file hash, path, or digital signatures.\n\nRestrict User Permissions\n\n- Remove local administrator rights for all non-IT users.\n- Use Role-Based Access Control (RBAC) to restrict installation permissions to privileged accounts only.\n\nSoftware Restriction Policies (SRP)\n\n- Use GPO to configure SRP to deny execution of binaries from directories such as `%AppData%`, `%Temp%`, and external drives.\n- Restrict specific file types (`.exe`, `.bat`, `.msi`, `.js`, `.vbs`) to trusted directories only.\n\nEndpoint Management Solutions\n\n- Deploy tools like Microsoft Intune, SCCM, or Jamf for centralized software management.\n- Maintain a list of approved software, versions, and updates across the enterprise.\n\nMonitor Software Installation Events\n\n- Enable logging of software installation events and monitor Windows Event ID 4688 and Event ID 11707 for software installs.\n- Use SIEM or EDR tools to alert on attempts to install unapproved software.\n\nImplement Software Inventory Management\n\n- Use tools like OSQuery or Wazuh to scan for unauthorized software on endpoints and servers.\n- Conduct regular audits to detect and remove unapproved software.\n\n*Tools for Implementation*\n\nApplication Whitelisting:\n\n- Microsoft AppLocker\n- Windows Defender Application Control (WDAC)\n\nEndpoint Management:\n\n- Microsoft Intune\n- SCCM (System Center Configuration Manager)\n- Jamf Pro (macOS)\n- Puppet or Ansible for automation\n\nSoftware Restriction Policies:\n\n- Group Policy Object (GPO)\n- Microsoft Software Restriction Policies (SRP)\n\nMonitoring and Logging:\n\n- Splunk\n- OSQuery\n- Wazuh (open-source SIEM and XDR)\n- EDRs\n\nInventory Management and Auditing:\n\n- OSQuery\n- Wazuh",
+ "id": "M1033",
+ "name": "Limit Software Installation",
+ "platforms": [
+  "Containers",
+  "ESXi",
+  "IaaS",
+  "Identity Provider",
+  "Linux",
+  "Network Devices",
+  "Office Suite",
+  "SaaS",
+  "Windows",
+  "macOS"
+ ],
+ "techniques": [
+  {
+   "description": "Restrict software installation to user groups that require it. A VNC server must be manually installed by the user or adversary.",
+   "id": "T1021.005",
+   "name": "VNC",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Prevent user installation of unrequired command and scripting interpreters.",
+   "id": "T1059",
+   "name": "Command and Scripting Interpreter",
+   "platforms": [
+    "Containers",
+    "ESXi",
+    "IaaS",
+    "Identity Provider",
+    "Linux",
+    "Network Devices",
+    "Office Suite",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Prevent users from installing Python where not required.",
+   "id": "T1059.006",
+   "name": "Python",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Prevent users from installing Lua where not required.",
+   "id": "T1059.011",
+   "name": "Lua",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Restrict the use of third-party software suites installed within an enterprise network. ",
+   "id": "T1072",
+   "name": "Software Deployment Tools",
+   "platforms": [
+    "Linux",
+    "Network Devices",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution",
+    "lateral-movement"
+   ]
+  },
+  {
+   "description": "Only install extensions from trusted sources that can be verified.",
+   "id": "T1176",
+   "name": "Software Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Only install browser extensions from trusted sources that can be verified. Browser extensions for some browsers can be controlled through Group Policy. Change settings to prevent the browser from installing extensions without sufficient permissions.",
+   "id": "T1176.001",
+   "name": "Browser Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Only install IDE extensions from trusted sources that can be verified.  ",
+   "id": "T1176.002",
+   "name": "IDE Extensions",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence"
+   ]
+  },
+  {
+   "description": "Where possible, consider requiring developers to pull from internal repositories containing verified and approved packages rather than from external ones.(Citation: Cider Security Top 10 CICD Security Risks)",
+   "id": "T1195",
+   "name": "Supply Chain Compromise",
+   "platforms": [
+    "Linux",
+    "SaaS",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Where possible, consider requiring developers to pull from internal repositories containing verified and approved packages rather than from external ones.(Citation: Cider Security Top 10 CICD Security Risks)",
+   "id": "T1195.001",
+   "name": "Compromise Software Dependencies and Development Tools",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "initial-access"
+   ]
+  },
+  {
+   "description": "Where possible, consider requiring developers to pull from internal repositories containing verified and approved packages rather than from external ones.",
+   "id": "T1204",
+   "name": "User Execution",
+   "platforms": [
+    "Containers",
+    "IaaS",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Where possible, consider requiring developers to pull from internal repositories containing verified and approved packages rather than from external ones. ",
+   "id": "T1204.005",
+   "name": "Malicious Library",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "execution"
+   ]
+  },
+  {
+   "description": "Restrict software installation to trusted repositories only and be cautious of orphaned software packages.",
+   "id": "T1543",
+   "name": "Create or Modify System Process",
+   "platforms": [
+    "Containers",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Restrict software installation to trusted repositories only and be cautious of orphaned software packages.",
+   "id": "T1543.002",
+   "name": "Systemd Service",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Restrict software installation to trusted repositories only and be cautious of orphaned software packages.",
+   "id": "T1547.013",
+   "name": "XDG Autostart Entries",
+   "platforms": [
+    "Linux"
+   ],
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ]
+  },
+  {
+   "description": "Restrict the installation of software that may be abused to create hidden desktops, such as hVNC, to user groups that require it.",
+   "id": "T1564",
+   "name": "Hide Artifacts",
+   "platforms": [
+    "ESXi",
+    "Linux",
+    "Office Suite",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  },
+  {
+   "description": "Restrict the installation of software that may be abused to create hidden desktops, such as hVNC, to user groups that require it.",
+   "id": "T1564.003",
+   "name": "Hidden Window",
+   "platforms": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "tactics": [
+    "stealth"
+   ]
+  }
+ ]
+}
