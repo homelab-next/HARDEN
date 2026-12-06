@@ -1,7 +1,7 @@
 # HARDEN: Halt Attack Routes, Deploy Enhancements, Normalize — outline
 
-Date: 2026-12-06. Private. An outline for the owner to review, not a design. Framework: NIST SP 800-61r3 (April 2025)
-and the CSF 2.0 outcomes it profiles. Companion files: `gap-analysis.md`, `assess-outline.md`.
+Date: 2026-12-06. An outline for the owner to review, not a design. Framework: NIST SP 800-61r3 (April 2025)
+and the CSF 2.0 outcomes it profiles.
 
 ## 1. Purpose
 
@@ -178,4 +178,4 @@ on. Model drafting uses HUNT's check-and-retry loop and adversarial pass; a mode
 3. Licences: D3FEND reference ids; CIS/STIG ids only, no text.
 4. Gate words: reuse CLEAR's (`none`, `approve`, `two-person`).
 5. The Normalize default due dates (RS.MI.N1 gives hours / two weeks / permanent as examples).
-6. Package and command names (`attackharden`, `harden`), private repository to start.
+6. Package and command names (`attackharden`, `harden`), public library.
