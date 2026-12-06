@@ -1,179 +1,236 @@
-# The class of each mitigation (design 2.4), and the role that approves its change. This table is content: it has an
-# author, it is reviewed like the rules, and a mitigation with no row counts as auth-path and network-path together.
+# The class of each mitigation (design 2.4), and the role that approves its change.
+#
+# DRAFTED CONTENT. A model wrote every row; no person has reviewed any of them, and each row says `status = "drafted"`.
+# This table is content: it has an author and is reviewed like the rules. Until a person has reviewed it, a consumer
+# must treat a row as the lock-out pair (auth-path and network-path together), as it does a mitigation with no row,
+# an unknown class or a table that cannot be read. A class that is not lock-out-capable is a claim that the change
+# cannot lock people out, so it was given only where MITRE's own text for the mitigation names no change of access.
 author = "model:assistant"
 
 [mitigation.M1013]
 classes = ["maintenance"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1015]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1016]
 classes = ["maintenance"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1017]
 classes = ["people"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1018]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1019]
 classes = ["people"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1020]
 classes = ["network-path"]
 approver = "network-admin"
+status = "drafted"
 
 [mitigation.M1021]
 classes = ["network-path"]
 approver = "network-admin"
+status = "drafted"
 
+# MITRE: "Remove unnecessary write permissions on sensitive files and directories", "limit which users, groups, or processes can read, write, or execute files": a change of what people and services may do.
 [mitigation.M1022]
-classes = ["maintenance"]
-approver = "system-owner"
+classes = ["auth-path"]
+approver = "identity-admin"
+status = "drafted"
 
+# MITRE: "ensure that only authorized users or processes can make modifications"; review and adjust permissions on keys such as Run, RunOnce and Services: a change of what people and services may do.
 [mitigation.M1024]
-classes = ["maintenance"]
-approver = "system-owner"
+classes = ["auth-path"]
+approver = "identity-admin"
+status = "drafted"
 
+# MITRE: "Enable RunAsPPL ... to protect LSASS and other critical processes" (the authentication process): can break sign-in add-ons.
 [mitigation.M1025]
-classes = ["execution-control"]
-approver = "system-owner"
+classes = ["auth-path"]
+approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1026]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1027]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
+# MITRE: hardening default OS configuration; the text names remote-access restriction, lockout policies, sudo restriction and disabling remote registry and services: a change that can cut administrators off.
 [mitigation.M1028]
-classes = ["maintenance"]
-approver = "system-owner"
+classes = ["auth-path"]
+approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1029]
 classes = ["data-protection"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1030]
 classes = ["network-path"]
 approver = "network-admin"
+status = "drafted"
 
 [mitigation.M1031]
 classes = ["network-path"]
 approver = "network-admin"
+status = "drafted"
 
 [mitigation.M1032]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1033]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1034]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1035]
 classes = ["network-path"]
 approver = "network-admin"
+status = "drafted"
 
 [mitigation.M1036]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1037]
 classes = ["network-path"]
 approver = "network-admin"
+status = "drafted"
 
 [mitigation.M1038]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1039]
 classes = ["maintenance"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1040]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
+# MITRE: full-disk and file-level encryption, "Encrypt Data in Transit": the loss of a key is the loss of access to the data.
 [mitigation.M1041]
-classes = ["data-protection"]
-approver = "system-owner"
+classes = ["auth-path"]
+approver = "identity-admin"
+status = "drafted"
 
+# MITRE: "Disable or remove unnecessary ... software, features, or services": disabling a remote-access feature or service can cut administrator access.
 [mitigation.M1042]
-classes = ["execution-control"]
-approver = "system-owner"
+classes = ["auth-path"]
+approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1043]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1044]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1045]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
+# MITRE: "Enable UEFI Secure Boot on all systems", verifying the boot process: a bad change leaves machines unbootable and so unreachable.
 [mitigation.M1046]
-classes = ["execution-control"]
-approver = "system-owner"
+classes = ["auth-path"]
+approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1047]
 classes = ["maintenance"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1048]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1049]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1050]
 classes = ["execution-control"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1051]
 classes = ["maintenance"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1052]
 classes = ["auth-path"]
 approver = "identity-admin"
+status = "drafted"
 
 [mitigation.M1053]
 classes = ["data-protection"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1054]
 classes = ["maintenance"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1055]
 classes = ["no-measure"]
 approver = "system-owner"
+status = "drafted"
 
 [mitigation.M1056]
 classes = ["no-measure"]
 approver = "system-owner"
+status = "drafted"
 
+# MITRE: DLP solutions "integrate with network, endpoint, and cloud platforms to enforce security policies": an inline control that can block legitimate traffic.
 [mitigation.M1057]
-classes = ["data-protection"]
-approver = "system-owner"
+classes = ["network-path"]
+approver = "network-admin"
+status = "drafted"
 
 [mitigation.M1060]
 classes = ["maintenance"]
 approver = "system-owner"
+status = "drafted"
