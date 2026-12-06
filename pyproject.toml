@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "attackharden"
+version = "0.1.0"
+description = "Ordered hardening plans and a library of measures by MITRE ATT&CK mitigation ID. Plans only."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = []
+
+[project.scripts]
+hardenplan = "attackharden.cli:main"
+hardenplan-mcp = "attackharden.mcp:main"
+
+[tool.setuptools]
+packages = ["attackharden"]
+
+[tool.setuptools.package-data]
+attackharden = ["data/**/*"]
