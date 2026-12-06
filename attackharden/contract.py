@@ -36,9 +36,9 @@ def dumps(value):
 
 
 def _plain(value):
-    """The value with no control character but newline and tab, and nothing that cannot be encoded."""
+    """The value with no control or format character but newline and tab, and nothing that cannot be encoded."""
     if isinstance(value, str):
-        return "".join(" " if c not in "\n\t" and unicodedata.category(c) in ("Cc", "Cs") else c for c in value)
+        return "".join(" " if c not in "\n\t" and unicodedata.category(c) in ("Cc", "Cf", "Cs") else c for c in value)
     if isinstance(value, dict):
         return {_plain(key): _plain(inner) for key, inner in value.items()}
     if isinstance(value, (list, tuple)):

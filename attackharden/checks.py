@@ -11,7 +11,7 @@ import unicodedata
 from pathlib import Path
 
 from .model import CLASSES, EFFECTS, REVERSIBLE
-from .text import fold
+from .text import fold, one_line
 
 FILE_CAP = 100_000
 KEYS = ("author", "summary", "classes", "effect", "stops", "platform", "d3fend", "csf", "source")
@@ -42,6 +42,52 @@ def command_shape(text):
         if pattern.search(text):
             return name
     return ""
+
+
+TECHNIQUE = re.compile(r"T\d{4}(?:\.\d{3})?")
+PLATFORM = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._/-]{0,39}")
+TACTIC = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+NAME_CAP = 300
+
+
+def _line(value):
+    """Whether the value is a text that is already one printable line, within the cap."""
+    return isinstance(value, str) and bool(value) and len(value) <= NAME_CAP and one_line(value, NAME_CAP) == (value, False)
+
+
+def skeleton_problems(number, entry):
+    """What makes a skeleton entry unfit to serve (one line each; [] for a sound one): a name that is not one
+    printable line, an ID or a platform or a tactic that is not plainly one."""
+    if not isinstance(entry, dict):
+        return ["the entry is not a table"]
+    out = []
+    if entry.get("id") != number:
+        out.append("the entry's ID is not its file's")
+    if not _line(entry.get("name")):
+        out.append("the name is not one printable line")
+    if not isinstance(entry.get("description"), str):
+        out.append("the description is not a text")
+    platforms = entry.get("platforms")
+    if not isinstance(platforms, list) or not all(isinstance(p, str) and PLATFORM.fullmatch(p) for p in platforms):
+        out.append("a platform is not a plain word")
+    techniques = entry.get("techniques")
+    if not isinstance(techniques, list):
+        return out + ["techniques must be a list"]
+    for row in techniques:
+        if not isinstance(row, dict):
+            out.append("a technique is not a table")
+            continue
+        if not (isinstance(row.get("id"), str) and TECHNIQUE.fullmatch(row["id"])):
+            out.append("a technique ID is not shaped T and four digits")
+        if not _line(row.get("name")):
+            out.append("a technique's name is not one printable line")
+        if not isinstance(row.get("description"), str):
+            out.append("a technique's description is not a text")
+        for key, shape in (("platforms", PLATFORM), ("tactics", TACTIC)):
+            found = row.get(key)
+            if not isinstance(found, list) or not all(isinstance(x, str) and shape.fullmatch(x) for x in found):
+                out.append(f"a technique's {key} holds a word that is not plain")
+    return list(dict.fromkeys(out))
 
 
 def load_denied(raw):

@@ -14,6 +14,9 @@ import re
 import sys
 from pathlib import Path
 
+from .checks import PLATFORM, TACTIC, TECHNIQUE
+from .text import one_line
+
 # the SHA-256 of the pinned file (ATT&CK 20.1), the one HUNT pins
 PIN = "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
 # where the file is published: a text only, never fetched by anything here
@@ -44,6 +47,18 @@ def defang(text):
     return _HOME.sub(r"/\1[/]", _ADDRESS.sub(_address, text))
 
 
+def _name(value):
+    """A name as one printable line: a line break or a hidden character in MITRE's file is not carried on."""
+    return one_line(value, 300)[0]
+
+
+def _word(value, shape, what):
+    value = _name(value)
+    if not shape.fullmatch(value):
+        raise ValueError(f"not a plain {what}: {value[:40]!r}")
+    return value
+
+
 def _live(obj):
     return not obj.get("revoked") and not obj.get("x_mitre_deprecated")
 
@@ -70,14 +85,14 @@ def skeleton(bundle):
         number = _external_id(source)
         if number is None or not ID.fullmatch(number):
             raise ValueError(f"not a mitigation ID: {number!r}")
-        entry = found.setdefault(number, {"id": number, "name": defang(source["name"]),
+        entry = found.setdefault(number, {"id": number, "name": defang(_name(source["name"])),
                                           "description": defang(source.get("description", "")), "techniques": {}})
-        technique = _external_id(target)
+        technique = _word(_external_id(target), TECHNIQUE, "technique ID")
         entry["techniques"][technique] = {
-            "id": technique, "name": defang(target["name"]),
-            "tactics": [p["phase_name"] for p in target.get("kill_chain_phases", [])
+            "id": technique, "name": defang(_name(target["name"])),
+            "tactics": [_word(p["phase_name"], TACTIC, "tactic") for p in target.get("kill_chain_phases", [])
                         if p.get("kill_chain_name") == "mitre-attack"],
-            "platforms": sorted(target.get("x_mitre_platforms", [])),
+            "platforms": sorted(_word(p, PLATFORM, "platform") for p in target.get("x_mitre_platforms", [])),
             # MITRE's text for this technique; the mitigation's general text when it has none
             "description": defang(rel.get("description") or source.get("description", ""))}
     # a live mitigation no live technique names is still one the library has
@@ -86,7 +101,7 @@ def skeleton(bundle):
             number = _external_id(source)
             if number is None or not ID.fullmatch(number):
                 raise ValueError(f"not a mitigation ID: {number!r}")
-            found.setdefault(number, {"id": number, "name": defang(source["name"]),
+            found.setdefault(number, {"id": number, "name": defang(_name(source["name"])),
                                       "description": defang(source.get("description", "")), "techniques": {}})
     out = {}
     for number in sorted(found):

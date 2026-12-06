@@ -126,7 +126,7 @@ def problems_of(library):
     for number, row in sorted(library._classes.items()):
         if number not in library.ids():
             found.append(f"classes: {str(number)[:40]}: no mitigation has this ID")
-    found += library.classes_problems
+    found += library.skeleton_problems + library.classes_problems
     return found
 
 

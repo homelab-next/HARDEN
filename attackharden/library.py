@@ -127,15 +127,34 @@ class Measure:
 class Library:
     def __init__(self, data_dir=None):
         self.data_dir = Path(data_dir) if data_dir is not None else DATA
+        self.skeleton_problems = []
         meta = _regular(self.data_dir / "attack" / "_meta.json")
-        self.meta = json.loads(meta.decode("utf-8")) if meta else {}
+        self.meta = {}
+        if meta:
+            try:
+                found = json.loads(meta.decode("utf-8"))
+                self.meta = found if isinstance(found, dict) else {}
+            except (ValueError, RecursionError):
+                pass
+            if not self.meta:
+                self.skeleton_problems.append("attack: _meta.json cannot be read")
         self.attack_version = self.meta.get("attack_version")
         self.skeletons = {}
         for path in _folder(self.data_dir / "attack"):
             if re.fullmatch(r"M\d{4}\.json", path.name):
                 raw = _regular(path)
-                if raw is not None:
-                    self.skeletons[path.stem] = json.loads(raw.decode("utf-8"))
+                if raw is None:
+                    continue
+                try:
+                    entry = json.loads(raw.decode("utf-8"))
+                except (ValueError, RecursionError):
+                    self.skeleton_problems.append(f"attack: {path.stem}: the file is not valid JSON")
+                    continue
+                found = checks.skeleton_problems(path.stem, entry)
+                if found:
+                    self.skeleton_problems += [f"attack: {path.stem}: {p}" for p in found]
+                else:
+                    self.skeletons[path.stem] = entry
         self.rules = {}
         for path in _folder(self.data_dir / "rules"):
             raw = _regular(path)
