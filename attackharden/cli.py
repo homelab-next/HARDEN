@@ -299,7 +299,7 @@ def parser(kind=argparse.ArgumentParser):
             one.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
         else:
             one.add_argument("--json", action="store_true", required=True, help="as JSON")
-        if name == "catalogue":
+        if name in ("catalogue", "describe"):
             one.add_argument("--data", help="a data folder other than the package's")
         return one
 
