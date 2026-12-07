@@ -111,7 +111,16 @@ class Steps(unittest.TestCase):
 
     def test_the_others_offer_every_answer(self):
         answers = [o["answer"] for o in decision(self.plan, f"decision:normalize:{NO_LIFT[0]}")["options"]]
-        self.assertEqual(answers, ["make-permanent", "replace", "lift", "keep"])
+        self.assertEqual(answers, ["make-permanent", "replace", "lift", "keep"] if self.plan["normalize"][0] and any(
+            r["candidates"] for r in self.plan["normalize"] if r["subject"] == NO_LIFT[0]) else ["make-permanent", "lift", "keep"])
+
+    def test_replace_is_offered_only_where_a_measure_of_the_plan_covers_the_target(self):
+        for r in self.plan["normalize"]:
+            if r["clear_lifts"]:
+                continue
+            answers = [o["answer"] for o in decision(self.plan, r["decision"])["options"]]
+            with self.subTest(subject=r["subject"]):
+                self.assertEqual("replace" in answers, bool(r["candidates"]))
 
     def test_a_look_before_the_decision_and_a_record_after_it(self):
         for subject in SIX:

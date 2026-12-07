@@ -119,7 +119,7 @@ def _calendar(text):
     year, month, day = (int(g) for g in found.groups())
     leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
     last = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1] if 1 <= month <= 12 else 0
-    return year >= 1 and 1 <= day <= last
+    return 1 <= year <= 9998 and 1 <= day <= last
 
 
 class _Reader:

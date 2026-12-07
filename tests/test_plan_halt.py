@@ -17,12 +17,17 @@ def measure(document, number):
 
 class Lifecycle(unittest.TestCase):
     def setUp(self):
-        self.plan = build(with_harden([("M1047", ["device:a"])]), as_of="2026-03-10")
+        library, rules = written("yes", "M1047")
+        found = with_harden([("M1047", ["device:a"])])
+        self.plan = plan.build(intake.read(found, library, rules, SCREEN, as_of="2026-03-10"), library, rules,
+                               as_of="2026-03-10")
         self.graph = graph(self.plan)
 
-    def test_the_steps_of_a_measure_that_cannot_lock_anyone_out(self):
-        self.assertEqual(sorted(measure(self.plan, "M1047")["steps"]), sorted(f"{a}@M1047" for a in PLAIN))
-        self.assertNotIn("lockout-check@M1047", ids(self.plan))
+    def test_a_drafted_classes_row_reads_as_lockout_so_even_a_maintenance_measure_is_checked(self):
+        # the classes table is drafted throughout: every row is read as the lock-out pair (design 2.4)
+        self.assertEqual(sorted(measure(self.plan, "M1047")["steps"]),
+                         sorted(f"{a}@M1047" for a in PLAIN + ["lockout-check"]))
+        self.assertEqual(measure(self.plan, "M1047")["classes"], ["maintenance"])
         self.assertIn("decision:rollout:M1047", ids(self.plan))
 
     def test_the_order_of_the_lifecycle(self):
@@ -57,10 +62,20 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual({r["id"] for r in RULES.order} - used, {"H20"})
 
     def test_a_skeleton_measure_waits_for_a_decision_on_its_content(self):
-        self.assertEqual(measure(self.plan, "M1047")["status"], "skeleton")
-        self.assertIn("decision:content:M1047", self.graph.ancestors("apply-pilot@M1047"))
-        self.assertEqual(self.plan["standing"]["weakest"], "skeleton")
-        self.assertEqual(self.plan["standing"]["counts"], {"skeleton": 1})
+        found = build(with_harden([("M1047", ["device:a"])]), as_of="2026-03-10")
+        self.assertEqual(measure(found, "M1047")["status"], "skeleton")
+        self.assertIn("decision:content:M1047", graph(found).ancestors("apply-pilot@M1047"))
+        self.assertEqual(found["standing"]["weakest"], "skeleton")
+        self.assertEqual(found["standing"]["counts"], {"skeleton": 1})
+
+    def test_an_unknown_reversibility_is_no_so_a_skeleton_measure_has_no_rollback_test(self):
+        found = build(with_harden([("M1047", ["device:a"])]), as_of="2026-03-10")
+        self.assertNotIn("test-rollback@M1047", ids(found))
+        self.assertIn("decision:irreversible:M1047", graph(found).ancestors("apply-pilot@M1047"))
+        for number in ("apply-pilot@M1047", "apply-rollout@M1047"):
+            self.assertEqual(step(found, number)["reversible"], "no")
+            self.assertEqual(step(found, number)["gate"], "two-person")
+        self.assertEqual(problems(found, with_harden([("M1047", ["device:a"])])), [])
 
     def test_a_drafted_measure_has_no_content_decision_with_the_default_minimum(self):
         library, rules = written()
@@ -114,11 +129,11 @@ class Lockout(unittest.TestCase):
         self.graph = graph(self.plan)
 
     def test_the_check_is_only_where_the_class_says_so(self):
-        for number, locks in (("M1018", True), ("M1030", True), ("M1032", True), ("M1026", True), ("M1047", False)):
+        for number, locks in (("M1018", True), ("M1030", True), ("M1032", True), ("M1026", True), ("M1047", True)):
             self.assertEqual(f"lockout-check@{number}" in ids(self.plan), locks, number)
 
     def test_every_changing_step_of_a_lockout_measure_is_two_person(self):
-        for number in ("M1018", "M1030", "M1032", "M1026"):
+        for number in ("M1018", "M1030", "M1032", "M1026", "M1047"):
             for s in self.plan["steps"]:
                 if s["subject"] == number and s["action_effect"] != "read-only":
                     self.assertEqual((s["gate"], s["second"]), ("two-person", "incident-lead"), s["id"])
@@ -132,7 +147,7 @@ class Lockout(unittest.TestCase):
         self.assertNotIn("verify-rollout@M1018", ancestors("apply-pilot@M1030"))          # share nothing
         self.assertNotIn("verify-rollout@M1030", ancestors("apply-pilot@M1032"))
         self.assertNotIn("verify-rollout@M1030", ancestors("apply-pilot@M1018"))
-        self.assertNotIn("verify-rollout@M1018", ancestors("apply-pilot@M1047"))          # not a lock-out measure
+        self.assertIn("verify-rollout@M1018", ancestors("apply-pilot@M1047"))             # a drafted row is lock-out too
 
     def test_a_measure_with_no_scope_is_serialised_with_every_other_lockout_measure(self):
         ancestors = graph(self.plan).ancestors
@@ -206,7 +221,8 @@ class ByHand(unittest.TestCase):
         found = plan.build(intake.read(None, LIBRARY, RULES, SCREEN), LIBRARY, RULES, mitigations=("M1032",))
         self.assertEqual(measure(found, "M1032")["where"], [])
         self.assertEqual(sorted(measure(found, "M1032")["steps"]),
-                         sorted(f"{a}@M1032" for a in PLAIN + ["lockout-check"]))
+                         sorted([f"{a}@M1032" for a in PLAIN if a != "test-rollback"] + ["lockout-check@M1032"]))
+        self.assertIn("decision:irreversible:M1032", ids(found))
         self.assertIn("decision:input", ids(found))
         self.assertEqual(problems(found), [])
 

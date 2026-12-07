@@ -4,6 +4,7 @@ author = "model:assistant"
 
 # days after the date of the plan
 default_days = 14
+default_why = "the rules' default, NIST SP 800-61r3: a temporary workaround removed within two weeks"
 # the actions of the response plan that lift a temporary measure (its class lift)
 clear_lift_actions = ["lift-isolation", "enable-account", "lift-restriction"]
 
@@ -11,3 +12,8 @@ clear_lift_actions = ["lift-isolation", "enable-account", "lift-restriction"]
 [days]
 isolate-host = 7
 block-endpoint = 7
+
+# why each shorter period stands (a reason is recorded for every one)
+[why]
+isolate-host = "emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget"
+block-endpoint = "emergency workaround, NIST RS.MI.N1: block-endpoint stands shorter than the default, as it is the more dangerous to forget"

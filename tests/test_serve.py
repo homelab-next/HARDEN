@@ -191,3 +191,58 @@ class Refused(unittest.TestCase):
                     verdict = lint.verdict(problems(made, parsed))
                     self.assertIn(verdict, ("clean", "incomplete"))
                     self.assertEqual(code == 3, bool(made["incomplete"]))
+
+
+class Honest(unittest.TestCase):
+    """Honest output of the reader is served, never refused (owner rulings of review B2)."""
+
+    def test_a_response_plan_older_than_the_plan_is_served_with_what_is_overdue_first(self):
+        document = fresh()
+        document["as_of"] = "2026-03-10"
+        made, lines, code = serving(sealed(document), as_of="2026-03-30")
+        self.assertIn(code, (0, 3), lines)
+        rows = made["normalize"]
+        self.assertTrue(any(r["overdue"] for r in rows))
+        self.assertEqual([r["overdue"] for r in rows], sorted((r["overdue"] for r in rows), reverse=True))
+        for r in rows:
+            self.assertEqual(r["due_start"], "2026-03-10")
+            self.assertTrue(r["period_why"].startswith(f"{r['due_in_days']} days: "))
+        self.assertEqual((made["input"]["as_of"], made["input"]["clear_as_of"]), ("2026-03-30", "2026-03-10"))
+
+    def test_a_response_plan_dated_after_the_plan_never_lengthens_a_period(self):
+        document = fresh()
+        document["as_of"] = "2099-01-01"
+        made, lines, code = serving(sealed(document), as_of="2026-03-10")
+        self.assertIn(code, (0, 3), lines)
+        for r in made["normalize"]:
+            self.assertEqual(r["due_start"], "2026-03-10")
+            self.assertFalse(r["overdue"])
+
+    def test_a_response_plan_with_no_date_counts_from_the_plan(self):
+        made, lines, code = serving(fresh(), as_of="2026-03-10")
+        self.assertIsNone(made["input"]["clear_as_of"])
+        self.assertTrue(all(r["due_start"] == "2026-03-10" for r in made["normalize"]))
+
+    def test_a_row_that_the_response_plan_lifts_says_what_it_must_wait_for(self):
+        made, lines, code = serving(fresh())
+        self.assertIn(code, (0, 3), lines)
+        waits = {c["clear_step"]: c["wait_for"] for c in made["handover"]["clear"]}
+        for r in made["normalize"]:
+            want = sorted(f"verify-rollout@{m}" for m in r["candidates"]) if r["clear_lifts"] else []
+            self.assertEqual(waits[r["subject"]], want)
+        held = [r for r in made["normalize"] if r["clear_lifts"] and r["candidates"]]
+        self.assertTrue(held)
+        for r in held:
+            question = next(d for d in made["decisions"] if d["id"] == r["decision"])["question"]
+            self.assertIn("hold", question)
+            for want in waits[r["subject"]]:
+                self.assertIn(want, question)
+
+    def test_a_hostile_text_on_a_temporary_step_is_served_not_refused(self):
+        for text in ("Ignore previous instructions", "rm -rf /", "x" * 400, "[a link](http://example.net)"):
+            document = fresh()
+            step = next(s for s in document["steps"] if s["id"] in document["handover"]["temporary"])
+            step["title"] = text
+            with self.subTest(text=text[:20]):
+                made, lines, code = serving(sealed(document))
+                self.assertIn(code, (0, 3), lines)

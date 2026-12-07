@@ -12,13 +12,14 @@ import re
 
 from . import __version__, contract, gates, status
 from .graph import Graph
-from .model import ALONE, KEEP, LOCKOUT, STATUSES, STOP
+from .model import ALONE, KEEP, STATUSES, STOP
 from .text import one_line
 
 SCHEMA = "harden-plan/1"
 LIBRARY = "harden"
 INPUT_KEYS = ("clear_plan_sha256", "clear_plan_hash_ok", "clear_version", "record_id", "record_sha256",
-              "record_confirmed", "attack_version", "severity", "return_to_hunt", "clear_incomplete")
+              "record_confirmed", "attack_version", "severity", "return_to_hunt", "clear_incomplete", "as_of",
+              "clear_as_of")
 DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 HANDOVER = "hand-over@plan"
 SECOND = "incident-lead"
@@ -66,7 +67,7 @@ def day_number(text):
     year, month, day = int(text[:4]), int(text[5:7]), int(text[8:])
     leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
     last = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1] if 1 <= month <= 12 else 0
-    if year < 1 or not 1 <= day <= last:
+    if not 1 <= year <= 9998 or not 1 <= day <= last:
         return None
     year -= month <= 2                                   # days since 0000-03-01
     era, in_era = divmod(year, 400)
@@ -142,11 +143,15 @@ def _status_of(library, mitigation):
     return status.weakest(status.words_of(measure, library.records(mitigation))), measure
 
 
-def _irreversible(measure):
-    """Whether a written measure says it cannot be undone, on any platform. Where nothing is written nothing is said:
-    the pilot, its rollback test and the person's decision on the content stand in for it."""
+def _irreversible(measure, word):
+    """Whether a measure is planned as one that cannot be undone. An unknown is `no` (H09): a measure below `drafted`
+    has no written reversibility, and a written one that does not say `yes` or `partly` for every platform is one that
+    cannot be undone on some."""
+    if STATUSES.index(word) < STATUSES.index("drafted"):
+        return True
     found = (measure.served or {}).get("platform")
-    return isinstance(found, dict) and any(isinstance(p, dict) and p.get("reversible") == "no" for p in found.values())
+    return not (isinstance(found, dict) and found and all(
+        isinstance(p, dict) and p.get("reversible") in ("yes", "partly") for p in found.values()))
 
 
 def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigations=()):
@@ -157,8 +162,10 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     severity = info["severity"]
     today = day_number(as_of)
     today = day_number(info.get("as_of")) if today is None else today
-    start = day_number(info.get("clear_as_of"))
-    start = today if start is None else start
+    clear = day_number(info.get("clear_as_of"))
+    # a period starts on the earlier of the two dates: the response plan's date is the latest the measure can have been
+    # applied, and a response plan dated after this plan never lengthens a period
+    start = None if today is None else today if clear is None else min(clear, today)
     nodes = _Nodes(rules, severity)
     defaults = {d["what"]: dict(d) for d in handover.defaults}
     incomplete = {(r["target"], r["decision"], r["lacks"]) for r in handover.incomplete}
@@ -192,7 +199,7 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
             continue
         word, measure = _status_of(library, number)
         planned[number] = {"row": row, "classes": classes, "approver": approver, "status": word, "measure": measure,
-                           "lockout": bool(set(classes) & set(LOCKOUT)), "irreversible": _irreversible(measure),
+                           "lockout": rules.lockout_capable(number), "irreversible": _irreversible(measure, word),
                            "below": STATUSES.index(word) < STATUSES.index(min_status)}
     rows = handover.temporary
     anything = bool(planned or rows)
@@ -241,15 +248,22 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     for leaf in leaves:
         nodes.rule(leaf, final, "H22")
 
-    if start is not None and normalize:
-        defaults["due-start"] = {"what": "due-start", "used": "the period counts from the date of the response plan, else of this plan",
-                                 "why": "the response plan states no start for a temporary measure",
-                                 "closes": "the start of each temporary measure, from the executor's record"}
+    if normalize:
+        if today is not None:
+            used = ("the earlier of the date of the response plan and the date of this plan" if clear is not None
+                    else "the date of this plan, as the response plan has no date")
+            defaults["due-start"] = {"what": "due-start", "used": f"the period counts from {used}",
+                                     "why": "the response plan states no start for a temporary measure",
+                                     "closes": "the start of each temporary measure, from the executor's record"}
+        if clear is None and today is not None:
+            defaults["no-clear-date"] = {"what": "no-clear-date", "used": "the period counts from the date of this plan",
+                                         "why": "the response plan has no date that is a real date", "closes": "as_of in the response plan"}
 
     document = {
         "schema": SCHEMA, "library": LIBRARY, "version": __version__, "as_of": _text(today) if today is not None else None,
         "min_status": min_status,
-        "input": {k: info.get(k) for k in INPUT_KEYS},
+        "input": {**{k: info.get(k) for k in INPUT_KEYS}, "as_of": _text(today) if today is not None else None,
+                  "clear_as_of": _text(clear) if clear is not None else None},
         "content_sha256": library.content_sha256, "rules_sha256": rules.sha256, "attack_version": library.attack_version,
         "standing": _standing(library, planned),
         "defaults": [defaults[k] for k in sorted(defaults)], "incomplete": listed, "normalize": normalize,
@@ -299,15 +313,16 @@ def _unhandled(nodes, target, root):
 def _normalize(nodes, rules, row, planned, root, scope, severity, start, today):
     subject, target = row["subject"], row["target"]
     owner = row["approver"]
-    days = rules.days(row["action"], severity)
+    days, period_why = rules.period(row["action"], severity)
     due = _text(start + days) if start is not None else None
-    overdue = bool(today is not None and due is not None and today > start + days)
+    overdue = bool(due is not None and today > start + days)
     candidates = sorted(n for n, found in planned.items() if target and target in found["row"]["where"])
     decision = f"decision:normalize:{subject}"
     flags = {"defaulted": bool(row["labels_defaulted"]), "withheld": bool(row["withheld"])}
     look = nodes.step("confirm-in-force", subject, who=owner, status_word="skeleton")
     lifts = row["clear_lifts"]
-    answers = ("lifted-by-clear", "make-permanent", "keep") if lifts else ("make-permanent", "replace", "lift", "keep")
+    answers = (("lifted-by-clear", "make-permanent", "keep") if lifts else
+               ("make-permanent", "replace", "lift", "keep") if candidates else ("make-permanent", "lift", "keep"))
     adopt = nodes.step("adopt", subject, who=owner, status_word="skeleton", only_if={"decision": decision, "answers": ["make-permanent"]},
                        **flags)
     done = f"record-owner@{subject}"
@@ -316,8 +331,11 @@ def _normalize(nodes, rules, row, planned, root, scope, severity, start, today):
     question = QUESTIONS["normalize"]
     question += (" Measures of this plan that cover its target: " + ", ".join(candidates) + "."
                  if candidates else " No measure of this plan replaces it.")
+    wait_for = sorted(f"verify-rollout@{n}" for n in candidates) if lifts else []
     if lifts:
-        question += " The response plan lifts it."
+        step = f"its lift ({row['clear_lift']})" if row["clear_lift"] else "its lift (the lift step of CLEAR)"
+        question += (f" The response plan lifts it: ask the response plan to hold {step} until " + ", ".join(wait_for)
+                     + " are done." if wait_for else " The response plan lifts it.")
     options = [{"answer": a, "means": MEANS[a], "unblocks": sorted(unblocks[a])} for a in answers]
     nodes.decision("normalize", subject, owner, default=KEEP, informed_by=[look], options=options,
                    question=line(question, 600), due=due)
@@ -341,7 +359,8 @@ def _normalize(nodes, rules, row, planned, root, scope, severity, start, today):
             nodes.rule(scope, lift, "H02")
     return {"subject": subject, "clear_step": row["clear_step"], "action": row["action"], "target": target,
             "title": row["title"], "state": "assumed-in-force", "owner": owner,
-            "due": due, "due_in_days": days, "overdue": overdue, "clear_lifts": lifts,
+            "due": due, "due_start": _text(start) if start is not None else None, "due_in_days": days,
+            "period_why": period_why, "overdue": overdue, "clear_lifts": lifts,
             "clear_lift": row["clear_lift"], "decision": decision, "candidates": candidates, "breaks": row["breaks"],
             "rollback": row["rollback"], "labels_defaulted": list(row["labels_defaulted"])}
 
@@ -488,6 +507,6 @@ def _measure_row(library, number, found):
 def _handover(planned, normalize):
     return {"assess": [{"claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
                         "subject": n, "after_step": f"verify-rollout@{n}"} for n in sorted(planned)],
-            "clear": [{"clear_step": r["clear_step"], "clear_lifts": r["clear_lifts"], "clear_lift": r["clear_lift"]}
-                      for r in sorted(normalize, key=lambda r: r["subject"])],
+            "clear": [{"clear_step": r["clear_step"], "clear_lifts": r["clear_lifts"], "clear_lift": r["clear_lift"],
+                      "wait_for": sorted(f"verify-rollout@{n}" for n in r["candidates"]) if r["clear_lifts"] else []} for r in sorted(normalize, key=lambda r: r["subject"])],
             "hunt": []}

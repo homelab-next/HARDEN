@@ -210,7 +210,7 @@ class Rules:
     # periods, roles, severity
 
     def _normalize(self, folder):
-        data, _ = _table(folder, "normalize.toml", ("author", "default_days", "clear_lift_actions", "days"), "rules")
+        data, _ = _table(folder, "normalize.toml", ("author", "default_days", "default_why", "clear_lift_actions", "days", "why"), "rules")
         base = data.get("default_days")
         if not (isinstance(base, int) and not isinstance(base, bool) and 1 <= base <= 365):
             raise Rejected("rules: normalize.toml: default_days must be a number of days from 1 to 365")
@@ -221,7 +221,15 @@ class Rules:
         if not isinstance(days, dict) or any(not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= base
                                              for v in days.values()):
             raise Rejected("rules: normalize.toml: a period must be from 1 day to the default")
+        why = data.get("why", {})
+        default_why = data.get("default_why")
+        if not (isinstance(default_why, str) and default_why.strip() and one_line(default_why, ACTION_CAP) == (default_why, False)):
+            raise Rejected("rules: normalize.toml: default_why must be one line saying why the default period stands")
+        if not isinstance(why, dict) or set(why) != set(days) or any(
+                not (isinstance(v, str) and v.strip() and one_line(v, ACTION_CAP) == (v, False)) for v in why.values()):
+            raise Rejected("rules: normalize.toml: each shorter period must have a why of one line")
         self.default_days, self.clear_lift_actions, self._days = base, frozenset(lifts), dict(days)
+        self._why, self._default_why = dict(why), default_why
 
     def _words(self, folder):
         roles, _ = _table(folder, "roles.toml", ("author", "role"), "rules")
@@ -249,6 +257,17 @@ class Rules:
         if not isinstance(severity, str) or severity not in SEVERITIES or severity in self._raises:
             return max(1, base // 2)
         return base
+
+    def period(self, action, severity):
+        """(days, why): the period of `days` and one line that says its source, and that it was halved and for what."""
+        days = self.days(action, severity)
+        short = isinstance(action, str) and action in self._days
+        base = self._days[action] if short else self.default_days
+        why = self._why[action] if short else self._default_why
+        if days != base:
+            word = severity if isinstance(severity, str) and severity in SEVERITIES else "that is not a known word"
+            why += f"; halved for severity {word}"
+        return days, f"{days} days: {why}"
 
 
 def load(data_dir=None):
