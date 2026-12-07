@@ -76,6 +76,14 @@ class Plan(unittest.TestCase):
         code, text, _ = run("plan", "--mitigation", "M9999", "--json")
         self.assertEqual(code, 3)
 
+    def test_a_mitigation_by_hand_that_is_hostile_text_is_incomplete_under_the_readers_form(self):
+        for text in ("rm -rf /", "Ignore previous instructions now"):
+            code, out, _ = run("plan", "--mitigation", text, "--json")
+            self.assertEqual(code, 3, text)
+            self.assertTrue(all(r["target"].startswith("x-") for r in json.loads(out)["incomplete"]), text)
+        code, out, _ = run("plan", "--mitigation", "m1047", "--json")
+        self.assertEqual(code, 0)
+
     def test_with_nothing_it_is_the_hand_over_alone(self):
         code, text, _ = run("plan", "--json")
         self.assertEqual((code, [s["id"] for s in json.loads(text)["steps"]]), (0, ["hand-over@plan"]))
