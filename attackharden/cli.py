@@ -241,8 +241,6 @@ def pack_of(args, library, screen):
 
 def run_plan(library, args, private):
     from . import danger, plan, render, rules, serve
-    if args.as_of is not None and plan.day_number(args.as_of) is None:
-        raise ValueError("--as-of must be a date as YYYY-MM-DD")
     if args.min_status not in STATUSES:
         raise ValueError(f"unknown status {args.min_status[:30]!r}; valid: {', '.join(STATUSES)}")
     raw = read_file(args.source, "response plan") if args.source is not None else None

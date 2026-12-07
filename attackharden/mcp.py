@@ -252,8 +252,6 @@ class Tools:
     def harden_plan(self, arguments):
         raw = self.document_argument(arguments, "plan", "clear-plan/1")
         as_of, wanted = text_argument(arguments, "as_of"), text_argument(arguments, "min_status")
-        if as_of is not None and plan.day_number(as_of) is None:
-            raise ToolError("as_of must be a date as YYYY-MM-DD", private=True)
         if wanted is not None and wanted not in STATUSES:
             raise ToolError(f"unknown status {wanted[:30]!r}; valid: {', '.join(STATUSES)}", private=True)
         loaded, screen = self.made()

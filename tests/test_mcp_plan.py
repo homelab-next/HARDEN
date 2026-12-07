@@ -106,7 +106,7 @@ class Plan(unittest.TestCase):
 
     def test_input_that_cannot_be_read_or_a_wrong_argument_is_an_error(self):
         for arguments in ({}, {"plan": "text"}, {"plan": [1]}, {"plan": {"schema": "other/1"}},
-                          {"plan": clear_plan(), "as_of": "2026-13-45"}, {"plan": clear_plan(), "as_of": 5},
+                          {"plan": clear_plan(), "as_of": 5},
                           {"plan": clear_plan(), "min_status": "perfect"}):
             with self.subTest(arguments=str(arguments)[:60]):
                 got = result("harden_plan", arguments)

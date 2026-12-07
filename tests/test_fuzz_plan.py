@@ -315,10 +315,10 @@ class FuzzFindings(unittest.TestCase):
         doc["handover"]["harden"][0]["weakness"] = text
         doc["steps"][0]["title"] = text
         doc["steps"][0]["breaks"] = text
+        doc["steps"][0]["rollback"] = text
         code, out, err = self._from(doc)
         self.assertIn(code, (0, 3), out[:400])
 
-    @unittest.expectedFailure
     def test_F2_an_as_of_that_is_no_real_date_gives_a_plan_with_no_date(self):
         """Design 1.2: an `--as-of` that is no real date from 0001 to 9998 gives `due_start = due = null` and the default
         `no-date`; the command exits 2 instead."""

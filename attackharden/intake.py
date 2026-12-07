@@ -506,7 +506,8 @@ def _read(reader, document, given, as_of_asked):
     if not ok:
         reader.default("hash-not-verified", "planned, with the question of the input saying so",
                        "the hash of the document is absent or is not its own", "a document that carries its own hash")
-    dated = given if given is not None else (document["as_of"] if _calendar(document.get("as_of")) else None)
+    dated = given if given is not None else (
+        document["as_of"] if as_of_asked is None and _calendar(document.get("as_of")) else None)
     if dated is None:
         reader.default("no-date", "no due date; nothing is ever overdue", "there is no date for the plan", "--as-of")
     declared = document.get("declaration")
