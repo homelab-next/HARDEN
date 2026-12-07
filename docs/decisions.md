@@ -28,3 +28,11 @@ Dated 2026-12-06.
   differ from CLEAR's date; a lone surrogate makes the hash "not verified"; `m1032` is read as `M1032`; scopes up to
   5,000 hosts are planned whole; steps that share an ID, and rows past the caps, are said in `incomplete[]`. What is
   unsafe is still refused.
+
+## Review B3 rulings (2026-12-07)
+
+- **One screen for command shapes (B3-1).** The linter's command-shape patterns are the single list (design 6.1); the
+  planner's reader and `rules/danger.toml` hold exactly them. A text that holds one is withheld, never a reason to
+  refuse the plan; the linter accepts a withheld text and refuses only a shape that is shown. The planner never writes
+  an input ID into a question.
+- **Giving everyone administrator rights is a weakening phrase (design 6.2),** in either order of its words.

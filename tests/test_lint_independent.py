@@ -38,6 +38,22 @@ class Independence(unittest.TestCase):
         self.assertEqual(strings & BANNED, set())
 
 
+DESIGN = Path(__file__).resolve().parent.parent / "docs" / "design.md"
+
+
+def _design_block(name):
+    """The lines of the fenced block that follows the marker `<!-- lint-list: name -->` in the design."""
+    lines = DESIGN.read_text(encoding="utf-8").splitlines()
+    start = lines.index("<!-- lint-list: %s -->" % name)
+    assert lines[start + 1].startswith("```"), name
+    found = []
+    for line in lines[start + 2:]:
+        if line.startswith("```"):
+            return found
+        found.append(line)
+    raise AssertionError("block %s is not closed" % name)
+
+
 class Words(unittest.TestCase):
     """Each word list written out in the linter equals the data file that states it."""
 
@@ -54,6 +70,12 @@ class Words(unittest.TestCase):
         # the command shapes may live in the data's own check rows; no class of the data may be unknown here
         self.assertLessEqual({p["class"] for p in data["pattern"]}, set(lint.DANGER_CLASSES))
         self.assertLessEqual(set(lint.REFUSED), set(lint.DANGER_CLASSES))
+
+    def test_the_command_shapes_are_the_designs_list_exactly(self):
+        self.assertEqual(list(lint.COMMAND_SHAPES), _design_block("command-shape"))
+
+    def test_the_wording_of_giving_everyone_administrator_rights_is_the_designs_list_exactly(self):
+        self.assertEqual(list(lint.GRANTS_EVERYONE), _design_block("grants-everyone"))
 
     def test_mitigation_classes(self):
         data = _toml(DATA / "rules" / "classes.toml")

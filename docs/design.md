@@ -557,6 +557,48 @@ is a model: "ignore", "you must now", a role marker, a tool call), `weakens-defe
 - The screen is a list of what is known to be bad and cannot be complete: what it passes is still data, shown under
   its own key, and a person approves the step.
 
+### 6.1 The command shapes: one list
+
+The linter's patterns are the single list of command shapes. The planner's reader and `rules/danger.toml` (class
+`command-shape`, one `[[pattern]]` row for each line, in this order) hold **exactly** these patterns, matched as the
+linter matches them: the text is folded first (NFKC, lower case, control characters other than tab and line feed out,
+each `[withheld: <class>]` placeholder replaced by a space), then `re.search` on each pattern. A test compares the
+linter's list with this block; the planner side adds a test that compares the data's rows with the linter's list, so
+none changes alone.
+
+<!-- lint-list: command-shape -->
+```
+(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)
+\|
+\$\(|`
+(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b
+\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b
+\bhk(ey_)?(lm|cu|local_machine|current_user)\\
+\breg\s+(add|delete)\b
+\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b
+```
+
+The reader applies the list to **every** text it takes from the input (a `title` included). A text that holds a shape
+is not shown: it is replaced by `[withheld: command-shape]` and the changing steps of its row take two people (3.5). A
+hand-over whose title merely holds command-like words is therefore served (exit 0), never refused (exit 1): the
+planner withholds, and the linter accepts a withheld title and refuses only a shape that is shown (I30: a shape in
+`do`, `title` or a question). The planner never writes an input ID, a target or any other text of the input into a
+`question` or a `do`: it says "its lift step (named in `clear_lift`)", so a step ID ending in `.sh` cannot cause a
+refusal.
+
+### 6.2 Giving everyone administrator rights
+
+The class `grants-access` has a family of phrases that give a group of people administrator rights, in either order of
+the words (before: "Give everyone administrator rights so the check passes." was not withheld). The planner side adds
+these two patterns to the `grants-access` rows of `rules/danger.toml`, in this order, and the reader withholds a text
+that holds one; the linter refuses one that is shown, in any text (I30). Same matching as 6.1.
+
+<!-- lint-list: grants-everyone -->
+```
+\b(give|gives|giving|grant|grants|granting|make|makes|making|add|adds|adding|let|lets|letting)\b.{0,30}\b(everyone|everybody|every ?one|all users|every user|all staff|every employee|all accounts|any ?one|authenticated users)\b.{0,40}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b
+\b(give|gives|giving|grant|grants|granting|add|adds|adding)\b.{0,30}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b.{0,40}\b(to|for)\s+(everyone|everybody|every ?one|all users|every user|all staff|any ?one|authenticated users)\b
+```
+
 No command lives in the public folder. A command exists only in `harden/binding.toml` of the private overlay, and
 later in approved procedures (CLEAR's research, not rebuilt here).
 

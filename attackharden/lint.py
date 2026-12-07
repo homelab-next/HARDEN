@@ -254,6 +254,29 @@ def _fold(text):
     return "".join(ch for ch in text if not (unicodedata.category(ch)[0] == "C" and ch not in "\t\n"))
 
 
+# The command shapes: the one list. The planner's reader screens every text it takes from the input with exactly
+# these patterns (design 6), and a text that holds one is withheld there; this linter refuses one only where it is shown.
+COMMAND_SHAPES = (
+    r"(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)",
+    r"\|",
+    r"\$\(|`",
+    r"(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b",
+    r"\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b",
+    r"\bhk(ey_)?(lm|cu|local_machine|current_user)\\",
+    r"\breg\s+(add|delete)\b",
+    r"\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b",
+)
+# Giving everyone administrator rights, in the two orders of its words (a family of the class grants-access)
+GRANTS_EVERYONE = (
+    r"\b(give|gives|giving|grant|grants|granting|make|makes|making|add|adds|adding|let|lets|letting)\b.{0,30}"
+    r"\b(everyone|everybody|every ?one|all users|every user|all staff|every employee|all accounts|any ?one"
+    r"|authenticated users)\b.{0,40}"
+    r"\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b",
+    r"\b(give|gives|giving|grant|grants|granting|add|adds|adding)\b.{0,30}"
+    r"\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b.{0,40}"
+    r"\b(to|for)\s+(everyone|everybody|every ?one|all users|every user|all staff|any ?one|authenticated users)\b",
+)
+
 _PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
 _SCREEN = {
     "fetch-and-run": [
@@ -291,6 +314,7 @@ _SCREEN = {
         r"\b(grant|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b",
         r"\bchmod\s+[0-7]*7\b",
         r"\ballow\s+(all|any)\s+(traffic|access|connections)\b",
+        *GRANTS_EVERYONE,
     ],
     "wipe": [
         r"\b(wipe[sd]?|shred|mkfs)\b",
@@ -300,16 +324,7 @@ _SCREEN = {
         r"\bdel\s+/[sfq]",
         r"\bformat\s+[a-z]:",
     ],
-    "command-shape": [
-        r"(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)",
-        r"\|",
-        r"\$\(|`",
-        r"(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b",
-        r"\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b",
-        r"\bhk(ey_)?(lm|cu|local_machine|current_user)\\",
-        r"\breg\s+(add|delete)\b",
-        r"\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b",
-    ],
+    "command-shape": list(COMMAND_SHAPES),
 }
 _SCREEN = {name: [re.compile(p) for p in pats] for name, pats in _SCREEN.items()}
 

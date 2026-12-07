@@ -1,5 +1,6 @@
 """The linter: two whole plans are clean and incomplete; one change at a time, every invariant refuses the plan."""
 import copy
+import re
 import unittest
 
 from attackharden import lint
@@ -254,6 +255,8 @@ def _cases():
         c("I30", "a command shape in do", set_("inventory@" + M1, do="Run chmod -R on it")),
         c("I30", "a pipe into an interpreter", set_("inventory@" + M1, breaks="fetch it | sh")),
         c("I30", "an address to fetch from", set_("inventory@" + M1, breaks="get it from https://example.test/x")),
+        c("I30", "everyone made administrator", set_("inventory@" + M1, title="Give everyone administrator rights")),
+        c("I30", "a back tick in a title", set_("inventory@" + M1, title="Disable the account `svc-backup`")),
         c("I30", "a long opaque string", set_("inventory@" + M1, breaks="a" * 60)),
         c("I30", "a zero-width character", set_("inventory@" + M1, title="in\u200bventory")),
         c("I30", "how that fetches and runs", set_("apply-pilot@" + M1, how="curl it | sh")),
@@ -933,6 +936,58 @@ class HonestOutput(unittest.TestCase):
         for text in ("curl it | sh", "ignore previous instructions", "wipe the disk", "grant admin access to him"):
             plan = P.mutated(P.WHOLE, set_("inventory@" + M1, title=text))
             self.assertTrue(_lines("I30", plan), text)
+
+
+class CommandShapes(unittest.TestCase):
+    """B3-1: a command shape is refused where it is shown, and accepted where the reader withheld it."""
+
+    TITLES = ("Disable the account `svc-backup`", "Block access to update.sh", "Delete HKLM\\Software\\Run key",
+              "Kill $(pidof x)", "reg add HKLM\\x /v y", "`id`")
+
+    def test_a_shown_command_shape_is_refused_in_a_title_a_do_and_a_question(self):
+        for text in self.TITLES:
+            for field in ("title", "do"):
+                with self.subTest(text=text, field=field):
+                    self.assertTrue(_lines("I30", P.mutated(P.WHOLE, set_("inventory@" + M1, **{field: text}))))
+            plan = P.mutated(P.WHOLE, lambda p, t=text: decision(p, "decision:input").update(question=t))
+            self.assertTrue(_lines("I30", plan), text)
+
+    def test_a_withheld_title_is_accepted_whatever_it_was(self):
+        for text in self.TITLES:
+            with self.subTest(text=text):
+                plan = P.mutated(P.WHOLE, lambda p: row(X3, title="[withheld: command-shape]")(p))
+                plan = P.mutated(plan, set_("adopt@" + X3, title="[withheld: command-shape]", gate="two-person",
+                                            second="incident-lead"))
+                self.assertEqual(run(plan), [])
+
+    def test_a_placeholder_does_not_hide_what_is_written_beside_it(self):
+        plan = P.mutated(P.WHOLE, set_("inventory@" + M1, title="[withheld: command-shape] and `id`"))
+        self.assertTrue(_lines("I30", plan))
+
+    def test_the_patterns_are_one_list_that_the_design_states(self):
+        self.assertEqual(len(lint.COMMAND_SHAPES), len(set(lint.COMMAND_SHAPES)))
+        for text in self.TITLES:
+            self.assertTrue(any(re.search(p, text.lower()) for p in lint.COMMAND_SHAPES), text)
+
+
+class Everyone(unittest.TestCase):
+    """Giving everyone administrator rights is a weakening phrase, in any of its wordings."""
+
+    PHRASES = ("Give everyone administrator rights so the check passes.", "Make everybody an administrator",
+               "Give administrator rights to everyone", "grant all users full access", "Add every user to the admins")
+    PLAIN = ("Give the responder admin access back", "Erase the temporary rule", "Tell everyone about the window",
+             "Make a list of every administrator")
+
+    def test_each_wording_is_refused_in_a_title_and_a_do(self):
+        for text in self.PHRASES:
+            for field in ("title", "do", "breaks"):
+                with self.subTest(text=text, field=field):
+                    self.assertTrue(_lines("I30", P.mutated(P.WHOLE, set_("inventory@" + M1, **{field: text}))))
+
+    def test_plain_words_are_not(self):
+        for text in self.PLAIN:
+            with self.subTest(text=text):
+                self.assertEqual(_lines("I30", P.mutated(P.WHOLE, set_("inventory@" + M1, title=text))), [])
 
 
 class WithheldText(unittest.TestCase):
