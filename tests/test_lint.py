@@ -251,6 +251,14 @@ def _cases():
         c("I23", "no check after a lift", lambda p: remove(p, "verify-after-lift@" + X2), missing=True),
         c("I23", "a check before the lift", lambda p: drop_edge(p, "lift@" + X2, "verify-after-lift@" + X2)),
         c("I24", "no record step", lambda p: remove(p, "record-owner@" + X2), missing=True),
+        c("I16", "an adopt that nothing verifies", lambda p: remove(p, "verify-adopt@" + X2), missing=True),
+        c("I16", "a verification of the adoption that comes before it",
+          lambda p: (drop_edge(p, "adopt@" + X2, "verify-adopt@" + X2), add_edge(p, "verify-adopt@" + X2, "adopt@" + X2))),
+        c("I24", "an adopt with no record of its owner", lambda p: remove(p, "record-owner@" + X2), missing=True),
+        c("I24", "a record of the owner before the verification of the adoption",
+          lambda p: drop_edge(p, "verify-adopt@" + X2, "record-owner@" + X2)),
+        c("I24", "a verification of the adoption that is wanted for every answer",
+          set_("verify-adopt@" + X2, only_if=None)),
         c("I24", "an adopt for another answer", set_("adopt@" + X2, only_if={"decision": n, "answers": ["keep"]})),
         c("I24", "an adopt for every answer",
           set_("adopt@" + X2, only_if={"decision": n, "answers": ["make-permanent", "lift", "keep"]})),
@@ -311,6 +319,43 @@ def _cases():
         c("I31", "a row gone", gone_row(X3), plain=P.WHOLE),
         c("I31", "a stop condition gone", lambda p: p.update(stop=[]), plain=P.WHOLE),
     ]
+
+
+class Adopt(unittest.TestCase):
+    """B3-7: an adoption is verified; the owner is recorded after that, and only where there is an adoption."""
+
+    def test_an_adoption_is_followed_by_its_verification_and_then_the_record(self):
+        for ident in ("adopt@" + X2, "adopt@" + X3):
+            steps = step(P.WHOLE, ident)
+            self.assertEqual(steps["id"], ident)
+        self.assertEqual(run(P.WHOLE), [])
+        for x in (X1, X2, X3):
+            self.assertIn("adopt@" + x, step(P.WHOLE, "verify-adopt@" + x)["after"])
+            self.assertIn("verify-adopt@" + x, step(P.WHOLE, "record-owner@" + x)["after"])
+
+    def test_the_verification_of_an_adoption_is_read_only_and_waits_for_the_same_answer(self):
+        self.assertEqual(step(P.WHOLE, "verify-adopt@" + X2)["action_effect"], "read-only")
+        self.assertEqual(step(P.WHOLE, "verify-adopt@" + X2)["only_if"], step(P.WHOLE, "adopt@" + X2)["only_if"])
+        other = P.mutated(P.WHOLE, set_("verify-adopt@" + X2, only_if={"decision": "decision:normalize:" + X2,
+                                                                       "answers": ["make-permanent", "keep"]}))
+        self.assertTrue(_lines("I24", other))
+
+    def test_a_plan_with_no_adoption_has_no_record_of_an_owner_to_wait_for(self):
+        def none(p):
+            for a in ("adopt", "verify-adopt", "record-owner"):
+                remove(p, "%s@%s" % (a, X3))
+        plan = P.mutated(P.WHOLE, none)
+        self.assertEqual(_lines("I24", plan), [])
+        self.assertEqual(run(plan), [])
+
+    def test_an_adoption_with_no_record_of_its_owner_is_missing(self):
+        plan = P.mutated(P.WHOLE, lambda p: remove(p, "record-owner@" + X3))
+        lines = _lines("I24", plan)
+        self.assertTrue(lines and all(isinstance(x, lint.Missing) for x in lines), lines)
+
+    def test_a_lift_is_still_verified_by_its_own_check_not_by_the_adoption(self):
+        plan = P.mutated(P.WHOLE, lambda p: remove(p, "verify-after-lift@" + X2))
+        self.assertTrue([x for x in _lines("I23", plan) if isinstance(x, lint.Missing)])
 
 
 class Mutations(unittest.TestCase):

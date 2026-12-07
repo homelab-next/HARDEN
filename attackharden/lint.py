@@ -46,6 +46,7 @@ ACTIONS = {
     "record-measure": ("halt", ("record",)),
     "confirm-in-force": ("normalize", ("look",)),
     "adopt": ("normalize", ("change", "adopt")),
+    "verify-adopt": ("normalize", ("verify",)),
     "lift": ("normalize", ("change", "lift")),
     "verify-after-lift": ("normalize", ("verify",)),
     "record-owner": ("normalize", ("record",)),
@@ -60,8 +61,10 @@ REFUSED = ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grant
 # the classes refused even in `how`, where a command is allowed
 REFUSED_IN_HOW = ("fetch-and-run", "obscured", "instruction")
 
-# the actions that verify a change of their subject (I16): after a pilot, a rollout, a lift or an adoption
-VERIFIERS = ("verify-pilot", "verify-rollout", "verify-after-lift")
+# the actions that verify a change of their subject (I16): after a pilot or a rollout, after a lift, after an adoption
+VERIFIERS = ("verify-pilot", "verify-rollout", "verify-after-lift", "verify-adopt")
+VERIFIES = {"adopt": ("verify-adopt",)}
+VERIFIES_OTHERWISE = ("verify-pilot", "verify-rollout", "verify-after-lift")
 
 _GATE_RANK = {"none": 0, "approve": 1, "two-person": 2}
 _EFFECT_RANK = {"read-only": 0, "changes": 1, "destructive": 2}
@@ -979,12 +982,14 @@ class _Lint:
         verifiers = {}
         for x in self.steps:
             if x.get("action") in VERIFIERS and isinstance(x.get("subject"), str):
-                verifiers.setdefault(x["subject"], []).append(x["id"])
+                verifiers.setdefault((x["subject"], x["action"]), []).append(x["id"])
         for s in self.steps:
-            if not self.changing(s) or s.get("action") in ("adopt", "lift"):
+            if not self.changing(s) or s.get("action") == "lift":
                 continue
             subj = s.get("subject")
-            verifying = verifiers.get(subj, []) if isinstance(subj, str) else []
+            verifying = []
+            for kind in VERIFIES.get(s.get("action"), VERIFIES_OTHERWISE):
+                verifying += verifiers.get((subj, kind), []) if isinstance(subj, str) else []
             below = self.desc(s["id"])  # the descendants of the step, computed once
             if not verifying:
                 self.miss("I16", _text(subj), "verify@%s" % subj, [s["id"]] + sorted(below),
@@ -1410,24 +1415,39 @@ class _Lint:
 
     # ---- I24
     def i24(self):
+        adopts = {}
+        for s in self.steps:
+            if s.get("action") == "adopt" and isinstance(s.get("subject"), str):
+                adopts.setdefault(s["subject"], s)
         for r in _dicts(self.plan.get("normalize")):
             sub = r.get("subject")
             rec = _sid("record-owner", sub)
-            if rec not in self.step:
+            if rec in self.step:
+                if r.get("decision") not in self.dec or not self.before(r["decision"], rec):
+                    self.add("I24 %s is not after the decision of its row" % rec)
+            elif sub in adopts:
+                # an adoption is recorded; a measure that is not adopted has its owner in its row and needs no record step
                 self.miss("I24", _text(sub), rec, ["hand-over@plan"], "%s is not in the plan" % rec)
-            elif r.get("decision") not in self.dec or not self.before(r["decision"], rec):
-                self.add("I24 %s is not after the decision of its row" % rec)
+        for s in adopts.values():
+            sub = s.get("subject")
+            oi = s.get("only_if")
+            dec = "decision:normalize:%s" % sub
+            if not (isinstance(oi, dict) and oi.get("decision") == dec and _list(oi.get("answers")) == ["make-permanent"]):
+                self.add("I24 %s does not wait for the answer make-permanent, and no other, of %s" % (s["id"], dec))
+            if not self.before(dec, s["id"]):
+                self.add("I24 %s is not after %s" % (s["id"], dec))
+            if self.before(_sid("record-owner", sub), s["id"]):
+                self.add("I24 %s comes after the record of its owner" % s["id"])
+            check = self.step.get(_sid("verify-adopt", sub))
+            rec = _sid("record-owner", sub)
+            if check is not None:
+                if check.get("only_if") != oi:
+                    self.add("I24 %s does not wait for the same answer as %s" % (check["id"], s["id"]))
+                if rec in self.step and not self.before(check["id"], rec):
+                    self.add("I24 %s is not before %s" % (check["id"], rec))
         for s in self.steps:
-            if s.get("action") == "adopt":
-                oi = s.get("only_if")
-                dec = "decision:normalize:%s" % s.get("subject")
-                if not (isinstance(oi, dict) and oi.get("decision") == dec
-                        and _list(oi.get("answers")) == ["make-permanent"]):
-                    self.add("I24 %s does not wait for the answer make-permanent, and no other, of %s" % (s["id"], dec))
-                if not self.before(dec, s["id"]):
-                    self.add("I24 %s is not after %s" % (s["id"], dec))
-                if self.before(_sid("record-owner", s.get("subject")), s["id"]):
-                    self.add("I24 %s comes after the record of its owner" % s["id"])
+            if s.get("action") == "verify-adopt" and s.get("subject") not in adopts:
+                self.add("I24 %s verifies an adoption that the plan does not have" % s["id"])
 
     # ---- I25, I26
     def _clear_rows(self, key):

@@ -155,7 +155,10 @@ def _temporary(x, owner, target, covering, clear_lifts):
                         rollback="Put the measure back"))
         st.append(_step("verify-after-lift", x, ["lift@" + x], kind="normalize", phase="verify", approver=owner,
                         classes=("verify",)))
-    st.append(_step("record-owner", x, [dec], kind="normalize", phase="record", approver=owner, classes=("record",)))
+    st.append(_step("verify-adopt", x, ["adopt@" + x], kind="normalize", phase="verify", approver=owner,
+                    classes=("verify",), only_if={"decision": dec, "answers": ["make-permanent"]}))
+    st.append(_step("record-owner", x, [dec, "verify-adopt@" + x], kind="normalize", phase="record", approver=owner,
+                    classes=("record",)))
     return st, de
 
 

@@ -333,14 +333,24 @@ The steps of a temporary measure `X`:
 
 ```
 decision:input ─▶ confirm-in-force@X [look] ─▶ decision:normalize:X
-   answer "make-permanent" ─▶ adopt@X [change, adopt] ─▶ record-owner@X [record]
+   answer "make-permanent" ─▶ adopt@X [change, adopt] ─▶ verify-adopt@X [verify] ─▶ record-owner@X [record]
    answer "lift" or "replace" ─▶ lift@X [change, lift] ─▶ verify-after-lift@X [verify]      (only where CLEAR does not lift it)
    answer "keep" (the default) or "lifted-by-clear" ─▶ record-owner@X
 ```
 
-`adopt@X` and `lift@X` carry `only_if = {decision, answers}`: a step is offered only when its decision was answered
-with one of them. A refused, skipped or failed step satisfies nothing (CLEAR design 2.5): what waits for it stays
-blocked until the plan is made again.
+`adopt@X`, `verify-adopt@X` and `lift@X` carry `only_if = {decision, answers}`: a step is offered only when its
+decision was answered with one of them (`verify-adopt@X` has **exactly** the `only_if` of `adopt@X`:
+`{decision: "decision:normalize:X", answers: ["make-permanent"]}`). `record-owner@X` has none and waits for
+`decision:normalize:X` and, where `adopt@X` is in the plan, for `verify-adopt@X`.
+
+**An unmet `only_if` is a step that is not applicable** (owner ruling, 2026-12-07, from the Stage C build). The default
+answer on `keep`, `lift` or `lifted-by-clear` never offers `adopt@X`, so `adopt@X` and `verify-adopt@X` are not applicable,
+and what follows them is **not held back**: an executor treats a step whose `only_if` is unmet as done for the order
+(it neither runs nor blocks), so `record-owner@X` runs and `hand-over@plan` proceeds. A step that is applicable and
+refused, skipped or failed still satisfies nothing (CLEAR design 2.5): what waits for it stays blocked until the plan is
+made again. `record-owner@X` records the owner of an adopted measure; where nothing is adopted the owner of a kept,
+lifted or lifted-by-CLEAR measure is the `owner` and `due` of its `normalize[]` row. A plan may leave `record-owner@X`
+out of a row that has no `adopt@X`; a row that has `adopt@X` must have it (a `Missing`, I24).
 
 ### 3.2 The rules
 
@@ -355,7 +365,7 @@ blocked until the plan is made again.
 | H07 | A measure that can lock people out (class `auth-path` or `network-path`, an unknown class, or a protected target in its scope) has a lock-out check (`lockout-check@M`: emergency access tested on a path the change does not touch) before its pilot, and two people on every changing step | administrators locked out by their own hardening |
 | H08 | A measure is changed on a pilot group first; the rollout waits for the pilot's verification and for a person's decision (`decision:rollout:M`) | breaking everything at once |
 | H09 | The rollback is carried out and checked on the pilot (`test-rollback@M`) before the rollout. Where `reversible` is `no` or unknown there is no such test: `decision:irreversible:M` precedes the pilot and every changing step takes two people. **Unknown is `no`** (owner ruling, 2026-12-06): a measure below `drafted` has no written reversibility, so it is planned as one that cannot be undone; only a written measure that says `yes` or `partly` for every platform gets a rollback test | a change that cannot be undone under pressure |
-| H10 | Every change is followed by a verification of the same measure, and nothing that waits for the change starts before it | "in place" assumed |
+| H10 | Every change is followed by a verification of the same measure, and nothing that waits for the change starts before it. A change of a temporary measure is verified too: `verify-adopt@X` after `adopt@X` (owner ruling, 2026-12-07) and `verify-after-lift@X` after a lift (H18) | "in place" assumed |
 | H11 | Two lock-out measures (H07) whose scopes overlap are never in change at once: the pilot of the later (by ID) waits for the final verification of the earlier | two changes on one sign-in path; a breakage nobody can attribute |
 | H12 | A verified measure is recorded with an owner and a review date (`record-measure@M`) after its final verification | drift; a setting nobody owns |
 | H13 | Every temporary measure of the hand-over has a row, an owner role, a due date and a decision (`decision:normalize:X`), informed by a look at whether it is in force (`confirm-in-force@X`). None is dropped, whatever its row looks like | a held block nobody owns |
@@ -364,7 +374,7 @@ blocked until the plan is made again.
 | H16 | A temporary measure is lifted only after the final verification of every planned measure that covers its target | the route open again between the lift and the fix |
 | H17 | One lift, one owner: where CLEAR's plan lifts the measure (CLEAR R16), HARDEN plans no lift and says which CLEAR step does | two plans lifting one block; a lift before CLEAR's own verification |
 | H18 | A lift is followed by a verification that what the measure broke works again and that the measures covering its target still hold (`verify-after-lift@X`) | a lift that reopened something unnoticed |
-| H19 | A temporary measure made permanent (`adopt@X`) is recorded with an owner and a review date (`record-owner@X`); so is one kept | a "temporary" block that became permanent by being forgotten |
+| H19 | A temporary measure made permanent (`adopt@X`) is verified (`verify-adopt@X`) and then recorded with an owner and a review date (`record-owner@X`); one kept has its owner and date in its row | a "temporary" block that became permanent by being forgotten |
 | H20 | A mitigation of a technique only suspected (`if_confirmed`) is listed, never planned; the plan is made again when it is confirmed | changes made on a guess |
 | H21 | A mitigation the hand-over names is never dropped: it is planned, or listed under `not_planned` with why (class `people`, `no-measure`, an unknown ID) | a named weakness vanishing between two libraries |
 | H22 | The hand-over step (`hand-over@plan`) follows every final verification, every record step and every normalize decision | closure before the checks |
@@ -548,7 +558,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I13 | A lock-out measure has `lockout-check@M` before its pilot and `two-person` on every changing step; a measure with no class row, or a row whose `status` is not `reviewed`, counts as one | H07 |
 | I14 | `apply-rollout@M` has `apply-pilot@M`, `verify-pilot@M` and `decision:rollout:M` among its ancestors | H08 |
 | I15 | `apply-rollout@M` has `test-rollback@M` among its ancestors, or `M` is not reversible and `decision:irreversible:M` precedes `apply-pilot@M`. A measure whose content is below `drafted` (by the library's own status, as in I09) is always "not reversible": `decision:irreversible:M` precedes its pilot whatever `--min-status` is, there is no `test-rollback@M`, and `apply-pilot@M` and `apply-rollout@M` read `reversible = "no"` | H09 |
-| I16 | Every changing step has a verification of its subject among its descendants; `record-measure@M` follows `verify-rollout@M` | H10, H12 |
+| I16 | Every changing step has a verification of its subject among its descendants (a lift has I23; **an adopt has `verify-adopt@X`**, and no other verification stands for it; no step is skipped but a lift); `record-measure@M` follows `verify-rollout@M` | H10, H12 |
 | I17 | Of two lock-out measures with overlapping `where`, one's `verify-rollout` is an ancestor of the other's `apply-pilot` | H11 |
 | I18 | Every ID of the input's `handover.temporary` is the `clear_step` of exactly one `normalize[]` row, with an owner that is a role, `due_in_days` of at least 1 and within the rules' period (halved for HIGH and above), a `period_why`, a decision that exists, and `confirm-in-force` before it; `due_start` is the earlier of the plan's date and the input's (the plan's where the input has none), `due = due_start + due_in_days`, `overdue = (as_of > due)`, overdue rows first; with no date all three are `null`/`null`/`false` | H13, H23 |
 | I19 | A normalize decision has no ancestor but `decision:input` and its own `confirm-in-force` step | H14 |
@@ -556,7 +566,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I21 | Every lift has among its ancestors the `verify-rollout` of every planned measure that covers its target (a `where` that holds a target of the row, or an empty `where`; the union of targets for a shared step ID) | H16 |
 | I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input says (its two lists; with no `temporary_with_no_lift`, a CLEAR lift step for the target); `clear_lift`, where set, is a step of the input with a target of the row; `candidates` is the sorted covering planned measures; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every covering planned measure, plus `decision:unhandled:M` of every cut measure (1.3), where CLEAR lifts it, else empty (a row CLEAR lifts with anything to wait for must have an entry); with any `wait_for` the stop condition of section 4 stands | H16, H17 |
 | I23 | Every lift is followed by `verify-after-lift` of its subject | H18 |
-| I24 | Every row has `record-owner`, after its decision; `adopt` has `only_if` with `make-permanent` | H19 |
+| I24 | `record-owner@X` is after its row's decision; a row with an `adopt@X` has `record-owner@X` (a `Missing`) and `verify-adopt@X` before it, with `adopt@X` and `verify-adopt@X` both having `only_if` `make-permanent` and no other answer; a row with no `adopt@X` needs no `record-owner@X`; a `verify-adopt@X` with no `adopt@X` is refused | H19 |
 | I25 | No step's subject is a mitigation that the input names only under `if_confirmed`; each of those is listed | H20 |
 | I26 | Every mitigation of the input's `handover.harden` is in `measures[]` or `not_planned[]`; a `people` or `no-measure` mitigation has no changing step | H21 |
 | I27 | `hand-over@plan` is a descendant of every final verification, record step and normalize decision, and has no successor | H22 |
@@ -571,7 +581,7 @@ Two statements of each property, one from data and one written out, is deliberat
 
 | | Which | What happens |
 |---|---|---|
-| **Missing**: the plan holds no step anywhere that would satisfy the invariant for that subject | I10, I11, I12, I13 (no check), I15 (no test), I16 (no verification), I23, I24; an unknown mitigation; a temporary ID with no step in the input; an unusable row | `decision:unhandled:<target>` (incident lead, "do not proceed") is put after `decision:input` and before all that waits and before the hand-over; the plan is served **incomplete**, exit 3 |
+| **Missing**: the plan holds no step anywhere that would satisfy the invariant for that subject | I10, I11, I12, I13 (no check), I15 (no test), I16 (no verification; for an adopt, no `verify-adopt`), I21 (a cut scope), I23, I24 (an adoption with no `record-owner`); an unknown mitigation; a temporary ID with no step in the input; an unusable row | `decision:unhandled:<target>` (incident lead, "do not proceed") is put after `decision:input` and before all that waits and before the hand-over; the plan is served **incomplete**, exit 3 |
 | **Wrong order**: the step is there and does not come first; and every line of every other invariant | all others | the plan is **refused**, always: exit 1 with the lines |
 
 `serve.build(...)`: plan, lint; if every line is `Missing`, add the decisions and the `incomplete[]` rows (only
