@@ -714,7 +714,8 @@ sections, kinds, `action_effect`, `reversible`, gates, roles, phases, classes, n
 
 ## Questions for the owner (the default is used unless told otherwise)
 
-1. **Periods.** 14 days for every temporary measure, halved for `HIGH` and above. Default: yes.
+1. **Periods.** 14 days for a temporary measure, 7 for `isolate-host` and `block-endpoint` (emergency workarounds,
+   NIST RS.MI.N1; ruled 2026-12-06, section 3.4), halved for `HIGH` and above; each row says why (`period_why`).
 2. **Who decides a normalize question.** The role that approved the measure in CLEAR's plan. Default: yes.
 3. **The second person** of a `two-person` gate is the incident lead, as in CLEAR, although hardening may run after
    the incident is closed. Default: yes, until a pack names another.
