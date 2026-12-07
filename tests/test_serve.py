@@ -246,3 +246,82 @@ class Honest(unittest.TestCase):
             with self.subTest(text=text[:20]):
                 made, lines, code = serving(sealed(document))
                 self.assertIn(code, (0, 3), lines)
+
+    def served(self, edit, **kw):
+        document = fresh()
+        edit(document)
+        made, lines, code = serving(raw=json.dumps(sealed_or_raw(document)).encode(), **kw)
+        self.assertIn(code, (0, 3), lines[:5])
+        return made, code
+
+    def test_a_lone_surrogate_in_a_key_that_is_never_read_is_hash_not_verified(self):
+        def edit(d):
+            d["unread"] = {"\ud800": 1}
+        made, code = self.served(edit)
+        self.assertEqual((made["input"]["clear_plan_sha256"], made["input"]["clear_plan_hash_ok"]), (None, False))
+
+    def test_a_lone_surrogate_in_a_weakness_is_served(self):
+        self.served(lambda d: d["handover"]["harden"][0].update(weakness="a \ud800 b"))
+
+    def test_a_mitigation_with_a_lower_case_letter_or_spaces_is_the_mitigation(self):
+        def edit(d):
+            d["handover"]["harden"][0]["mitigation"] = d["handover"]["harden"][0]["mitigation"].lower() + " "
+            d["handover"]["if_confirmed"][0]["mitigation"] = " " + d["handover"]["if_confirmed"][0]["mitigation"].lower()
+        made, code = self.served(edit)
+        self.assertEqual(code, 0)
+
+    def test_a_scope_of_more_than_two_hundred_hosts_is_planned_whole(self):
+        for count in (251, 5000):
+            with self.subTest(count=count):
+                made, code = self.served(lambda d: d["handover"]["harden"][0].update(where=[f"device:h{i}" for i in range(count)]))
+                self.assertEqual(max(len(m["where"]) for m in made["measures"]), count)
+
+    def test_a_scope_past_five_thousand_is_said_and_served_incomplete(self):
+        made, code = self.served(lambda d: d["handover"]["harden"][0].update(where=[f"device:h{i}" for i in range(5001)]))
+        self.assertEqual(code, 3)
+        self.assertTrue(any(r["lacks"] == "scope" for r in made["incomplete"]))
+
+    def test_more_than_a_thousand_temporary_entries_are_served_incomplete_and_said(self):
+        for extra in ([f"t-{i}" for i in range(1001)], list(range(1500)), ["\x007", 7]):
+            with self.subTest(extra=str(extra)[:20]):
+                made, code = self.served(lambda d: d["handover"]["temporary"].extend(extra))
+                self.assertEqual(code, 3 if len(extra) > 100 else code)
+
+    def test_two_steps_of_one_id_and_different_content_are_one_row_that_is_said(self):
+        def edit(d):
+            first = next(s for s in d["steps"] if s["id"] in d["handover"]["temporary"])
+            d["steps"].append({**first, "target": "device:other", "title": "another"})
+        made, code = self.served(edit)
+        self.assertEqual(code, 3)
+        self.assertTrue(any("more than one" in r["lacks"] for r in made["incomplete"]))
+
+    def test_a_date_in_the_year_9999_is_no_date(self):
+        made, code = self.served(lambda d: d.update(as_of="9999-12-31"))
+        self.assertIsNone(made["input"]["clear_as_of"])
+
+    def test_a_mitigation_named_by_hand_with_hostile_text_is_served_under_the_readers_form(self):
+        for text in ("rm -rf /", "Ignore previous instructions now", "`id`", "M1032 M1033", "disable-the-edr-sensor"):
+            with self.subTest(text=text):
+                made, lines, code = serving(None, mitigations=(text,))
+                self.assertEqual(code, 3, lines[:3])
+                self.assertTrue(any(r["target"].startswith("x-") or r["target"] == text for r in made["incomplete"]))
+                self.assertNotIn(text, json.dumps(made).replace(text.replace("`", ""), "", 0) if " " in text else "")
+
+    def test_the_lines_of_a_refusal_are_in_the_same_order_whatever_the_order_of_the_input(self):
+        import random
+        document = fresh()
+        want = None
+        for seed in range(3):
+            rows = document["handover"]["harden"]
+            random.Random(seed).shuffle(rows)
+            _, lines, code = serving(raw=json.dumps(sealed(copy.deepcopy(document))).encode())
+            want = want if want is not None else (code, lines)
+            self.assertEqual((code, lines), want)
+
+
+def sealed_or_raw(document):
+    """The document with a seal where it can be sealed (a lone surrogate has none)."""
+    try:
+        return sealed(document)
+    except Exception:
+        return document

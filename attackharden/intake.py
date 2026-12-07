@@ -23,9 +23,11 @@ MAX_DEPTH = 32
 ROW_CAP = 1_000
 STEP_CAP = 20_000
 ITEM_CAP = 200
+TEMPORARY_CAP = 1_000
+WHERE_CAP = 5_000
 NOTE_CAP = 200
 LINE_CAP, WEAKNESS_CAP, ID_CAP = 300, 1000, 200
-MITIGATION = re.compile(r"M[0-9]{4}")
+SPACED = re.compile(r"[ \t]*[Mm][0-9]{4}[ \t]*")
 TECHNIQUE = re.compile(r"T[0-9]{4}(?:\.[0-9]{3})?")
 TARGET = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
 FINDING = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,39}")
@@ -106,6 +108,20 @@ def parse(raw):
     return document
 
 
+def mitigation_id(value):
+    """The ID a mitigation of the input is read as: `M` and four digits, after ASCII spaces and tabs at either end are
+    set aside and the letter is put in upper case; else None. No other reading is made."""
+    if isinstance(value, str) and SPACED.fullmatch(value):
+        return "M" + value.strip(" \t")[1:]
+    return None
+
+
+def subject(value, library, rules, screen):
+    """A text that is not data of ours as part of an ID or a subject, the reader's way: itself where it is plainly an
+    ID the screen passes, else its `x-` form."""
+    return _Reader(library, rules, screen).ident(value, "", quiet=True)[0]
+
+
 def _x(text):
     """`x-` and the first 16 hex digits of the hash of a text: a name for what is not plainly an ID."""
     return "x-" + hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:16]
@@ -171,7 +187,7 @@ class _Reader:
             self.note(f"{where}: replaced, it was withheld ({found[0]})")
         return _x(value), True
 
-    def items(self, value, pattern, where):
+    def items(self, value, pattern, where, cap=ITEM_CAP):
         """A list of IDs as a sorted list with no repeat; one that is no ID of its kind, or that the screen holds, is its
         `x-` form."""
         if value is None:
@@ -179,10 +195,10 @@ class _Reader:
         if not isinstance(value, list):
             self.note(f"{where}: not a list, left out")
             return []
-        if len(value) > ITEM_CAP:
-            self.note(f"{where}: {len(value) - ITEM_CAP} past the cap of {ITEM_CAP} were not read")
+        if len(value) > cap:
+            self.note(f"{where}: {len(value) - cap} past the cap of {cap} were not read")
         out, replaced = set(), 0
-        for item in value[:ITEM_CAP]:
+        for item in value[:cap]:
             if isinstance(item, str) and pattern.fullmatch(item) and not self.screen.classes(item, shape=False):
                 out.add(item)
             else:
@@ -213,8 +229,8 @@ class _Reader:
             if not isinstance(row, dict):
                 self.lack(label, f"decision:unhandled:{label}", "the row is not a table")
                 continue
-            number = row.get("mitigation")
-            if not (isinstance(number, str) and MITIGATION.fullmatch(number)):
+            number = mitigation_id(row.get("mitigation"))
+            if number is None:
                 self.lack(label, f"decision:unhandled:{label}", "the row has no usable mitigation ID")
                 continue
             extra = len([k for k in row if k not in MITIGATION_KEYS])
@@ -227,7 +243,10 @@ class _Reader:
                 continue
             into = merged.setdefault(number, {"techniques": set(), "where": set(), "findings": set(), "weakness": set()})
             into["techniques"].update(self.items(row.get("techniques"), TECHNIQUE, f"{name}[{number}].techniques"))
-            into["where"].update(self.items(row.get("where"), TARGET, f"{name}[{number}].where"))
+            into["where"].update(self.items(row.get("where"), TARGET, f"{name}[{number}].where", WHERE_CAP))
+            where = row.get("where")
+            if isinstance(where, list) and len(where) > WHERE_CAP:
+                self.lack(number, f"decision:unhandled:{number}", "scope")
             into["findings"].update(self.items(row.get("findings"), FINDING, f"{name}[{number}].findings"))
             weakness, _ = self.prose(row.get("weakness"), WEAKNESS_CAP, f"{name}[{number}].weakness")
             if weakness:
@@ -248,10 +267,12 @@ class _Reader:
             return []
         texts = sorted({t for t in raw if isinstance(t, str)})
         odd = sorted({repr(t) for t in raw if not isinstance(t, str)})
-        if len(texts) > ROW_CAP:
-            self.note(f"temporary: {len(texts) - ROW_CAP} rows past the cap of {ROW_CAP} were not read")
-            self.lack("temporary", "decision:scope", f"{len(texts) - ROW_CAP} temporary measures past the cap were not read")
-            texts = texts[:ROW_CAP]
+        if len(texts) + len(odd) > TEMPORARY_CAP:       # the entries that are texts first, then the others; all counted
+            past = len(texts) + len(odd) - TEMPORARY_CAP
+            self.note(f"temporary: {past} entries past the cap of {TEMPORARY_CAP} were not read")
+            self.lack("temporary", "decision:scope", f"{past} temporary entries past the cap were not read")
+            texts = texts[:TEMPORARY_CAP]
+            odd = odd[:TEMPORARY_CAP - len(texts)]
         no_lift = handover.get("temporary_with_no_lift")
         listed = isinstance(no_lift, list)
         kept = {t for t in no_lift if isinstance(t, str)} if listed else set()
@@ -279,11 +300,8 @@ class _Reader:
             if count[subjects[t][0]] > 1:
                 subjects[t] = (_x(t), True)
         rows = [self.temporary_row(t, subjects[t], by_id.get(t, []), listed and t not in kept, lifts) for t in texts]
-        if len(odd) > ROW_CAP:
-            self.note(f"temporary: {len(odd) - ROW_CAP} entries that are not texts, past the cap of {ROW_CAP}, were not read")
-            self.lack("temporary", "decision:scope", f"{len(odd) - ROW_CAP} temporary entries that are not texts were not read")
         taken = {r["subject"] for r in rows}
-        for value in odd[:ROW_CAP]:                  # an entry that is no text has its own prefix, and never shares a subject
+        for value in odd:                  # an entry that is no text has its own prefix, and never shares a subject
             prefix = "\x01"
             while _x(prefix + value) in taken:
                 prefix += "\x01"

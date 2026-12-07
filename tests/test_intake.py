@@ -168,8 +168,8 @@ class EachRowOfTheTable(unittest.TestCase):
                 self.assertEqual((found.temporary, found.harden), ([], []))
 
     def test_a_row_that_is_not_a_usable_row_is_an_incomplete_row(self):
-        for bad in (7, [1], None, "M1032", {"mitigation": 7}, {"mitigation": "M10"}, {"mitigation": "M1032 "},
-                    {"mitigation": "M١٠٣٢"}, {"name": "x"}, {"mitigation": ["M1032"]}):
+        for bad in (7, [1], None, "M1032", {"mitigation": 7}, {"mitigation": "M10"}, {"mitigation": "M1032\u200b"},
+                    {"mitigation": "M١٠٣٢"}, {"name": "x"}, {"mitigation": ["M1032"]}, {"mitigation": "m10321"}):
             document = fresh()
             document["handover"]["harden"].append(bad)
             found = read(document)
@@ -177,6 +177,32 @@ class EachRowOfTheTable(unittest.TestCase):
                 self.assertEqual(len(found.harden), 13)
                 self.assertTrue(any(i["target"] == "harden[13]" and i["decision"].startswith("decision:unhandled:")
                                     for i in found.incomplete), found.incomplete)
+
+    def test_a_mitigation_with_spaces_or_a_lower_case_letter_is_read_as_the_id(self):
+        for text in ("m1047", " M1047", "M1047 \t", "\tm1047 "):
+            document = fresh()
+            document["handover"]["harden"] = [{"mitigation": text, "where": ["device:a"]}]
+            found = read(document)
+            with self.subTest(text=text):
+                self.assertEqual([r["mitigation"] for r in found.harden], ["M1047"])
+                self.assertEqual(found.incomplete, [])
+
+    def test_a_scope_of_five_thousand_hosts_is_read_whole_and_one_past_is_said(self):
+        for count, said in ((251, False), (5000, False), (5001, True)):
+            document = fresh()
+            document["handover"]["harden"] = [{"mitigation": "M1047", "where": [f"device:h{i}" for i in range(count)]}]
+            found = read(document)
+            with self.subTest(count=count):
+                self.assertEqual(len(found.harden[0]["where"]), min(count, 5000))
+                self.assertEqual(any(i["target"] == "M1047" and i["lacks"] == "scope" for i in found.incomplete), said)
+
+    def test_temporary_entries_that_are_not_text_count_towards_the_cap_and_are_said(self):
+        document = fresh()
+        document["handover"]["temporary"] = list(range(1500))
+        found = read(document)
+        self.assertEqual(len(found.temporary), 1000)
+        self.assertTrue(any(i["target"] == "temporary" for i in found.incomplete))
+        self.assertTrue(any("past the cap" in n for n in found.notes))
 
     def test_an_id_the_skeleton_lacks_is_not_planned_with_the_nearest(self):
         document = fresh()

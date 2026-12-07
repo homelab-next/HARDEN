@@ -10,10 +10,10 @@ Halt (a change lifecycle for each mitigation the hand-over names) is the second.
 
 import re
 
-from . import __version__, contract, gates, status
+from . import __version__, contract, gates, intake, status
 from .graph import Graph
 from .model import ALONE, KEEP, STATUSES, STOP
-from .text import one_line
+from .text import one_line, safe_subject
 
 SCHEMA = "harden-plan/1"
 LIBRARY = "harden"
@@ -138,7 +138,7 @@ class _Nodes:
         return number
 
 
-def _status_of(library, mitigation):
+def status_of(library, mitigation):
     measure = library.measure(mitigation)
     return status.weakest(status.words_of(measure, library.records(mitigation))), measure
 
@@ -175,20 +175,20 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     wanted = {r["mitigation"]: r for r in handover.harden}
     not_planned = {r["mitigation"]: dict(r) for r in handover.not_planned}
     suspected = {r["mitigation"] for r in handover.if_confirmed}
-    for number in sorted(set(mitigations) - set(wanted)):
-        if isinstance(number, str) and number in suspected:
+    named = sorted({intake.mitigation_id(m) or safe_subject(m) for m in mitigations})
+    for number in sorted(set(named) - set(wanted)):
+        if number in suspected:
             defaults["suspected-flag"] = {
                 "what": "suspected-flag", "used": "a mitigation named by hand that the response plan names only as suspected is listed, not planned",
                 "why": "a mitigation of a technique only suspected is never planned (H20)",
                 "closes": "the technique confirmed in the response plan"}
-        elif isinstance(number, str) and number in library.ids():
+        elif number in library.ids():
             measure = library.measure(number)
             wanted[number] = {"mitigation": number, "name": measure.name, "where": [], "weakness": "", "findings": [],
                               "techniques": sorted({t["id"] for t in measure.techniques})}
         else:
-            text = line(str(number), 40)
-            not_planned[text] = {"mitigation": text, "why": "the skeleton has no such ID", "nearest": library.nearest(text)}
-            incomplete.add((text, f"decision:unhandled:{text}", "the ID is not in the skeleton"))
+            not_planned[number] = {"mitigation": number, "why": "the skeleton has no such ID", "nearest": library.nearest(number)}
+            incomplete.add((number, f"decision:unhandled:{number}", "the ID is not in the skeleton"))
     planned, measures = {}, {}
     for number, row in sorted(wanted.items()):
         classes, approver = rules.classes(number)
@@ -197,7 +197,7 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
                    else "training and conduct are not a change this plan makes")
             not_planned[number] = {"mitigation": number, "why": why, "nearest": []}
             continue
-        word, measure = _status_of(library, number)
+        word, measure = status_of(library, number)
         planned[number] = {"row": row, "classes": classes, "approver": approver, "status": word, "measure": measure,
                            "lockout": rules.lockout_capable(number), "irreversible": _irreversible(measure, word),
                            "below": STATUSES.index(word) < STATUSES.index(min_status)}
@@ -235,7 +235,7 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     listed = []
     for target, decision, lacks in sorted(incomplete):
         listed.append({"target": target, "decision": _unhandled(nodes, target, root), "lacks": lacks})
-        for later in (f"adopt@{target}", f"lift@{target}"):       # what waits on a temporary measure that was not understood
+        for later in (f"adopt@{target}", f"lift@{target}", f"apply-pilot@{target}"):   # what waits on what was not understood
             if later in nodes.steps:
                 nodes.rule(f"decision:unhandled:{target}", later, "H21")
         nodes.rule(f"decision:unhandled:{target}", final_id, "H21")

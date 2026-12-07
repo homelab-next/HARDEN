@@ -28,7 +28,9 @@ def _classes(library):
 
 def check(document, parsed, library):
     """(the lines as text, clean | incomplete | refused, the lines as the linter made them)."""
-    lines = lint.problems(document, clear_plan=parsed, mitigations=set(library.ids()), classes=_classes(library))
+    statuses = {m: plan.status_of(library, m)[0] for m in library.ids()}
+    lines = sorted(lint.problems(document, clear_plan=parsed, mitigations=set(library.ids()), classes=_classes(library),
+                                 statuses=statuses), key=str)
     return [str(line) for line in lines], lint.verdict(lines), lines
 
 
@@ -88,8 +90,9 @@ def build(raw, library, rules, screen, *, as_of=None, min_status="drafted", miti
     except BadInput as error:
         return None, [str(error)], 2
     found = intake.read(parsed, library, rules, screen, as_of=as_of)
+    mitigations = tuple(sorted({intake.mitigation_id(m) or intake.subject(m, library, rules, screen) for m in mitigations}))
     try:
-        made = plan.build(found, library, rules, as_of=as_of, min_status=min_status, mitigations=tuple(mitigations))
+        made = plan.build(found, library, rules, as_of=as_of, min_status=min_status, mitigations=mitigations)
     except ValueError:
         raise
     except Cycle as error:
