@@ -50,7 +50,7 @@ Dated 2026-12-06.
 - **`incomplete[].lacks` is the reader's own words;** the linter's words go in `also`.
 - **An adoption is verified (B3-7).** `verify-adopt@X` stands after `adopt@X` and before `record-owner@X`, with the same
   `only_if` as `adopt@X`; lint I16 no longer skips adopt.
-- **An unmet `only_if` is a step not applicable** (Stage C finding): it neither runs nor holds back what follows it, so
+- **An unmet `only_if` is a step not applicable** (finding of the build): it neither runs nor holds back what follows it, so
   on the default answers `record-owner@X` runs and the hand-over proceeds. The linter accepts a plan with no
   `record-owner@X` where no `adopt@X` exists, and refuses an adopt with no `record-owner@X`.
 

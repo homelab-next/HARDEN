@@ -1,27 +1,24 @@
 # HARDEN: Halt Attack Routes, Deploy Enhancements, Normalize — design of the first slice
 
-Date: 2026-12-06. Status: design, nothing built. `decisions.md` overrides this file; this file overrides `outline.md`.
+Date: 2026-12-06, revised 2026-12-07 after the final gate. Status: the first slice is built and checked by an independent
+linter; every measure is still a skeleton. `decisions.md` overrides this file; this file overrides `outline.md`.
 Package `attackharden`, command `hardenplan`, contract token `harden`. Python 3.11+, standard library only.
 
-Read before writing (read only): CLEAR (`docs/design.md`, `contract.md`, `context.md`, `testing.md`, `decisions.md`,
-`attackclear/handover.py`, `lint.py`, `danger.py`, `contract.py`, the rules files, and the real output of
-`describe --json` and of `plan attackclear/data/scenarios/phished-workstation --person-authored --json`); HUNT
-(`build.py`, the vendored skeleton and its `_meta.json`, `gaps --json`, `catalogue --json`, `status.py`,
-`docs/context.md`); Strat2Task (`catalogue.py`, the checks a catalogue snapshot must pass); the private notes on the
-contract, the data flow and the NIST gap analysis.
+Sources: the shared contract of the sibling libraries (CLEAR's `clear-plan/1` and its hand-over, HUNT's skeleton and
+`gaps`, Strat2Task's catalogue check), as `contract.md` states it, and MITRE's ATT&CK mitigations.
 
 ## Intent
 
 HARDEN turns what an incident showed into an **ordered hardening plan**: each temporary measure of the response is
 made permanent, replaced or lifted by a named owner, and the route the attacker used is closed by measures keyed to
 ATT&CK mitigation IDs. Third of four libraries: HUNT finds it, CLEAR removes it, HARDEN closes the route, ASSESS
-checks the result. HARDEN **takes no action**, makes no network contact and holds no credentials. An executor (CASE,
-another agent framework, a person) carries the plan out, and a person passes every gate.
+checks the result. HARDEN **takes no action**, makes no network contact and holds no credentials. An executor (an agent
+framework or a person) carries the plan out, and a person passes every gate.
 
 The hard part is the same as CLEAR's: **order**. A good measure in the wrong order locks administrators out, breaks
 production everywhere at once, cannot be undone, or reopens the route between the lift of a block and its fix.
 
-## Scope of this slice (the outline's H1)
+## Scope of this slice (H1 of the outline)
 
 In:
 
@@ -35,7 +32,7 @@ In:
 4. The one private overlay: `--context DIR` or `FAMILY_PRIVATE_DIR`, subfolder `harden/`.
 
 Not in, and where it goes (section 12): the telemetry kind and Deploy steps from HUNT's `gaps` (H2), the binding's
-`state` and CASE's exceptions (H2), drafted measure content (H3), `harden-outcome/1`, a ledger reader, `next` and
+`state` and an executor's exceptions (H2), drafted measure content (H3), `harden-outcome/1`, a ledger reader, `next` and
 ASSESS check IDs (H4), route analysis (H5), model drafting (H3).
 
 ## Goals
@@ -94,7 +91,7 @@ Of the plan's top level HARDEN reads `schema`, `library`, `version`, `sha256`, `
 `standing.weakest`. Of a step of `steps[]` it reads `id`, `action`, `target`, `title`, `action_effect`, `reversible`,
 `approver`, `gate`, `breaks`, `rollback`, `verify` and `after`. Nothing else is read, and no unknown key is passed on.
 
-What the outline and the contract notes expected and CLEAR does not emit:
+What was expected of CLEAR's hand-over and it does not emit:
 
 - no duration and no start time of a temporary measure; no word on whether it was ever applied (that is the
   executor's `clear-ledger/1`);
@@ -205,7 +202,8 @@ seconds on a development machine; 1,000 temporary measures in under 3 seconds; t
 
 ### 1.4 The other inputs
 
-- `--as-of YYYY-MM-DD`: the date the plan is made for. No clock is read.
+- `--as-of YYYY-MM-DD`: the date the plan is made for, a real date from 2000 to 2999. No clock is read, and CLEAR's date
+  is never used in its place (1.2, 3.4).
 - `--min-status WORD`: hold changing steps that rest on content below this status behind a decision (default
   `drafted`, so every skeleton measure is behind one).
 - `--mitigation M1032` (repeatable): plan the lifecycle of a measure with no hand-over, with `where = []`.
@@ -343,7 +341,7 @@ decision was answered with one of them (`verify-adopt@X` has **exactly** the `on
 `{decision: "decision:normalize:X", answers: ["make-permanent"]}`). `record-owner@X` has none and waits for
 `decision:normalize:X` and, where `adopt@X` is in the plan, for `verify-adopt@X`.
 
-**An unmet `only_if` is a step that is not applicable** (owner ruling, 2026-12-07, from the Stage C build). The default
+**An unmet `only_if` is a step that is not applicable** (owner ruling, 2026-12-07, from the build). The default
 answer on `keep`, `lift` or `lifted-by-clear` never offers `adopt@X`, so `adopt@X` and `verify-adopt@X` are not applicable,
 and what follows them is **not held back**: an executor treats a step whose `only_if` is unmet as done for the order
 (it neither runs nor blocks), so `record-owner@X` runs and `hand-over@plan` proceeds. A step that is applicable and
@@ -890,7 +888,7 @@ decisions a person fills, and say so in the first line.
 
 **What may be trusted when:** the skeleton and the front ends after stage A's review; the order of a plan only after
 the linter, the planner and the fuzz have each passed an adversarial review by someone who did not write them
-(`plan.md`); the content of a measure never before `reviewed`.
+(the reviews of the build); the content of a measure never before `reviewed`.
 
 ---
 
@@ -981,7 +979,7 @@ sections, kinds, `action_effect`, `reversible`, gates, roles, phases, classes, n
 | What | To | Why not now |
 |---|---|---|
 | Telemetry items by HUNT's gap type, Deploy steps, `--gaps` | H2 | the hand-over is enough to prove the order engine; HUNT's `gaps --json` (`items[] {type, title, gaps, techniques}`) is stable and waits |
-| Binding `state` (`in-place`, `partial`, `absent`, `excepted`), context parts `people`, `constraints`, `inventory`, `exceptions` | H2 | needs CASE's register export (flow gap G9) |
+| Binding `state` (`in-place`, `partial`, `absent`, `excepted`), context parts `people`, `constraints`, `inventory`, `exceptions` | H2 | needs an export of an executor's register |
 | Neighbouring techniques (same tactic, same entry point) | H2 | a selection rule that needs its own review |
 | Drafted measures, model drafting with the check-and-retry loop, review records in bulk | H3 | pilot a few before bulk; the format and checks are here |
 | `harden-outcome/1`, a reader of `clear-ledger/1` (was the measure ever applied; was it lifted), `next`, `diff` | H4 | until then every temporary measure is assumed in force, which is the cautious reading |
@@ -1029,6 +1027,41 @@ brackets); a plan that differs is refused or served incomplete as stated.
 13. **Caps are counts (I18, I21).** `TEMPORARY_CAP = 1000`, `WHERE_CAP = 5000`, `TOTAL_WHERE_CAP = 20000`; no clock.
 14. **Performance (tests, not code).** Index edges by source (`plan.build` `leaves`, `layout` `successors`); fold once
     per text in the danger screen; worst case under 10 s, 1,000 temporaries under 3 s.
+
+## 14. The final gate: what the planner side builds (the linter already holds all of it)
+
+Exact names, for the side that writes the plan and reads the input. Each line is held by the invariant in brackets.
+
+1. **Overlapping measures, one after another (H11, I17).** Of two overlapping lock-out measures (a common `where` entry,
+   or either empty) the later's `lockout-check@M`, `record-baseline@M` and `notify-affected@M` each have the earlier's
+   `verify-rollout@M` among their ancestors: add the edge `verify-rollout@earlier` to `record-baseline@later` (the
+   lock-out check and the notice follow the baseline), beside the one to `apply-pilot@later`. The change is in
+   `rules/order.toml` or the engine, as H11 is held.
+2. **No `--as-of` (I18, I29).** `as_of = input.as_of = null`, `defaults[]` has `what = "no-date"`; `due_start` is CLEAR's
+   date where usable, `due = due_start + due_in_days` or `null`, `overdue = false`. CLEAR's date is never the plan's
+   date. A date is real from 2000 to 2999 (CLEAR's and `--as-of` alike; anything else is no date).
+3. **Unknown or shared rows (I18).** A row with no step in the input, a shared step ID or an empty `target` gets
+   `min(default, every action's period)` days (7), halved at `HIGH` (3); `period_why` says why.
+4. **Severity (I05).** `declaration.severity` present and `null` or not a word reads `CRITICAL`; only an absent key is `LOW`.
+5. **Option and breaks text (I06, I20).** With `candidates = []` the `lift` option's `means` holds `no measure of this
+   plan covers its target; nothing is verified before it`; an empty `breaks` of a row or a changing step is `(not stated)`.
+6. **The plain plan (I31, I04).** The caller always builds the plain plan (the plan made from the same input and flags
+   without a pack; with no pack, the plan itself) and passes it as `plain` to the linter, whatever the plan says of a
+   `context` block. A step's `second` is never its `approver`.
+7. **One screen (I30, 6.1 to 6.3).** `rules/danger.toml` holds exactly the lists of 6.1 to 6.3, class by class, in order;
+   the joined weakness and every pack text are screened by them after joining; a pack item that fails is left out and
+   named under `context.refused`, never a reason to refuse the plan.
+8. **Lines (design 5.1).** Whatever the linter's lines say reaches the CLI, MCP and Markdown as one line each, never
+   copied from the plan; MCP `refused` carries each line as it is.
+9. **Rules hash (8, I29).** `rules_sha256` is the one value 8 defines; `hash rules` (CLI and MCP) prints it; `check`
+   reports a review naming another hash. The linter's caller passes it as `rules_sha256`.
+10. **Reviews (8, I32).** `status.of` never computes `reviewed` or `tested` from `data/records/`; the highest status is
+    `drafted`; the linter's caller passes `authenticated` (empty).
+11. **The hand-back (3.3, I22, I33).** `wait_for` names as 3.3 gives them (at most 20, `scope-unhandled@plan`,
+    `review-coverage@N`); `handover.hardening_handback` where any `wait_for` is not empty; the reader refuses (exit 2) a
+    CLEAR plan that has a `hardening` key. A contract test, where CLEAR is beside the repository, runs CLEAR's reader on
+    every shipped scenario's plan, a cut scope and a plan with more than twenty covering measures, and asserts that every
+    CLEAR-lifted row with a `wait_for` is read and held.
 
 ## Questions for the owner (the default is used unless told otherwise)
 
