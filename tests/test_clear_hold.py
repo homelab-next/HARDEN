@@ -29,7 +29,7 @@ def held(made):
     """What CLEAR's reader makes of a plan: its rows, by the step they hold."""
     path = tmp() / "harden-plan.json"
     path.write_text(json.dumps(made), encoding="utf-8")
-    rows, notes, _ = reader().read(str(path))
+    rows, notes, *_ = reader().read(str(path))
     return {(r["lift"] or r["target"]): r for r in rows}, notes
 
 
