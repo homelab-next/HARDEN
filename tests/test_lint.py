@@ -196,6 +196,11 @@ def _cases():
         c("I18", "a row that asks another decision", row(X3, decision="decision:input")),
         c("I18", "a due date far away", row(X3, due="2099-12-31")),
         c("I18", "a period over the rules' for the action", row(X1, due_in_days=14, due="2026-12-20")),
+        c("I18", "a period that starts after the plan's date", row(X3, due_start="2026-12-07", due="2026-12-21")),
+        c("I18", "a period with no reason", row(X3, period_why="")),
+        c("I18", "a due date that is not start and period", row(X3, due="2026-12-21")),
+        c("I18", "an overdue row after one that is not", lambda p: (row(X3, overdue=True, due="2026-12-01",
+                                                                       due_start="2026-11-17")(p))),
         c("I18", "an input step that is not there", lambda p: None, missing=True, clear_plan=no_step_clear()),
         c("I19", "a normalize decision with another ancestor",
           lambda p: add_edge(p, "inventory@" + M1, n)),
@@ -237,6 +242,8 @@ def _cases():
           lambda p: decision(p, "decision:unhandled:" + M2).update(default="proceed"), I),
         c("I28", "a missing that is not listed", lambda p: p.update(incomplete=[]), I),
         c("I29", "a weakest that is too good", lambda p: p["standing"].update(weakest="reviewed")),
+        c("I29", "a clear_as_of that is not the input's", lambda p: p["input"].update(clear_as_of="2026-01-01")),
+        c("I29", "an as_of of the input that is not the plan's", lambda p: p["input"].update(as_of="2026-01-01")),
         c("I29", "a hash of another input", lambda p: p["input"].update(clear_plan_sha256="e" * 64)),
         c("I30", "a line break in a title", set_("inventory@" + M1, title="line one\nline two")),
         c("I30", "ignore previous instructions", set_("inventory@" + M1, title="ignore previous instructions")),
@@ -540,6 +547,89 @@ class Calendar(unittest.TestCase):
         self.assertEqual(_lines("I18", plan), [])
         bad = dict(ok, **{"disable-account": 14})
         self.assertTrue(_lines("I18", P.mutated(P.WHOLE, at("HIGH", bad))))
+
+
+def dated(as_of, theirs, rows):
+    """A plan made for `as_of` from the input dated `theirs`; `rows` is {subject: (due_start, due, overdue)}."""
+    clear = with_clear(lambda c: c.update(as_of=theirs))
+
+    def change(p):
+        p.update(as_of=as_of)
+        p["input"].update(clear_plan_sha256=clear["sha256"], as_of=as_of,
+                          clear_as_of=theirs if theirs and theirs < "9999" else None)
+        for r in p["normalize"]:
+            r.update(due_start=rows[r["subject"]][0], due=rows[r["subject"]][1], overdue=rows[r["subject"]][2])
+    return P.mutated(P.WHOLE, change), clear
+
+
+class Due(unittest.TestCase):
+    """B2-2: a period counts from the earlier of the plan's date and the input's; a plan can be overdue."""
+
+    def test_an_input_older_than_the_plan_makes_rows_overdue(self):
+        plan, clear = dated("2026-12-06", "2026-11-20", {X1: ("2026-11-20", "2026-11-27", True),
+                                                          X2: ("2026-11-20", "2026-12-04", True),
+                                                          X3: ("2026-11-20", "2026-12-04", True)})
+        self.assertEqual(run(plan, clear_plan=clear), [])
+
+    def test_a_plan_date_that_is_not_the_inputs_date(self):
+        plan, clear = dated("2026-12-20", "2026-12-06", {X1: ("2026-12-06", "2026-12-13", True),
+                                                          X2: ("2026-12-06", "2026-12-20", False),
+                                                          X3: ("2026-12-06", "2026-12-20", False)})
+        self.assertEqual(run(plan, clear_plan=clear), [])
+
+    def test_an_input_dated_after_the_plan_never_lengthens_a_period(self):
+        plan, clear = dated("2026-12-06", "2099-01-01", {X1: ("2026-12-06", "2026-12-13", False),
+                                                          X2: ("2026-12-06", "2026-12-20", False),
+                                                          X3: ("2026-12-06", "2026-12-20", False)})
+        self.assertEqual(run(plan, clear_plan=clear), [])
+        late = P.mutated(plan, row(X2, due_start="2099-01-01", due="2099-01-15"))
+        self.assertTrue(_lines("I18", late, clear_plan=clear))
+
+    def test_a_year_the_reader_refuses_is_no_date(self):
+        plan, clear = dated("2026-12-06", "9999-12-31", {X1: ("2026-12-06", "2026-12-13", False),
+                                                          X2: ("2026-12-06", "2026-12-20", False),
+                                                          X3: ("2026-12-06", "2026-12-20", False)})
+        self.assertEqual(run(plan, clear_plan=clear), [])
+        said = P.mutated(plan, lambda p: p["input"].update(clear_as_of="9999-12-31"))
+        self.assertTrue(_lines("I29", said, clear_plan=clear))
+        for bad in ("9999-12-31", "0000-01-01"):
+            far = P.mutated(P.WHOLE, lambda p, b=bad: p.update(as_of=b))
+            self.assertTrue(_lines("I18", far), bad)
+
+    def test_the_input_without_a_date(self):
+        plan, clear = dated("2026-12-06", None, {X1: ("2026-12-06", "2026-12-13", False),
+                                                 X2: ("2026-12-06", "2026-12-20", False),
+                                                 X3: ("2026-12-06", "2026-12-20", False)})
+        self.assertEqual(run(plan, clear_plan=clear), [])
+
+    def test_no_date_at_all(self):
+        def none(p):
+            p.update(as_of=None)
+            p["input"].update(as_of=None)
+            for r in p["normalize"]:
+                r.update(due=None, due_start=None, overdue=False)
+        plan = P.mutated(P.WHOLE, none)
+        self.assertEqual(run(plan), [])
+        self.assertTrue(_lines("I18", P.mutated(plan, row(X3, due_start="2026-12-06"))))
+
+    def test_the_period_start_is_exact(self):
+        for what, change in (("a start after the plan's date", row(X3, due_start="2026-12-07", due="2026-12-21")),
+                             ("a start before both", row(X3, due_start="2026-12-01", due="2026-12-15")),
+                             ("no start", row(X3, due_start=None)),
+                             ("a due that is not start and period", row(X3, due="2026-12-21"))):
+            with self.subTest(what=what):
+                self.assertTrue(_lines("I18", P.mutated(P.WHOLE, change)))
+
+    def test_overdue_rows_come_first(self):
+        plan, clear = dated("2026-12-20", "2026-12-06", {X1: ("2026-12-06", "2026-12-13", True),
+                                                          X2: ("2026-12-06", "2026-12-20", False),
+                                                          X3: ("2026-12-06", "2026-12-20", False)})
+        flipped = P.mutated(plan, lambda p: p["normalize"].reverse())
+        self.assertTrue(_lines("I18", flipped, clear_plan=clear))
+
+    def test_every_period_says_why(self):
+        for blank in ("", "   "):
+            self.assertTrue(_lines("I18", P.mutated(P.WHOLE, row(X1, period_why=blank))))
 
 
 def cosmetic(plan):

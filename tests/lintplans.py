@@ -156,7 +156,8 @@ def _temporary(x, owner, target, covering, clear_lifts):
 
 def _row(x, owner, target, action, clear_lifts, clear_lift, days):
     return {"subject": x, "clear_step": x, "action": action, "target": target, "title": "Held measure " + x,
-            "state": "assumed-in-force", "owner": owner, "due": plus(days), "due_in_days": days, "overdue": False,
+            "state": "assumed-in-force", "owner": owner, "due": plus(days), "due_start": AS_OF, "due_in_days": days,
+            "period_why": "%d days: the rules' period for %s" % (days, action), "overdue": False,
             "clear_lifts": clear_lifts, "clear_lift": clear_lift, "decision": "decision:normalize:" + x,
             "candidates": [], "breaks": "Whatever it held back.", "rollback": "Put it back.", "labels_defaulted": []}
 
@@ -198,7 +199,7 @@ def _base_top(measures, normalize, incomplete=(), clear_incomplete=0):
         "input": {"clear_plan_sha256": CLEAR_PLAN["sha256"], "clear_plan_hash_ok": True, "clear_version": "0.1.0",
                   "record_id": "rec-1", "record_sha256": "b" * 64, "record_confirmed": True,
                   "attack_version": "20.1", "severity": "MODERATE", "return_to_hunt": False,
-                  "clear_incomplete": clear_incomplete},
+                  "clear_incomplete": clear_incomplete, "as_of": AS_OF, "clear_as_of": AS_OF},
         "content_sha256": "c" * 64, "rules_sha256": "d" * 64, "attack_version": "20.1",
         "standing": {"weakest": "skeleton", "counts": {"skeleton": len(measures)}, "rules": "drafted"},
         "defaults": [], "incomplete": list(incomplete), "normalize": normalize, "measures": measures,
@@ -281,7 +282,7 @@ def _empty(with_temporary):
 
 
 EMPTY = _empty(False)
-EMPTY["input"].update(clear_plan_sha256=None, clear_plan_hash_ok=False, clear_version=None, record_id=None,
+EMPTY["input"].update(clear_as_of=None, clear_plan_sha256=None, clear_plan_hash_ok=False, clear_version=None, record_id=None,
                       record_sha256=None, attack_version=None, record_confirmed=False)
 seal(EMPTY)
 SUSPECTED = _empty(True)

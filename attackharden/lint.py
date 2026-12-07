@@ -111,14 +111,14 @@ _SHAPE = {
     "schema": "s", "library": "s", "version": "s", "sha256": "s", "as_of": "n", "min_status": "s",
     "input": ("D", {"clear_plan_sha256": "n", "clear_plan_hash_ok": "b", "clear_version": "n", "record_id": "n",
                     "record_sha256": "n", "record_confirmed": "b", "attack_version": "n", "severity": "s",
-                    "return_to_hunt": "b", "clear_incomplete": "i", "as_of": "n", "clear_as_of": "n"},
-              frozenset({"as_of", "clear_as_of"})),
+                    "return_to_hunt": "b", "clear_incomplete": "i", "as_of": "n", "clear_as_of": "n"}),
     "content_sha256": "s", "rules_sha256": "s", "attack_version": "s",
     "standing": ("D", {"weakest": "s", "counts": ("M", "i"), "rules": "s"}),
     "defaults": ("L", ("D", {"what": "s", "used": "s", "why": "s", "closes": "s"})),
     "incomplete": ("L", ("D", {"target": "s", "decision": "s", "lacks": "s"})),
     "normalize": ("L", ("D", {"subject": "s", "clear_step": "s", "action": "s", "target": "s", "title": "s",
-                              "state": "s", "owner": "s", "due": "n", "due_in_days": "i", "overdue": "b",
+                              "state": "s", "owner": "s", "due": "n", "due_start": "n", "due_in_days": "i",
+                              "period_why": "s", "overdue": "b",
                               "clear_lifts": "b", "clear_lift": "n", "decision": "s", "candidates": ("L", "s"),
                               "breaks": "s", "rollback": "s", "labels_defaulted": ("L", "s")})),
     "measures": ("L", ("D", {"mitigation": "s", "name": "s", "classes": ("L", "s"), "status": "s",
@@ -352,11 +352,11 @@ def _safe(text):
 
 
 def _date(text):
-    """(year, month, day) of a real date written YYYY-MM-DD, else None."""
+    """(year, month, day) of a real date written YYYY-MM-DD, from year 1 to 9998, else None."""
     if not isinstance(text, str) or not _DATE.fullmatch(text):
         return None
     y, m, d = int(text[:4]), int(text[5:7]), int(text[8:])
-    return (y, m, d) if y >= 1 and 1 <= m <= 12 and 1 <= d <= _month_days(y, m) else None
+    return (y, m, d) if 1 <= y <= 9998 and 1 <= m <= 12 and 1 <= d <= _month_days(y, m) else None
 
 
 def _month_days(y, m):
@@ -993,13 +993,30 @@ class _Lint:
         """Whether the steps that share one ID are not all the same step."""
         return len({json.dumps(s, sort_keys=True, ensure_ascii=True, default=str) for s in steps}) > 1
 
+    def period_start(self):
+        """The day a period counts from: the earlier of the plan's date and the input's, never the input's if later.
+
+        None where the plan has no date. The input's own date counts only as a real date from 0001 to 9998."""
+        as_of = self.plan.get("as_of")
+        if not isinstance(as_of, str) or _date(as_of) is None:
+            return None
+        theirs = self.clear.get("as_of") if isinstance(self.clear, dict) else (
+            self.plan["input"].get("clear_as_of") if isinstance(self.plan.get("input"), dict) else None)
+        return min(as_of, theirs) if isinstance(theirs, str) and _date(theirs) is not None else as_of
+
     def i18(self):
         rows = _dicts(self.plan.get("normalize"))
         as_of = self.plan.get("as_of")
+        if as_of is not None and _date(as_of) is None:
+            self.add("I18 as_of %s is not a date from 0001 to 9998" % _q(as_of))
+        start = self.period_start()
+        late = False
         for r in rows:
             sub = _q(r.get("subject"))
             if r.get("owner") not in ROLES:
                 self.add("I18 the row %s has an owner that is no role" % sub)
+            if not _text(r.get("period_why")).strip():
+                self.add("I18 the row %s gives no reason for its period" % sub)
             days = r.get("due_in_days")
             if not isinstance(days, int) or isinstance(days, bool) or days < 1:
                 self.add("I18 the row %s has due_in_days under 1" % sub)
@@ -1009,17 +1026,25 @@ class _Lint:
                     cap = max(1, cap // 2)
                 if days > cap:
                     self.add("I18 the row %s has a period of %d days, longer than the %d the rules give" % (sub, days, cap))
-            due = r.get("due")
-            if as_of is None:
-                if due is not None or r.get("overdue") is True:
-                    self.add("I18 the row %s has a due date or is overdue with no as_of" % sub)
-            elif due is None or not _DATE.match(str(due)):
-                self.add("I18 the row %s has no due date although as_of is set" % sub)
-            elif isinstance(as_of, str) and r.get("overdue") != (as_of > due):
-                self.add("I18 the row %s says overdue wrongly" % sub)
-            if isinstance(as_of, str) and due is not None and isinstance(days, int) \
-                    and _plus_days(as_of, days) != due:
-                self.add("I18 the due date of the row %s is not the date of the plan and its period" % sub)
+            due, begun = r.get("due"), r.get("due_start")
+            if start is None:
+                if due is not None or begun is not None or r.get("overdue") is True:
+                    self.add("I18 the row %s has a due date, a period start or is overdue with no date" % sub)
+            else:
+                if begun != start:
+                    self.add("I18 the row %s starts its period on %s, not on the earlier of the plan's date and the input's"
+                             % (sub, _q(begun)))
+                if due is None or not _DATE.match(str(due)):
+                    self.add("I18 the row %s has no due date although as_of is set" % sub)
+                else:
+                    if isinstance(begun, str) and isinstance(days, int) and _plus_days(begun, days) != due:
+                        self.add("I18 the due date of the row %s is not the start of its period and its period" % sub)
+                    if r.get("overdue") != (as_of > due):
+                        self.add("I18 the row %s says overdue wrongly" % sub)
+            if r.get("overdue") is True and late:
+                self.add("I18 the overdue row %s comes after a row that is not overdue" % sub)
+            if r.get("overdue") is False:
+                late = True
             dec = r.get("decision")
             if dec != "decision:normalize:%s" % r.get("subject"):
                 self.add("I18 the row %s has the decision %s, not its own decision:normalize" % (sub, _q(dec)))
@@ -1330,6 +1355,11 @@ class _Lint:
                 self.add("I29 the plan names an input and none was given to the linter; its source cannot be checked")
         if isinstance(self.clear, dict):
             inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
+            if inp.get("as_of") != plan.get("as_of"):
+                self.add("I29 input.as_of is not the date of the plan")
+            theirs = self.clear.get("as_of")
+            if inp.get("clear_as_of") != (theirs if isinstance(theirs, str) and _date(theirs) is not None else None):
+                self.add("I29 input.clear_as_of is not the input's own date (null where it is no date from 0001 to 9998)")
             if not _hashable(self.clear):
                 # the input cannot be hashed: its hash is not verified, and the plan says exactly that
                 if inp.get("clear_plan_sha256") is not None or inp.get("clear_plan_hash_ok") is not False:
