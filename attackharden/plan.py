@@ -254,7 +254,8 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
 
     final = nodes.step("hand-over", "plan", who="incident-lead", status_word="skeleton")
     assert final == HANDOVER
-    leaves = sorted(n for n in nodes.every() if n != final and not any(a == n for a, _, _ in nodes.edges))
+    sources = {a for a, _, _ in nodes.edges}                    # edges are indexed by their source, never scanned again
+    leaves = sorted(n for n in nodes.every() if n != final and n not in sources)
     for leaf in leaves:
         nodes.rule(leaf, final, "H22")
 
@@ -486,12 +487,19 @@ def layout(nodes):
     phases = ("coordinate", "normalize", "prepare", "pilot", "rollout", "verify", "record", "handover")
     steps.sort(key=lambda s: (s["wave"], phases.index(s["phase"]), s["id"]))
     decided = nodes.decided
-    successors = {n: sorted(b for a, b, _ in kept if a == n) for n in names}
+    successors = {n: [] for n in names}
+    for a, b, _ in kept:
+        successors[a].append(b)
+    for found in successors.values():
+        found.sort()
+    asked = {}
+    for number, found in nodes.steps.items():
+        if found["only_if"]:
+            asked.setdefault(found["only_if"]["decision"], []).append(number)
     decisions = []
     for number in sorted(decided):
         d = dict(decided[number])
-        d["blocks"] = successors[number] if d["default"] == STOP else sorted(
-            s for s in nodes.steps if nodes.steps[s]["only_if"] and nodes.steps[s]["only_if"]["decision"] == number)
+        d["blocks"] = successors[number] if d["default"] == STOP else sorted(asked.get(number, ()))
         if d["options"] is None:
             d["options"] = [{"answer": "proceed", "means": ANSWERS["proceed"], "unblocks": successors[number]},
                             {"answer": STOP, "means": ANSWERS[STOP], "unblocks": []}]

@@ -152,6 +152,15 @@ class Scope(unittest.TestCase):
         self.assertEqual(len(made["measures"][0]["where"]), 5000)
         self.assertTrue(any(r["lacks"] == "scope: 3000 hosts left out" for r in made["incomplete"]))
 
+    def test_a_measure_that_is_not_planned_has_no_scope_in_the_plan_and_none_is_counted(self):
+        rows = [{"mitigation": "M1017", "where": [f"device:u{i:05d}" for i in range(6000)]},
+                {"mitigation": "M1018", "where": [f"device:{i:05d}" for i in range(5000)]},
+                {"mitigation": "M1025", "where": [f"device:{i:05d}" for i in range(5000)]},
+                {"mitigation": "M1026", "where": [f"device:{i:05d}" for i in range(5000)]},
+                {"mitigation": "M1027", "where": [f"device:{i:05d}" for i in range(5000)]}]
+        made, lines, code = self.cut(rows)
+        self.assertEqual(code, 0, lines[:3])
+
     def test_the_total_over_all_measures_is_twenty_thousand(self):
         rows = [{"mitigation": m, "where": [f"device:{m}-{i:04d}" for i in range(5000)]}
                 for m in ("M1018", "M1025", "M1026", "M1027", "M1028")]

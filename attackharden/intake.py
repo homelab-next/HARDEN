@@ -13,7 +13,7 @@ import re
 from collections import Counter
 
 from . import contract
-from .model import EFFECTS, REVERSIBLE, ROLES, SEVERITIES, BadInput
+from .model import ALONE, EFFECTS, REVERSIBLE, ROLES, SEVERITIES, BadInput
 from .text import one_line, safe_subject
 
 SCHEMA = "clear-plan/1"
@@ -304,9 +304,14 @@ class _Reader:
                 into["weakness"].add(weakness)
         # the caps: targets first, then the others in string order, per measure and then in all
         kept, short = {}, {}
-        budget = TOTAL_WHERE_CAP - sum(len(row["where"] & targets) for row in merged.values())
+        # a measure that is not planned (a class of people, or no measure) has no scope in the plan: none is counted
+        counted = {n: r for n, r in merged.items() if not set(self.rules.classes(n)[0]) & set(ALONE)}
+        budget = TOTAL_WHERE_CAP - sum(len(row["where"] & targets) for row in counted.values())
         total_cut = 0
         for number, row in sorted(merged.items()):
+            if number not in counted:
+                kept[number], short[number] = set(row["where"]), 0
+                continue
             keep = row["where"] & targets
             others = sorted(row["where"] - keep)
             take = others[:max(0, WHERE_CAP - len(keep))]
