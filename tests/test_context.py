@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import os
 import shutil
 import unittest
 from pathlib import Path
@@ -87,9 +88,9 @@ class Reading(unittest.TestCase):
             "harden/other.toml": "= broken", "context.toml": "= broken", "proposals/p.toml": "= broken"})
         opened = []
         real = context._read_file
-        with mock.patch.object(context, "_read_file", side_effect=lambda p, *a: (opened.append(Path(p)), real(p, *a))[1]):
+        with mock.patch.object(context, "_read_file", side_effect=lambda p, *a, **k: (opened.append(Path(p)), real(p, *a, **k))[1]):
             pack = read(root)
-        self.assertEqual(opened, [root / "harden" / "binding.toml"])
+        self.assertEqual(opened, [Path("binding.toml")])       # looked up in the opened harden/ directory, nothing else
         self.assertEqual(pack.days, 7)
 
     def test_a_link_is_not_followed(self):
@@ -273,16 +274,60 @@ class Using(unittest.TestCase):
     def test_lint_of_a_plan_with_a_pack_checks_it_against_the_plain_plan_it_rebuilds(self):
         path = tmp() / "plan.json"
         path.write_text(run("plan", "--from", str(FIXTURE), "--as-of", AS_OF, "--json", "--context", str(GOOD))[1], encoding="utf-8")
-        self.assertEqual(run("lint", str(path), "--from", str(FIXTURE))[0], 0)
+        self.assertEqual(run("lint", str(path), "--from", str(FIXTURE), "--as-of", AS_OF)[0], 0)
         edited = json.loads(path.read_text(encoding="utf-8"))
         for s in edited["steps"]:
             if s["id"] == "apply-pilot@M1032":
                 s["gate"] = "approve"
         from attackharden import plan
         path.write_text(json.dumps(plan.seal(edited)), encoding="utf-8")
-        code, out, _ = run("lint", str(path), "--from", str(FIXTURE))
+        code, out, _ = run("lint", str(path), "--from", str(FIXTURE), "--as-of", AS_OF)
         self.assertEqual(code, 1)
         self.assertIn("I05", out)
+
+
+class OpenedFolder(unittest.TestCase):
+    def test_the_folder_and_what_is_in_it_are_opened_without_following_a_link_and_from_the_opened_directory(self):
+        root = pack_in('[measure.M1032]\nhow = "Set it."\n')
+        calls = []
+        real = os.open
+
+        def recording(path, flags, *a, **k):
+            calls.append((str(path), flags, k.get("dir_fd")))
+            return real(path, flags, *a, **k)
+        with mock.patch("os.open", side_effect=recording):
+            pack = context.read(root, LIBRARY, SCREEN)
+        self.assertEqual(pack.how, {"M1032": "Set it."})
+        for flag in (os.O_NOFOLLOW, os.O_DIRECTORY):
+            self.assertTrue(any(c[0] == str(root) and c[1] & flag for c in calls), calls)
+        for name in ("harden", "binding.toml"):
+            self.assertTrue(any(c[0] == name and c[1] & os.O_NOFOLLOW and c[2] is not None for c in calls), (name, calls))
+
+    def test_a_link_for_harden_or_the_binding_is_not_read(self):
+        elsewhere = tmp() / "e2"
+        elsewhere.mkdir()
+        (elsewhere / "binding.toml").write_text('[measure.M1032]\nhow = "From the link."\n', encoding="utf-8")
+        root = tmp() / "ctx2"
+        root.mkdir()
+        os.symlink(elsewhere, root / "harden")
+        pack = context.read(root, LIBRARY, SCREEN)
+        self.assertEqual(pack.how, {})
+        self.assertTrue(any("link" in n for n in pack.block["notes"]))
+        inner = tmp() / "ctx4"
+        (inner / "harden").mkdir(parents=True)
+        os.symlink(elsewhere / "binding.toml", inner / "harden" / "binding.toml")
+        pack = context.read(inner, LIBRARY, SCREEN)
+        self.assertEqual(pack.how, {})
+        self.assertTrue(any("link" in n for n in pack.block["notes"]))
+
+    def test_the_private_note_is_added_only_where_a_binding_was_read(self):
+        root = tmp() / "ctx3"
+        (root / "harden").mkdir(parents=True)
+        os.symlink(root / "nothing", root / "harden" / "binding.toml")
+        made = serve.build(FIXTURE.read_bytes(), LIBRARY, RULES, SCREEN, as_of=AS_OF, context=context.read(root, LIBRARY, SCREEN))[0]
+        self.assertFalse(any("private:" in n for n in made.get("context", {}).get("notes", [])), made.get("context"))
+        made = serve.build(FIXTURE.read_bytes(), LIBRARY, RULES, SCREEN, as_of=AS_OF, context=read(pack_in('[measure.M1032]\nhow = "Set it."\n')))[0]
+        self.assertTrue(any("private:" in n for n in made["context"]["notes"]))
 
 
 class Public(unittest.TestCase):

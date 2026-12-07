@@ -64,16 +64,25 @@ def folder(flag, environ):
     return Path(given) if isinstance(given, str) and given else None
 
 
-def _read_file(path, cap=FILE_CAP):
-    """The bytes of a regular file that is not a link, at most cap + 1 of them; None where it is not one. The file is
-    opened without following a link and its kind is asked of the open file, so no link swapped in between a check and
-    the open is read."""
+def _open(name, flags, parent=None):
+    """A file descriptor of `name` opened without following a link (O_NOFOLLOW), from the directory `parent` that is
+    already open where one is given; None where it is not there, is a link, or is not what `flags` ask for."""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        return os.open(name, flags | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent) if parent is not None else \
+            os.open(name, flags | os.O_NOFOLLOW | os.O_CLOEXEC)
     except OSError as error:
         if error.errno in (errno.ELOOP, errno.ENOENT, errno.ENOTDIR, errno.ENXIO):
             return None
         raise
+
+
+def _read_file(name, cap=FILE_CAP, parent=None):
+    """The bytes of a regular file that is not a link, at most cap + 1 of them; None where it is not one. The file is
+    opened without following a link and its kind is asked of the open file, so no link swapped in between a check and
+    the open is read. With `parent` (an open directory) the name is looked up in that directory."""
+    fd = _open(name, os.O_RDONLY | os.O_NONBLOCK, parent)
+    if fd is None:
+        return None
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             return None
@@ -139,31 +148,35 @@ def read(path, library, screen):
     pack = Pack()
     notes = pack.block["notes"]
     root = Path(path)
-    if root.is_symlink() or not root.is_dir():
+    top = _open(root, os.O_RDONLY | os.O_DIRECTORY)
+    if top is None:
         notes.append("the context folder is not a folder, or is a link: nothing is read")
         return pack
-    for name, folder_ in UNUSED:
-        part = root / name
-        if part.is_symlink() or (part.is_dir() if folder_ else part.is_file()):
-            pack.block["unused"].append(f"{name}: read from H2")
-    here = root / "harden"
-    if here.is_symlink():
-        notes.append("harden is a link, which is not read through")
-        return pack
-    if not here.is_dir():
-        notes.append("the folder has no harden/ part: the plan is the plain one")
-        return pack
-    binding = here / "binding.toml"
-    if binding.is_symlink():
-        notes.append("harden/binding.toml is a link, which is not read through")
-        return pack
     try:
-        raw = _read_file(binding)
-    except OSError:
-        raw = None
-    if raw is None:
-        notes.append("harden/binding.toml is not there")
-        return pack
+        for name, folder_ in UNUSED:
+            part = root / name
+            if part.is_symlink() or (part.is_dir() if folder_ else part.is_file()):
+                pack.block["unused"].append(f"{name}: read from H2")
+        here = _open("harden", os.O_RDONLY | os.O_DIRECTORY, top)
+        if here is None:
+            if (root / "harden").is_symlink():
+                notes.append("harden is a link, which is not read through")
+            else:
+                notes.append("the folder has no harden/ part: the plan is the plain one")
+            return pack
+        try:
+            try:
+                raw = _read_file("binding.toml", parent=here)
+            except OSError:
+                raw = None
+            if raw is None:
+                notes.append("harden/binding.toml is a link, which is not read through"
+                             if os.path.islink(root / "harden" / "binding.toml") else "harden/binding.toml is not there")
+                return pack
+        finally:
+            os.close(here)
+    finally:
+        os.close(top)
     if len(raw) > FILE_CAP:
         notes.append(f"harden/binding.toml is over {FILE_CAP} bytes and is left out")
         return pack
@@ -409,6 +422,7 @@ def lay(made, pack, rules):
     block["unused"], block["defaults"] = sorted(set(block["unused"])), sorted(set(block["defaults"]))
     # a plan made with a pack holds the organisation's own words: the plan's shape has no key for a mark (the linter
     # refuses an unknown one), so the block says so in its notes, as the answers of the commands and the server do
-    block["notes"].append(PRIVATE_NOTE)
+    if block["pack_sha256"] is not None:        # only where a binding was read: a pack that read nothing holds nothing private
+        block["notes"].append(PRIVATE_NOTE)
     found["context"] = block
     return plan.seal(found)
