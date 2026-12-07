@@ -55,10 +55,10 @@ class TheRules(unittest.TestCase):
 
 
 class TheActions(unittest.TestCase):
-    def test_the_sixteen_actions_ten_of_the_lifecycle_five_of_normalize_and_the_hand_over(self):
-        self.assertEqual(len(RULES.actions), 16)
+    def test_the_seventeen_actions_ten_of_the_lifecycle_six_of_normalize_and_the_hand_over(self):
+        self.assertEqual(len(RULES.actions), 17)
         kinds = [a.kind for a in RULES.actions.values()]
-        self.assertEqual((kinds.count("halt"), kinds.count("normalize"), kinds.count("coordinate")), (10, 5, 1))
+        self.assertEqual((kinds.count("halt"), kinds.count("normalize"), kinds.count("coordinate")), (10, 6, 1))
         self.assertIn("hand-over", RULES.actions)
 
     def test_every_text_is_one_line_with_no_command_shape_and_no_denied_term(self):

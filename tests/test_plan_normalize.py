@@ -158,7 +158,7 @@ class Steps(unittest.TestCase):
     def test_the_default_of_every_decision_on_a_temporary_measure_blocks_no_lift(self):
         for subject in NO_LIFT:
             self.assertEqual(decision(self.plan, f"decision:normalize:{subject}")["blocks"],
-                             sorted([f"adopt@{subject}", f"lift@{subject}"]))
+                             sorted([f"adopt@{subject}", f"verify-adopt@{subject}", f"lift@{subject}"]))
 
     def test_the_linter_is_clean(self):
         self.assertEqual(problems(self.plan, fresh()), [])

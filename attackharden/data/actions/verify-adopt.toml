@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Verify adopt"
+kind = "normalize"
+phase = "verify"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+do = "Check that the measure now stands as a permanent one, that its owner has accepted it, and that it still does what the temporary measure did."
+verify = "The permanent measure is in force on its target, and its owner is named."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

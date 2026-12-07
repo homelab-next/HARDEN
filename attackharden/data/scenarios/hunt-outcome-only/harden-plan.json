@@ -47,7 +47,8 @@
      "means": "The temporary measure becomes a permanent one with an owner.",
      "unblocks": [
       "adopt@isolate-host@device:ws-0377",
-      "record-owner@isolate-host@device:ws-0377"
+      "record-owner@isolate-host@device:ws-0377",
+      "verify-adopt@isolate-host@device:ws-0377"
      ]
     },
     {
@@ -63,7 +64,8 @@
    ],
    "default": "keep in force",
    "blocks": [
-    "adopt@isolate-host@device:ws-0377"
+    "adopt@isolate-host@device:ws-0377",
+    "verify-adopt@isolate-host@device:ws-0377"
    ],
    "due": "2026-12-13"
   },
@@ -110,10 +112,10 @@
  "edges": [
   {
    "from": "adopt@isolate-host@device:ws-0377",
-   "to": "record-owner@isolate-host@device:ws-0377",
+   "to": "verify-adopt@isolate-host@device:ws-0377",
    "kind": "lifecycle",
-   "rule": "H19",
-   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
   },
   {
    "from": "confirm-in-force@isolate-host@device:ws-0377",
@@ -156,6 +158,13 @@
    "kind": "rule",
    "rule": "H22",
    "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "verify-adopt@isolate-host@device:ws-0377",
+   "to": "record-owner@isolate-host@device:ws-0377",
+   "kind": "lifecycle",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
   }
  ],
  "handover": {
@@ -258,9 +267,9 @@
   }
  ],
  "not_planned": [],
- "rules_sha256": "313073948832c13478dc4d5a40fcc0574d07f9d7f201c651a0081825ece73a36",
+ "rules_sha256": "2bc84f863c5b6ff1a1ab4c6848d48cf443356544d226ad466ee3eaabfb5920ab",
  "schema": "harden-plan/1",
- "sha256": "56935c7698968fee554491cd0e7fb3a7acb3d304c5d865fd8208ae4e1cb93558",
+ "sha256": "3f39de97e2ec6f2ac903dccbe9a2cfe9e2f6c7e076ecc6f568af2c0c9f92f45e",
  "standing": {
   "weakest": "skeleton",
   "counts": {},
@@ -342,11 +351,11 @@
    ]
   },
   {
-   "id": "record-owner@isolate-host@device:ws-0377",
-   "action": "record-owner",
+   "id": "verify-adopt@isolate-host@device:ws-0377",
+   "action": "verify-adopt",
    "subject": "isolate-host@device:ws-0377",
    "kind": "normalize",
-   "phase": "record",
+   "phase": "verify",
    "wave": 4,
    "action_effect": "read-only",
    "reversible": "yes",
@@ -355,6 +364,44 @@
    "second": null,
    "after": [
     "adopt@isolate-host@device:ws-0377"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:ws-0377",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Verify adopt",
+   "do": "Check that the measure now stands as a permanent one, that its owner has accepted it, and that it still does what the temporary measure did.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The permanent measure is in force on its target, and its owner is named.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "record-owner@isolate-host@device:ws-0377",
+   "action": "record-owner",
+   "subject": "isolate-host@device:ws-0377",
+   "kind": "normalize",
+   "phase": "record",
+   "wave": 5,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-adopt@isolate-host@device:ws-0377"
    ],
    "only_if": null,
    "title": "Record owner",
@@ -380,7 +427,7 @@
    "subject": "plan",
    "kind": "coordinate",
    "phase": "handover",
-   "wave": 5,
+   "wave": 6,
    "action_effect": "read-only",
    "reversible": "yes",
    "gate": "none",

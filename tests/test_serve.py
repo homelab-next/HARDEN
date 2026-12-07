@@ -116,8 +116,9 @@ class Incomplete(unittest.TestCase):
             made, lines, code = serving(fresh())
         self.assertEqual(code, 3)
         self.assertEqual([r["target"] for r in made["incomplete"]], ["M1032"])
-        self.assertIn("inventory@M1032", made["incomplete"][0]["lacks"])
-        self.assertIn("record-baseline@M1032", made["incomplete"][0]["lacks"])
+        said = made["incomplete"][0]["lacks"] + " " + " ".join(made["incomplete"][0]["also"])   # the reader's, then the linter's
+        self.assertIn("inventory@M1032", said)
+        self.assertIn("record-baseline@M1032", said)
 
     def test_the_other_steps_are_all_still_there(self):
         real = plan.build(serve.intake.read(fresh(), LIBRARY, RULES, SCREEN), LIBRARY, RULES, as_of="2026-03-10")
@@ -279,7 +280,7 @@ class Honest(unittest.TestCase):
     def test_a_scope_past_five_thousand_is_said_and_served_incomplete(self):
         made, code = self.served(lambda d: d["handover"]["harden"][0].update(where=[f"device:h{i}" for i in range(5001)]))
         self.assertEqual(code, 3)
-        self.assertTrue(any(r["lacks"] == "scope" for r in made["incomplete"]))
+        self.assertTrue(any(r["lacks"] == "scope: 1 hosts left out" for r in made["incomplete"]))
 
     def test_more_than_a_thousand_temporary_entries_are_served_incomplete_and_said(self):
         for extra in ([f"t-{i}" for i in range(1001)], list(range(1500)), ["\x007", 7]):

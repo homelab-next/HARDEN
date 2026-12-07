@@ -70,7 +70,7 @@ expect = "I20"
 
 [[mutation]]
 op = "drop-edge"
-from = "adopt@isolate-host@device:ws-0377"
+from = "verify-adopt@isolate-host@device:ws-0377"
 to = "record-owner@isolate-host@device:ws-0377"
 expect = "I24"
 

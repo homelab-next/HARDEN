@@ -15,7 +15,7 @@ from . import intake, lint, plan
 from .graph import Cycle, Graph
 from .model import STATUSES, STOP, BadInput
 
-NOT_LISTED = re.compile(r"I28 .*not listed under incomplete")
+NOT_LISTED = re.compile(r"I28 .*(not listed under incomplete|named neither in lacks nor in also)")
 
 
 def _classes(library):
@@ -41,7 +41,7 @@ def _waiting(document, missing):
     the hand-over, and a row under `incomplete[]`. Raises Cycle."""
     decisions = {d["id"]: d for d in document["decisions"]}
     edges = {(e["from"], e["to"]): e for e in document["edges"]}
-    rows = {r["target"]: dict(r) for r in document["incomplete"]}
+    rows = {r["target"]: {**r, "also": list(r.get("also", []))} for r in document["incomplete"]}
     ids = {s["id"] for s in document["steps"]}
     root = "decision:input" if "decision:input" in decisions else None
     why = next((e["why"] for e in document["edges"] if e["rule"] == "H21"), None) or "H21: a mitigation or a measure the plan could not handle is not dropped."
@@ -62,9 +62,9 @@ def _waiting(document, missing):
         for a, b in sources:
             edges.setdefault((a, b), {"from": a, "to": b, "kind": "decision" if a.startswith("decision:") else "rule",
                                       "rule": "H21", "why": why})
-        row = rows.setdefault(found.target, {"target": found.target, "decision": number, "lacks": found.lacks})
-        if found.lacks not in row["lacks"]:
-            row["lacks"] = f"{row['lacks']}; {found.lacks}"
+        row = rows.setdefault(found.target, {"target": found.target, "decision": number, "lacks": found.lacks, "also": []})
+        if found.lacks != row["lacks"] and found.lacks not in row["also"]:
+            row["also"] = sorted([*row["also"], found.lacks])      # the reader's own words are never changed
     graph = Graph()
     for number in sorted(ids | set(decisions)):
         graph.add(number)

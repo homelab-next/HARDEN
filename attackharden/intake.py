@@ -25,12 +25,23 @@ STEP_CAP = 20_000
 ITEM_CAP = 200
 TEMPORARY_CAP = 1_000
 WHERE_CAP = 5_000
+TOTAL_WHERE_CAP = 20_000
+NAMED_CAP = 200
 NOTE_CAP = 200
+NOT_STATED = "not stated"
 LINE_CAP, WEAKNESS_CAP, ID_CAP = 300, 1000, 200
 SPACED = re.compile(r"[ \t]*[Mm][0-9]{4}[ \t]*")
 TECHNIQUE = re.compile(r"T[0-9]{4}(?:\.[0-9]{3})?")
 TARGET = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
 FINDING = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,39}")
+FLAGGED = {
+    "text-cut": ("a text over its cap is cut and ends in an ellipsis", "a text of the response plan is longer than the plan holds",
+                 "a shorter text in the response plan"),
+    "not-a-text": ("a field that is no text is read as not stated", "a field of the response plan holds a value that is not a text",
+                   "a text in that field of the response plan"),
+    "hashed-id": ("an ID that is not a plain ID is shown as a hash of it", "an ID or a target of the response plan is not a plain ID",
+                  "a plain ID in the response plan"),
+}
 ACTION = re.compile(r"[a-z][a-z0-9-]{0,59}")
 VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,39}")
 ATTACK_VERSION = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,3}){0,2}")
@@ -39,12 +50,12 @@ DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
 HANDOVER_KEYS = ("harden", "if_confirmed", "temporary", "temporary_with_no_lift", "hunt", "assess", "open_research")
 MITIGATION_KEYS = ("mitigation", "name", "techniques", "where", "weakness", "findings")
 CAUTIOUS = {"action_effect": "destructive", "reversible": "no", "approver": "incident-lead"}
-FIELDS = ("input", "temporary", "harden", "if_confirmed", "not_planned", "incomplete", "defaults", "notes")
+FIELDS = ("input", "temporary", "harden", "if_confirmed", "not_planned", "incomplete", "defaults", "notes", "cut")
 
 
 class HandOver:
-    """What was read: `input`, `temporary`, `harden`, `if_confirmed`, `not_planned`, `incomplete`, `defaults`, `notes`.
-    Every list is in a fixed order, so the same document in any order is an equal value."""
+    """What was read: `input`, `temporary`, `harden`, `if_confirmed`, `not_planned`, `incomplete`, `defaults`, `notes`,
+    and `cut` (the mitigations of `harden` whose scope lost a host to a cap). Every list is in a fixed order, so the same document in any order is an equal value."""
 
     def __init__(self, **found):
         for name in FIELDS:
@@ -142,6 +153,7 @@ class _Reader:
     def __init__(self, library, rules, screen):
         self.library, self.rules, self.screen = library, rules, screen
         self.notes, self.defaults, self.incomplete, self.not_planned = set(), {}, set(), {}
+        self.cut, self.flags, self.forms = set(), {}, {}
 
     # what is said
 
@@ -154,22 +166,52 @@ class _Reader:
     def lack(self, target, decision, lacks):
         self.incomplete.add((target, decision, lacks))
 
+    def flag(self, kind, where):
+        """What was changed on the way in, for the default of that kind: the field that was cut, was no text, or was
+        replaced by a hash."""
+        self.flags.setdefault(kind, set()).add(where)
+
+    def named(self):
+        """The defaults of what the reader changed, one for each kind, naming the fields (a few, then a count)."""
+        for kind, (used, why, closes) in FLAGGED.items():
+            fields = sorted(self.flags.get(kind, ()))
+            if fields:
+                shown = ", ".join(fields[:5]) + (f" and {len(fields) - 5} more" if len(fields) > 5 else "")
+                self.default(kind, f"{used}: {shown}", why, closes)
+
     # text
 
     def prose(self, value, cap, where):
-        """(the text as one line, the class that withheld it or None). A value that is not a text is "" ."""
+        """(the text as one line, the class that withheld it or None). A value that is not a text is "" and is flagged,
+        so that nothing reads as "none"; a text over the cap is cut and ends in an ellipsis."""
         if not isinstance(value, str):
             if value is not None:
                 self.note(f"{where}: not a text, left out")
+                self.flag("not-a-text", where)
             return "", None
         line, cut = one_line(value, cap)
         if cut:
+            line = one_line(value, cap - 1)[0] + "\u2026"
             self.note(f"{where}: cut at {cap} characters")
+            self.flag("text-cut", where)
         found = self.screen.classes(line)
         if found:
             self.note(f"{where}: withheld ({found[0]})")
             return f"[withheld: {found[0]}]", found[0]
         return line, None
+
+    def form(self, item):
+        """The form a host or an ID of a list is held in: itself where it is plainly an ID the screen passes, else its
+        `x-` form. Remembered, for a host is read once however often it is repeated."""
+        found = self.forms.get(item) if isinstance(item, str) else None
+        if found is None:
+            if isinstance(item, str) and TARGET.fullmatch(item) and not self.screen.classes(item, shape=False):
+                found = item
+            else:
+                found = _x(item if isinstance(item, str) else "\x00" + repr(item))
+            if isinstance(item, str):
+                self.forms[item] = found
+        return found
 
     def ident(self, value, where, quiet=False):
         """(an ID or a target that is safe to hold, whether it had to be replaced). A text that is plainly an ID and that
@@ -179,33 +221,41 @@ class _Reader:
             return _x("\x00" + repr(value)), True
         plain = safe_subject(value)
         if plain != value:
+            if not quiet:
+                self.flag("hashed-id", where)
             return plain, True
         found = self.screen.classes(value, shape=False)
         if not found:
             return value, False
         if not quiet:
             self.note(f"{where}: replaced, it was withheld ({found[0]})")
+            self.flag("hashed-id", where)
         return _x(value), True
 
     def items(self, value, pattern, where, cap=ITEM_CAP):
         """A list of IDs as a sorted list with no repeat; one that is no ID of its kind, or that the screen holds, is its
-        `x-` form."""
+        `x-` form. `cap` None reads the whole list."""
         if value is None:
             return []
         if not isinstance(value, list):
             self.note(f"{where}: not a list, left out")
             return []
-        if len(value) > cap:
+        if cap is not None and len(value) > cap:
             self.note(f"{where}: {len(value) - cap} past the cap of {cap} were not read")
         out, replaced = set(), 0
-        for item in value[:cap]:
-            if isinstance(item, str) and pattern.fullmatch(item) and not self.screen.classes(item, shape=False):
+        for item in (value if cap is None else value[:cap]):
+            if pattern is TARGET:
+                made = self.form(item)
+                replaced += made != item
+                out.add(made)
+            elif isinstance(item, str) and pattern.fullmatch(item) and not self.screen.classes(item, shape=False):
                 out.add(item)
             else:
                 out.add(_x(item if isinstance(item, str) else "\x00" + repr(item)))
                 replaced += 1
         if replaced:
             self.note(f"{where}: {replaced} entries are not plain IDs, each is a hash")
+            self.flag("hashed-id", where)
         return sorted(out)
 
     def word(self, value, allowed):
@@ -213,7 +263,10 @@ class _Reader:
 
     # the mitigations
 
-    def mitigations(self, document_handover, name):
+    def mitigations(self, document_handover, name, targets=frozenset()):
+        """The rows of `name` merged by mitigation. The scope of a mitigation is the union of the `where` of all its rows;
+        the targets of the temporary measures are kept whatever the caps, the others are the first in string order up
+        to 5,000 for the measure and, for `harden`, to 20,000 in all (design 1.3). What is left out is counted."""
         raw = document_handover.get(name)
         if raw is None:
             return []
@@ -244,17 +297,38 @@ class _Reader:
                     continue                     # one that is only suspected is still listed, under its own words
             into = merged.setdefault(number, {"techniques": set(), "where": set(), "findings": set(), "weakness": set()})
             into["techniques"].update(self.items(row.get("techniques"), TECHNIQUE, f"{name}[{number}].techniques"))
-            into["where"].update(self.items(row.get("where"), TARGET, f"{name}[{number}].where", WHERE_CAP))
-            where = row.get("where")
-            if isinstance(where, list) and len(where) > WHERE_CAP:
-                self.lack(number, f"decision:unhandled:{number}", "scope")
+            into["where"].update(self.items(row.get("where"), TARGET, f"{name}[{number}].where", None))
             into["findings"].update(self.items(row.get("findings"), FINDING, f"{name}[{number}].findings"))
             weakness, _ = self.prose(row.get("weakness"), WEAKNESS_CAP, f"{name}[{number}].weakness")
             if weakness:
                 into["weakness"].add(weakness)
+        # the caps: targets first, then the others in string order, per measure and then in all
+        kept, short = {}, {}
+        budget = TOTAL_WHERE_CAP - sum(len(row["where"] & targets) for row in merged.values())
+        total_cut = 0
+        for number, row in sorted(merged.items()):
+            keep = row["where"] & targets
+            others = sorted(row["where"] - keep)
+            take = others[:max(0, WHERE_CAP - len(keep))]
+            if name == "harden":
+                fits = max(0, min(len(take), budget))
+                budget -= fits
+                total_cut += len(take) - fits
+                take = take[:fits]
+            kept[number] = keep | set(take)
+            short[number] = len(row["where"]) - len(kept[number])
+        for number, count in sorted(short.items()):
+            if count:
+                self.note(f"{name}[{number}]: {count} hosts left out of the scope")
+                self.lack(number, f"decision:unhandled:{number}", f"scope: {count} hosts left out")
+                if name == "harden":
+                    self.cut.add(number)
+        if total_cut:
+            self.note(f"{name}: {total_cut} hosts left out by the cap over all measures")
+            self.lack("scope", "decision:scope", f"scope: {total_cut} hosts left out by the cap over all measures")
         known = set(self.library.ids())
         return [{"mitigation": number, "name": self.library.measure(number).name if number in known else "not in the skeleton",
-                 "techniques": sorted(row["techniques"]), "where": sorted(row["where"]),
+                 "techniques": sorted(row["techniques"]), "where": sorted(kept[number]),
                  "weakness": one_line(" ".join(sorted(row["weakness"])), WEAKNESS_CAP)[0],
                  "findings": sorted(row["findings"])} for number, row in sorted(merged.items())]
 
@@ -267,18 +341,42 @@ class _Reader:
         if not isinstance(raw, list):
             self.note("temporary: not a list, left out")
             return []
-        texts = sorted({t for t in raw if isinstance(t, str)})
-        odd = sorted({repr(t) for t in raw if not isinstance(t, str)})
-        if len(texts) + len(odd) > TEMPORARY_CAP:       # the entries that are texts first, then the others; all counted
-            past = len(texts) + len(odd) - TEMPORARY_CAP
-            self.note(f"temporary: {past} entries past the cap of {TEMPORARY_CAP} were not read")
-            self.lack("temporary", "decision:scope", f"{past} temporary entries past the cap were not read")
-            texts = texts[:TEMPORARY_CAP]
-            odd = odd[:TEMPORARY_CAP - len(texts)]
+        # the first TEMPORARY_CAP distinct entries in the order of the input (never in sorted order, which junk that sorts
+        # first could use to push the real ones out); the others are named
+        seen, entries, past = set(), [], []
+        for entry in raw:
+            key = entry if isinstance(entry, str) else repr(entry)
+            if (isinstance(entry, str), key) in seen:
+                continue
+            seen.add((isinstance(entry, str), key))
+            (entries if len(entries) < TEMPORARY_CAP else past).append(entry)
+        if past:
+            names = [self.form(e) for e in past[:NAMED_CAP]]
+            self.note(f"temporary: {len(past)} entries past the cap of {TEMPORARY_CAP} were not read")
+            shown, size = [], 0
+            for n in names:
+                if size + len(n) > 150:
+                    break
+                shown.append(n)
+                size += len(n) + 2
+            more = f" and {len(past) - len(shown)} more" if len(past) > len(shown) else ""
+            self.lack("temporary", "decision:scope",
+                      f"{len(past)} temporary entries past the cap were not read: {', '.join(shown)}{more}")
+            chunk, size = [], 0
+            for n in names + [None]:
+                if n is None or size + len(n) > 240:
+                    if chunk:
+                        self.note("temporary: not read: " + ", ".join(chunk))
+                    chunk, size = [], 0
+                if n is not None:
+                    chunk.append(n)
+                    size += len(n) + 2
+        texts = sorted({t for t in entries if isinstance(t, str)})
+        odd = sorted({repr(t) for t in entries if not isinstance(t, str)})
         no_lift = handover.get("temporary_with_no_lift")
         listed = isinstance(no_lift, list)
         kept = {t for t in no_lift if isinstance(t, str)} if listed else set()
-        steps, by_id, lifts = document.get("steps"), {}, {}
+        steps, by_id, lifts, aims = document.get("steps"), {}, {}, {}
         if not isinstance(steps, list):
             if steps is not None:
                 self.note("steps: not a list, left out")
@@ -286,22 +384,26 @@ class _Reader:
         elif len(steps) > STEP_CAP:
             self.note(f"steps: {len(steps) - STEP_CAP} past the cap of {STEP_CAP} were not read")
         wanted = set(texts)
+        lifting = self.rules.clear_lift_actions
         for step in steps[:STEP_CAP]:
             if not isinstance(step, dict) or not isinstance(step.get("id"), str):
                 continue
+            action, target = step.get("action"), step.get("target")
             if step["id"] in wanted:
                 same = by_id.setdefault(step["id"], [])
                 if step not in same and len(same) < 2:
                     same.append(step)
-            action, target = step.get("action"), step.get("target")
-            if isinstance(action, str) and action in self.rules.clear_lift_actions and isinstance(target, str) and target:
-                lifts.setdefault(self.ident(target, "", quiet=True)[0], set()).add(self.ident(step["id"], "", quiet=True)[0])
+                if isinstance(target, str) and target:
+                    aims.setdefault(step["id"], set()).add(self.form(target))
+            if isinstance(action, str) and action in lifting and isinstance(target, str) and target:
+                lifts.setdefault(self.form(target), set()).add(self.form(step["id"]))
         subjects = {t: self.ident(t, "temporary[]", quiet=True) for t in texts}
         count = Counter(s for s, _ in subjects.values())
         for t in texts:                              # two texts that give one subject both take the x- form
             if count[subjects[t][0]] > 1:
                 subjects[t] = (_x(t), True)
-        rows = [self.temporary_row(t, subjects[t], by_id.get(t, []), listed and t not in kept, lifts) for t in texts]
+        rows = [self.temporary_row(t, subjects[t], by_id.get(t, []), aims.get(t, set()), listed, t in kept, lifts)
+                for t in texts]
         taken = {r["subject"] for r in rows}
         for value in odd:                  # an entry that is no text has its own prefix, and never shares a subject
             prefix = "\x01"
@@ -309,14 +411,17 @@ class _Reader:
                 prefix += "\x01"
             subject = _x(prefix + value)
             taken.add(subject)
-            rows.append(self.temporary_row(None, (subject, True), [], False, lifts))
+            rows.append(self.temporary_row(None, (subject, True), [], set(), False, False, lifts))
         return sorted(rows, key=lambda r: r["subject"])
 
-    def temporary_row(self, text, subject, steps, clear_lifts, lifts):
+    def temporary_row(self, text, subject, steps, aims, listed, kept, lifts):
+        """The row of a temporary measure. `aims` is the union of the targets of every step with its ID; the row's own
+        `target` is the one of the one step, and "" where there is none or the ID is shared."""
         subject, replaced = subject
         where = f"temporary[{subject}]"
         if replaced and text is not None:
             self.note(f"{where}: the ID is not a plain ID, its subject is a hash of it")
+            self.flag("hashed-id", where)
         step = steps[0] if len(steps) == 1 else None
         if step is None:
             self.lack(subject, f"decision:normalize:{subject}",
@@ -332,19 +437,25 @@ class _Reader:
             self.note(f"{where}.action: not a plain action name, left out")
         target, _ = self.ident(step.get("target"), f"{where}.target") if isinstance(step.get("target"), str) else ("", False)
         row["target"] = target
+        row["targets"] = sorted(aims | ({target} if target else set()))
         for key in ("title", "breaks", "rollback", "verify"):
             row[key], found = self.prose(step.get(key), LINE_CAP, f"{where}.{key}")
             if found:
                 withheld.add(key)
+            elif key in ("breaks", "rollback") and step.get(key) is not None and not isinstance(step.get(key), str):
+                row[key] = NOT_STATED                # "" would read as "breaks nothing"
+                defaulted.append(key)
         for key, allowed in (("action_effect", EFFECTS), ("reversible", REVERSIBLE), ("approver", ROLES)):
             word = self.word(step.get(key), allowed)
             if word is None:
                 word = CAUTIOUS[key]
                 defaulted.append(key)
             row[key] = word
-        row["clear_lifts"] = bool(clear_lifts)
-        found = lifts.get(target, set()) if clear_lifts and target else set()
-        row["clear_lift"] = next(iter(found)) if len(found) == 1 else None
+        # a list says which measures nothing lifts; where it is absent, the response plan lifts a measure whose target
+        # one of its lift steps names
+        found = set().union(*(lifts.get(t, set()) for t in row["targets"])) if row["targets"] else set()
+        row["clear_lifts"] = bool(listed and not kept) or bool(not listed and found)
+        row["clear_lift"] = next(iter(found)) if row["clear_lifts"] and len(found) == 1 else None
         row["labels_defaulted"] = sorted(defaulted)
         row["withheld"] = sorted(withheld)
         return row
@@ -438,15 +549,17 @@ def _read(reader, document, given, as_of_asked):
         if extra:
             reader.note(f"handover: {extra} unknown key(s) ignored")
     if not isinstance(handover.get("temporary_with_no_lift"), list):
-        reader.default("no-lift-list", "no measure counts as lifted by the response plan",
+        reader.default("no-lift-list", "a measure counts as lifted by the response plan only where its lift step is found",
                        "the list of temporary measures that nothing lifts is absent", "temporary_with_no_lift in the hand-over")
-    harden = reader.mitigations(handover, "harden")
-    perhaps = reader.mitigations(handover, "if_confirmed")
     temporary = reader.temporary(document, handover)
+    aims = {t for row in temporary for t in row["targets"]}
+    harden = reader.mitigations(handover, "harden", aims)
+    perhaps = reader.mitigations(handover, "if_confirmed", aims)
     return _finish(reader, info, harden, perhaps, temporary)
 
 
 def _finish(reader, info, harden, perhaps, temporary):
+    reader.named()
     notes = sorted(reader.notes)
     if len(notes) > NOTE_CAP:
         notes = notes[:NOTE_CAP] + [f"{len(notes) - NOTE_CAP} more notes were left out"]
@@ -454,4 +567,4 @@ def _finish(reader, info, harden, perhaps, temporary):
         input=info, temporary=temporary, harden=harden, if_confirmed=perhaps,
         not_planned=[reader.not_planned[k] for k in sorted(reader.not_planned)],
         incomplete=[{"target": t, "decision": d, "lacks": l} for t, d, l in sorted(reader.incomplete)],
-        defaults=[reader.defaults[k] for k in sorted(reader.defaults)], notes=notes)
+        defaults=[reader.defaults[k] for k in sorted(reader.defaults)], notes=notes, cut=sorted(reader.cut))

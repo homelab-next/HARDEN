@@ -112,11 +112,14 @@ class TheRealDocument(unittest.TestCase):
     def test_nothing_incomplete_and_the_notes_are_empty(self):
         self.assertEqual((self.found.incomplete, self.found.not_planned, self.found.notes), ([], [], []))
 
-    def test_without_the_no_lift_list_nothing_is_lifted_and_the_default_is_stated(self):
+    def test_without_the_no_lift_list_a_lift_is_read_from_the_lift_steps_and_the_default_is_stated(self):
         document = fresh()
         del document["handover"]["temporary_with_no_lift"]
         found = read(document)
-        self.assertFalse(any(r["clear_lifts"] or r["clear_lift"] for r in found.temporary))
+        # the response plan lifts exactly the measures whose target a lift step of its own names (no second lift is planned)
+        lifting = {s["target"] for s in document["steps"] if s.get("action") in RULES.clear_lift_actions}
+        self.assertEqual({r["target"] for r in found.temporary if r["clear_lifts"]}, {r["target"] for r in found.temporary
+                                                                                      if r["target"] in lifting})
         self.assertIn("no-lift-list", whats(found))
         document["handover"]["temporary_with_no_lift"] = "all"
         self.assertIn("no-lift-list", whats(read(document)))
@@ -194,7 +197,7 @@ class EachRowOfTheTable(unittest.TestCase):
             found = read(document)
             with self.subTest(count=count):
                 self.assertEqual(len(found.harden[0]["where"]), min(count, 5000))
-                self.assertEqual(any(i["target"] == "M1047" and i["lacks"] == "scope" for i in found.incomplete), said)
+                self.assertEqual(any(i["target"] == "M1047" and i["lacks"] == "scope: 1 hosts left out" for i in found.incomplete), said)
 
     def test_temporary_entries_that_are_not_text_count_towards_the_cap_and_are_said(self):
         document = fresh()
@@ -353,7 +356,8 @@ class TextIsHostile(unittest.TestCase):
 
     def test_a_long_text_is_cut_with_a_note(self):
         row, found = self.row("word " * 1000)
-        self.assertEqual(len(row["title"]), 299)
+        self.assertEqual(len(row["title"]), 300)
+        self.assertTrue(row["title"].endswith("\u2026"))
         self.assertEqual(row["withheld"], [])
         self.assertTrue(any("cut at 300" in n for n in found.notes))
 

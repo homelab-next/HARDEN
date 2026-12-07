@@ -58,6 +58,8 @@ STOP_WHEN = (
     ("a new response plan exists for the record", "every step not yet taken",
      "make this plan again; the step IDs are stable, so a comparison shows what moved"),
 )
+WAIT_STOP = ("the response plan lifts a measure before what wait_for names is done", "that lift",
+             "go back to the response")
 
 
 def day_number(text):
@@ -214,31 +216,39 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
         nodes.rule(root, scope, "H01")
 
     # Normalize
-    normalize = []
+    cut = sorted(set(handover.cut))
+    scopes = {n: set(f["row"]["where"]) for n, f in planned.items()}
+    normalize, waits = [], {}
     for row in rows:
-        normalize.append(_normalize(nodes, rules, row, planned, root, scope, severity, start, today))
+        made, waits[row["subject"]] = _normalize(nodes, rules, row, planned, scopes, cut, root, scope, severity, start, today)
+        normalize.append(made)
     normalize.sort(key=lambda r: (not r["overdue"], r["subject"]))
 
     # Halt
     for number, found in planned.items():
         found["steps"] = _lifecycle(nodes, number, found, root, scope, severity)
     _serialise(nodes, planned)
-    for row in rows:                                   # H16: a lift waits for every measure that covers its target
-        lift = f"lift@{row['subject']}"
+    for made in normalize:                             # H16: a lift waits for every measure that covers its target
+        lift = f"lift@{made['subject']}"
         if lift in nodes.steps:
-            for number, found in planned.items():
-                if row["target"] and row["target"] in found["row"]["where"]:
-                    nodes.rule(f"verify-rollout@{number}", lift, "H16")
+            for number in made["candidates"]:
+                nodes.rule(f"verify-rollout@{number}", lift, "H16")
+            for number in cut:                         # a host left out is not known: no verification holds its lift
+                nodes.rule(f"decision:unhandled:{number}", lift, "H21")
 
     # the incomplete rows and the decisions that stand for them
     final_id = HANDOVER
     listed = []
     for target, decision, lacks in sorted(incomplete):
-        listed.append({"target": target, "decision": _unhandled(nodes, target, root), "lacks": lacks})
+        stands = decision if decision == "decision:scope" and scope else _unhandled(nodes, target, root)
+        listed.append({"target": target, "decision": stands, "lacks": lacks, "also": []})
+        if stands == "decision:scope":
+            nodes.rule(stands, final_id, "H21")
+            continue
         for later in (f"adopt@{target}", f"lift@{target}", f"apply-pilot@{target}"):   # what waits on what was not understood
             if later in nodes.steps:
                 nodes.rule(f"decision:unhandled:{target}", later, "H21")
-        nodes.rule(f"decision:unhandled:{target}", final_id, "H21")
+        nodes.rule(stands, final_id, "H21")
     listed = sorted({(r["target"], r["decision"], r["lacks"]): r for r in listed}.values(),
                     key=lambda r: (r["target"], r["lacks"]))
 
@@ -271,8 +281,9 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
         "if_confirmed": [{k: r[k] for k in ("mitigation", "name", "techniques", "where", "weakness")}
                          for r in handover.if_confirmed if r["mitigation"] not in wanted],
         "not_planned": [not_planned[k] for k in sorted(not_planned)],
-        "stop": [{"when": a, "halts": b, "then": c} for a, b, c in STOP_WHEN],
-        "handover": _handover(planned, normalize),
+        "stop": [{"when": a, "halts": b, "then": c} for a, b, c in STOP_WHEN] + (
+            [{"when": WAIT_STOP[0], "halts": WAIT_STOP[1], "then": WAIT_STOP[2]}] if any(waits.values()) else []),
+        "handover": _handover(planned, normalize, waits),
     }
     document.update(layout(nodes))
     return seal(document)
@@ -310,40 +321,45 @@ def _unhandled(nodes, target, root):
 
 # Normalize
 
-def _normalize(nodes, rules, row, planned, root, scope, severity, start, today):
+def _normalize(nodes, rules, row, planned, scopes, cut, root, scope, severity, start, today):
+    """(the normalize row, what the response plan is asked to wait for if it lifts the measure)."""
     subject, target = row["subject"], row["target"]
     owner = row["approver"]
     days, period_why = rules.period(row["action"], severity)
     due = _text(start + days) if start is not None else None
     overdue = bool(due is not None and today > start + days)
-    candidates = sorted(n for n, found in planned.items() if target and target in found["row"]["where"])
+    targets = set(row["targets"])                      # a shared step ID has the targets of every step with it
+    candidates = sorted(n for n, where in scopes.items() if not where or targets & where)
     decision = f"decision:normalize:{subject}"
     flags = {"defaulted": bool(row["labels_defaulted"]), "withheld": bool(row["withheld"])}
     look = nodes.step("confirm-in-force", subject, who=owner, status_word="skeleton")
     lifts = row["clear_lifts"]
-    answers = (("lifted-by-clear", "make-permanent", "keep") if lifts else
-               ("make-permanent", "replace", "lift", "keep") if candidates else ("make-permanent", "lift", "keep"))
+    options_for = ((("lifted-by-clear", "make-permanent", "keep") if lifts else
+                    ("make-permanent", "replace", "lift", "keep") if candidates else ("make-permanent", "lift", "keep")))
     adopt = nodes.step("adopt", subject, who=owner, status_word="skeleton", only_if={"decision": decision, "answers": ["make-permanent"]},
                        **flags)
+    verified = nodes.step("verify-adopt", subject, who=owner, status_word="skeleton",
+                          only_if={"decision": decision, "answers": ["make-permanent"]})
     done = f"record-owner@{subject}"
-    unblocks = {"make-permanent": [adopt, done], "replace": [f"lift@{subject}"], "lift": [f"lift@{subject}"],
+    unblocks = {"make-permanent": [adopt, verified, done], "replace": [f"lift@{subject}"], "lift": [f"lift@{subject}"],
                 "keep": [done], "lifted-by-clear": [done]}
     question = QUESTIONS["normalize"]
     question += (" Measures of this plan that cover its target: " + ", ".join(candidates) + "."
                  if candidates else " No measure of this plan replaces it.")
-    wait_for = sorted(f"verify-rollout@{n}" for n in candidates) if lifts else []
+    wait_for = sorted([f"verify-rollout@{n}" for n in candidates] + [f"decision:unhandled:{n}" for n in cut]) if lifts else []
     if lifts:
-        step = f"its lift ({row['clear_lift']})" if row["clear_lift"] else "its lift (the lift step of CLEAR)"
+        step = "its lift (named in clear_lift)" if row["clear_lift"] else "its lift (the lift step of CLEAR)"
         question += (f" The response plan lifts it: ask the response plan to hold {step} until " + ", ".join(wait_for)
                      + " are done." if wait_for else " The response plan lifts it.")
-    options = [{"answer": a, "means": MEANS[a], "unblocks": sorted(unblocks[a])} for a in answers]
+    options = [{"answer": a, "means": MEANS[a], "unblocks": sorted(unblocks[a])} for a in options_for]
     nodes.decision("normalize", subject, owner, default=KEEP, informed_by=[look], options=options,
                    question=line(question, 600), due=due)
     nodes.step("record-owner", subject, who=owner, status_word="skeleton")
     nodes.rule(root, look, "H14")
     nodes.rule(look, decision, "H13")
     nodes.rule(decision, adopt, "H19")
-    nodes.rule(adopt, done, "H19")
+    nodes.rule(adopt, verified, "H10")
+    nodes.rule(verified, done, "H19")
     nodes.rule(decision, done, "H19")
     if scope:
         nodes.rule(scope, adopt, "H02")
@@ -362,7 +378,7 @@ def _normalize(nodes, rules, row, planned, root, scope, severity, start, today):
             "due": due, "due_start": _text(start) if start is not None else None, "due_in_days": days,
             "period_why": period_why, "overdue": overdue, "clear_lifts": lifts,
             "clear_lift": row["clear_lift"], "decision": decision, "candidates": candidates, "breaks": row["breaks"],
-            "rollback": row["rollback"], "labels_defaulted": list(row["labels_defaulted"])}
+            "rollback": row["rollback"], "labels_defaulted": list(row["labels_defaulted"])}, wait_for
 
 
 # Halt
@@ -504,9 +520,9 @@ def _measure_row(library, number, found):
             "ref": {"library": LIBRARY, "id": number, "item_sha256": found["measure"].sha256}}
 
 
-def _handover(planned, normalize):
+def _handover(planned, normalize, waits):
     return {"assess": [{"claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
                         "subject": n, "after_step": f"verify-rollout@{n}"} for n in sorted(planned)],
             "clear": [{"clear_step": r["clear_step"], "clear_lifts": r["clear_lifts"], "clear_lift": r["clear_lift"],
-                      "wait_for": sorted(f"verify-rollout@{n}" for n in r["candidates"]) if r["clear_lifts"] else []} for r in sorted(normalize, key=lambda r: r["subject"])],
+                      "wait_for": waits[r["subject"]]} for r in sorted(normalize, key=lambda r: r["subject"])],
             "hunt": []}
