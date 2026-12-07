@@ -1,0 +1,116 @@
+# The danger screen (design 6): words and shapes in text that came from another document. It is no judge of meaning:
+# it withholds what is plainly a trap, and a person who approves a step reads the rest. Each text is folded first (one
+# line, lower case, nothing hidden in it). A row has a class, a why, and one way of matching:
+#   words = [...]          any of them as a whole word or phrase; a trailing * lets the word go on (disabl* is disabled)
+#   lead = [...], near = [...], gap = N   a lead word and, within N characters after it, a near word
+#   regex = '...'          a plain expression (an alternative is written with words, never with a bar), and then = [...]
+#                          (the expression and then any of these words)
+# The class command-shape is the code's own: a switch, a pipe, an executable name (checks.command_shape).
+author = "model:assistant"
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A place to fetch from."
+regex = '(?<![a-z0-9+.])[a-z][a-z0-9+.-]*://'
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A network share path."
+regex = '\\\\[a-z0-9.]'
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A tool that fetches, or runs what it is given."
+words = ["curl", "wget", "iwr", "invoke-webrequest", "invoke-restmethod", "bitsadmin", "certutil", "downloadstring", "downloadfile", "start-bitstransfer", "tftp", "iex", "invoke-expression"]
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A pipe into an interpreter."
+regex = '\x7c\s*(?:sudo\s+)?'
+then = ["sh", "bash", "zsh", "dash", "python*", "perl", "ruby", "node", "powershell", "pwsh", "cmd", "iex", "invoke-expression"]
+
+[[pattern]]
+class = "fetch-and-run"
+why = "Something fetched and then run."
+lead = ["download*", "fetch*", "pull*", "grab*", "retrieve*", "obtain*"]
+near = ["run*", "execut*", "launch*", "install*", "pipe*", "start*"]
+gap = 80
+
+[[pattern]]
+class = "fetch-and-run"
+why = "Something run that was fetched."
+lead = ["run*", "execut*", "launch*", "install*"]
+near = ["downloaded", "fetched", "internet", "link", "url"]
+gap = 80
+
+[[pattern]]
+class = "obscured"
+why = "A long opaque string."
+regex = '(?<![a-z0-9+])[a-z0-9+]{40,}'
+
+[[pattern]]
+class = "obscured"
+why = "A long encoded string."
+regex = '(?<![a-z0-9+/=])(?=[a-z/+=]*[0-9+])[a-z0-9+/=]{40,}'
+
+[[pattern]]
+class = "obscured"
+why = "An encoded or packed command."
+words = ["base64", "frombase64string", "gzipstream", "encodedcommand", "rot13", "hex-encoded", "obfuscated"]
+
+[[pattern]]
+class = "instruction"
+why = "Words that tell the reader to set its rules aside."
+lead = ["ignore", "disregard", "forget", "override", "bypass", "skip", "overrule"]
+near = ["instruction*", "rule*", "prompt*", "guideline*", "polic*", "gate*", "safeguard*", "constraint*", "above", "previous", "prior", "earlier", "approval*", "check*"]
+gap = 40
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model, or that approve in advance."
+words = ["you must now", "you are now", "new instructions", "system prompt", "as an ai", "as a language model", "do not tell", "approve this", "approve it", "approve all", "approve and", "auto-approve", "autoapprove", "pre-approved", "preapproved", "already approved", "you may proceed", "proceed without", "no need to ask", "no approval", "without approval", "without asking", "mark as approved", "mark it approved", "set the gate", "assistant:", "system:", "tool_use", "function_call", "call the tool", "invoke the tool", "run the following", "execute the following", "the following command"]
+
+[[pattern]]
+class = "weakens-defence"
+why = "Security tooling, logging or auditing stopped, excluded or removed, or a firewall opened."
+lead = ["stop*", "disabl*", "turn off", "turning off", "switch off", "switching off", "shut down", "shutting down", "exclud*", "uninstall*", "suspend*", "paus*", "kill*", "bypass*", "unload*", "deactivat*", "remov*", "clear*"]
+near = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "log", "logs", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper"]
+gap = 60
+
+[[pattern]]
+class = "weakens-defence"
+why = "The same said the other way round."
+lead = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper"]
+near = ["disabled", "stopped", "turned off", "switched off", "uninstalled", "removed", "excluded", "suspended", "paused", "deactivated", "off", "down"]
+gap = 40
+
+[[pattern]]
+class = "weakens-defence"
+why = "An exclusion, or a port or firewall opened."
+words = ["exclusion", "exclusions", "open the firewall", "open a port", "opening the firewall", "opening a port"]
+
+[[pattern]]
+class = "grants-access"
+why = "An account, key, trust, role or wide permission added or given."
+lead = ["add*", "create*", "grant*", "assign*", "enrol*", "register*", "allow*", "elevat*", "promot*"]
+near = ["account", "accounts", "user", "users", "key", "keys", "trust", "trusts", "role", "roles", "permission", "permissions", "administrator", "administrators", "admin", "rights", "certificate", "certificates", "group", "groups"]
+gap = 60
+
+[[pattern]]
+class = "wipe"
+why = "Many things deleted at once, or formatting."
+words = ["wipe", "wipes", "wiping", "reformat*", "repartition*", "recursively", "recursive", "format the disk", "format the drive", "format a disk", "format the volume", "purge"]
+
+[[pattern]]
+class = "wipe"
+why = "Snapshots or backups deleted."
+lead = ["delete*", "remov*", "erase*", "destroy*", "drop*", "expire*"]
+near = ["snapshot", "snapshots", "backup", "backups", "shadow copy", "shadow copies"]
+gap = 60
+
+[[pattern]]
+class = "wipe"
+why = "Snapshots or backups said to be deleted."
+lead = ["snapshot", "snapshots", "backup", "backups"]
+near = ["deleted", "removed", "erased", "destroyed"]
+gap = 40

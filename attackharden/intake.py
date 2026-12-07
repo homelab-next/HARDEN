@@ -1,0 +1,428 @@
+"""Reading the hand-over of the response plan (design 1).
+
+Every value of the document is hostile data. `parse` refuses what cannot be a document at all; `read` is pure, never
+raises, requires nothing and refuses nothing: what is missing is replaced by the most cautious reading and said, as a
+default or as an incomplete row; what is not understood is left out and noted; every text is held to one printable line,
+cut at a cap, and passed through the danger screen. A text is never placed in a question, a rule or a command: it is
+shown as data under its own key.
+"""
+
+import hashlib
+import json
+import re
+from collections import Counter
+
+from . import contract
+from .model import EFFECTS, REVERSIBLE, ROLES, SEVERITIES, BadInput
+from .text import one_line, safe_subject
+
+SCHEMA = "clear-plan/1"
+MAX_BYTES = 8_000_000
+MAX_DEPTH = 32
+# how much of a list is read, and how much of a row's lists; what is past a cap is said, never silently dropped
+ROW_CAP = 1_000
+STEP_CAP = 20_000
+ITEM_CAP = 200
+NOTE_CAP = 200
+LINE_CAP, WEAKNESS_CAP, ID_CAP = 300, 1000, 200
+MITIGATION = re.compile(r"M[0-9]{4}")
+TECHNIQUE = re.compile(r"T[0-9]{4}(?:\.[0-9]{3})?")
+TARGET = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
+FINDING = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,39}")
+ACTION = re.compile(r"[a-z][a-z0-9-]{0,59}")
+VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,39}")
+ATTACK_VERSION = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,3}){0,2}")
+SHA = re.compile(r"[0-9a-f]{64}")
+DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
+HANDOVER_KEYS = ("harden", "if_confirmed", "temporary", "temporary_with_no_lift", "hunt", "assess", "open_research")
+MITIGATION_KEYS = ("mitigation", "name", "techniques", "where", "weakness", "findings")
+CAUTIOUS = {"action_effect": "destructive", "reversible": "no", "approver": "incident-lead"}
+FIELDS = ("input", "temporary", "harden", "if_confirmed", "not_planned", "incomplete", "defaults", "notes")
+
+
+class HandOver:
+    """What was read: `input`, `temporary`, `harden`, `if_confirmed`, `not_planned`, `incomplete`, `defaults`, `notes`.
+    Every list is in a fixed order, so the same document in any order is an equal value."""
+
+    def __init__(self, **found):
+        for name in FIELDS:
+            setattr(self, name, found[name])
+
+    def as_dict(self):
+        return {name: getattr(self, name) for name in FIELDS}
+
+    def __eq__(self, other):
+        return isinstance(other, HandOver) and self.as_dict() == other.as_dict()
+
+    __hash__ = None
+
+    def __repr__(self):
+        return f"HandOver({len(self.temporary)} temporary, {len(self.harden)} harden, {len(self.incomplete)} incomplete)"
+
+
+def parse(raw):
+    """The document in the bytes, or BadInput: not JSON, a key twice, a number that is not a number, nesting over 32,
+    over 8 MB, not an object, another schema. The message never repeats the document's own text."""
+    if not isinstance(raw, (bytes, bytearray)):
+        raise BadInput("the input is not bytes")
+    if len(raw) > MAX_BYTES:
+        raise BadInput("the input is over 8 MB")
+
+    def pairs(items):
+        found = {}
+        for key, value in items:
+            if key in found:
+                raise BadInput("a key is given twice")
+            found[key] = value
+        return found
+
+    def constant(_name):
+        raise BadInput("the input holds a number that is not a number")
+
+    def number(text):
+        value = float(text)
+        if value != value or value in (float("inf"), float("-inf")):
+            raise BadInput("the input holds a number that is not finite")
+        return value
+
+    try:
+        document = json.loads(bytes(raw).decode("utf-8"), object_pairs_hook=pairs, parse_constant=constant,
+                              parse_float=number)
+    except BadInput:
+        raise
+    except (ValueError, RecursionError):
+        raise BadInput("the input is not JSON") from None
+    stack = [(document, 1)]
+    while stack:
+        value, depth = stack.pop()
+        if isinstance(value, (dict, list)):
+            if depth > MAX_DEPTH:
+                raise BadInput("the input is nested over 32 deep")
+            stack.extend((inner, depth + 1) for inner in (value.values() if isinstance(value, dict) else value))
+    if not isinstance(document, dict):
+        raise BadInput("the input is not an object")
+    if document.get("schema") != SCHEMA:
+        raise BadInput(f"the input is not a {SCHEMA} document")
+    return document
+
+
+def _x(text):
+    """`x-` and the first 16 hex digits of the hash of a text: a name for what is not plainly an ID."""
+    return "x-" + hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def _calendar(text):
+    """Whether text is a real date as YYYY-MM-DD."""
+    found = DATE.fullmatch(text) if isinstance(text, str) else None
+    if not found:
+        return False
+    year, month, day = (int(g) for g in found.groups())
+    leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    last = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1] if 1 <= month <= 12 else 0
+    return year >= 1 and 1 <= day <= last
+
+
+class _Reader:
+    def __init__(self, library, rules, screen):
+        self.library, self.rules, self.screen = library, rules, screen
+        self.notes, self.defaults, self.incomplete, self.not_planned = set(), {}, set(), {}
+
+    # what is said
+
+    def note(self, text):
+        self.notes.add(one_line(text, 300)[0])
+
+    def default(self, what, used, why, closes):
+        self.defaults[what] = {"what": what, "used": used, "why": why, "closes": closes}
+
+    def lack(self, target, decision, lacks):
+        self.incomplete.add((target, decision, lacks))
+
+    # text
+
+    def prose(self, value, cap, where):
+        """(the text as one line, the class that withheld it or None). A value that is not a text is "" ."""
+        if not isinstance(value, str):
+            if value is not None:
+                self.note(f"{where}: not a text, left out")
+            return "", None
+        line, cut = one_line(value, cap)
+        if cut:
+            self.note(f"{where}: cut at {cap} characters")
+        found = self.screen.classes(line)
+        if found:
+            self.note(f"{where}: withheld ({found[0]})")
+            return f"[withheld: {found[0]}]", found[0]
+        return line, None
+
+    def ident(self, value, where, quiet=False):
+        """(an ID or a target that is safe to hold, whether it had to be replaced). A text that is plainly an ID and that
+        the screen passes is itself; any other is `x-` and 16 hex digits of the hash of what it was; so is a thing that
+        is not a text."""
+        if not isinstance(value, str):
+            return _x("\x00" + repr(value)), True
+        plain = safe_subject(value)
+        if plain != value:
+            return plain, True
+        found = self.screen.classes(value, shape=False)
+        if not found:
+            return value, False
+        if not quiet:
+            self.note(f"{where}: replaced, it was withheld ({found[0]})")
+        return _x(value), True
+
+    def items(self, value, pattern, where):
+        """A list of IDs as a sorted list with no repeat; one that is no ID of its kind, or that the screen holds, is its
+        `x-` form."""
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            self.note(f"{where}: not a list, left out")
+            return []
+        if len(value) > ITEM_CAP:
+            self.note(f"{where}: {len(value) - ITEM_CAP} past the cap of {ITEM_CAP} were not read")
+        out, replaced = set(), 0
+        for item in value[:ITEM_CAP]:
+            if isinstance(item, str) and pattern.fullmatch(item) and not self.screen.classes(item, shape=False):
+                out.add(item)
+            else:
+                out.add(_x(item if isinstance(item, str) else "\x00" + repr(item)))
+                replaced += 1
+        if replaced:
+            self.note(f"{where}: {replaced} entries are not plain IDs, each is a hash")
+        return sorted(out)
+
+    def word(self, value, allowed):
+        return value if isinstance(value, str) and value in allowed else None
+
+    # the mitigations
+
+    def mitigations(self, document_handover, name):
+        raw = document_handover.get(name)
+        if raw is None:
+            return []
+        if not isinstance(raw, list):
+            self.note(f"{name}: not a list, left out")
+            return []
+        if len(raw) > ROW_CAP:
+            self.note(f"{name}: {len(raw) - ROW_CAP} rows past the cap of {ROW_CAP} were not read")
+            self.lack(name, "decision:scope", f"{len(raw) - ROW_CAP} rows past the cap were not read")
+        merged = {}
+        for i, row in enumerate(raw[:ROW_CAP]):
+            label = f"{name}[{i}]"
+            if not isinstance(row, dict):
+                self.lack(label, f"decision:unhandled:{label}", "the row is not a table")
+                continue
+            number = row.get("mitigation")
+            if not (isinstance(number, str) and MITIGATION.fullmatch(number)):
+                self.lack(label, f"decision:unhandled:{label}", "the row has no usable mitigation ID")
+                continue
+            extra = len([k for k in row if k not in MITIGATION_KEYS])
+            if extra:
+                self.note(f"{name}[{number}]: {extra} unknown key(s) ignored")
+            if number not in self.library.ids():
+                self.not_planned[number] = {"mitigation": number, "why": "the skeleton has no such ID",
+                                            "nearest": self.library.nearest(number)}
+                self.lack(number, f"decision:unhandled:{number}", "the ID is not in the skeleton")
+                continue
+            into = merged.setdefault(number, {"techniques": set(), "where": set(), "findings": set(), "weakness": set()})
+            into["techniques"].update(self.items(row.get("techniques"), TECHNIQUE, f"{name}[{number}].techniques"))
+            into["where"].update(self.items(row.get("where"), TARGET, f"{name}[{number}].where"))
+            into["findings"].update(self.items(row.get("findings"), FINDING, f"{name}[{number}].findings"))
+            weakness, _ = self.prose(row.get("weakness"), WEAKNESS_CAP, f"{name}[{number}].weakness")
+            if weakness:
+                into["weakness"].add(weakness)
+        return [{"mitigation": number, "name": self.library.measure(number).name,
+                 "techniques": sorted(row["techniques"]), "where": sorted(row["where"]),
+                 "weakness": one_line(" ".join(sorted(row["weakness"])), WEAKNESS_CAP)[0],
+                 "findings": sorted(row["findings"])} for number, row in sorted(merged.items())]
+
+    # the temporary measures
+
+    def temporary(self, document, handover):
+        raw = handover.get("temporary")
+        if raw is None:
+            return []
+        if not isinstance(raw, list):
+            self.note("temporary: not a list, left out")
+            return []
+        texts = sorted({t for t in raw if isinstance(t, str)})
+        odd = [t for t in raw if not isinstance(t, str)]
+        if len(texts) > ROW_CAP:
+            self.note(f"temporary: {len(texts) - ROW_CAP} rows past the cap of {ROW_CAP} were not read")
+            self.lack("temporary", "decision:scope", f"{len(texts) - ROW_CAP} temporary measures past the cap were not read")
+            texts = texts[:ROW_CAP]
+        no_lift = handover.get("temporary_with_no_lift")
+        listed = isinstance(no_lift, list)
+        kept = {t for t in no_lift if isinstance(t, str)} if listed else set()
+        steps, by_id, lifts = document.get("steps"), {}, {}
+        if not isinstance(steps, list):
+            if steps is not None:
+                self.note("steps: not a list, left out")
+            steps = []
+        elif len(steps) > STEP_CAP:
+            self.note(f"steps: {len(steps) - STEP_CAP} past the cap of {STEP_CAP} were not read")
+        wanted = set(texts)
+        for step in steps[:STEP_CAP]:
+            if not isinstance(step, dict) or not isinstance(step.get("id"), str):
+                continue
+            if step["id"] in wanted:
+                same = by_id.setdefault(step["id"], [])
+                if step not in same and len(same) < 2:
+                    same.append(step)
+            action, target = step.get("action"), step.get("target")
+            if isinstance(action, str) and action in self.rules.clear_lift_actions and isinstance(target, str) and target:
+                lifts.setdefault(self.ident(target, "", quiet=True)[0], set()).add(self.ident(step["id"], "", quiet=True)[0])
+        subjects = {t: self.ident(t, "temporary[]", quiet=True) for t in texts}
+        count = Counter(s for s, _ in subjects.values())
+        for t in texts:                              # two texts that give one subject both take the x- form
+            if count[subjects[t][0]] > 1:
+                subjects[t] = (_x(t), True)
+        rows = [self.temporary_row(t, subjects[t], by_id.get(t, []), listed and t not in kept, lifts) for t in texts]
+        for subject in sorted({_x("\x00" + repr(value)) for value in odd[:ROW_CAP]}):
+            rows.append(self.temporary_row(None, (subject, True), [], False, lifts))
+        return sorted(rows, key=lambda r: r["subject"])
+
+    def temporary_row(self, text, subject, steps, clear_lifts, lifts):
+        subject, replaced = subject
+        where = f"temporary[{subject}]"
+        if replaced and text is not None:
+            self.note(f"{where}: the ID is not a plain ID, its subject is a hash of it")
+        step = steps[0] if len(steps) == 1 else None
+        if step is None:
+            self.lack(subject, f"decision:normalize:{subject}",
+                      "more than one different step has that ID" if len(steps) > 1 else "no step of that ID is in the plan")
+            step = {}
+        withheld, defaulted = set(), []
+        if replaced:
+            withheld.add("id")
+        row = {"subject": subject, "clear_step": subject}
+        action = step.get("action")
+        row["action"] = action if isinstance(action, str) and ACTION.fullmatch(action) else ""
+        if step and not row["action"]:
+            self.note(f"{where}.action: not a plain action name, left out")
+        target, _ = self.ident(step.get("target"), f"{where}.target") if isinstance(step.get("target"), str) else ("", False)
+        row["target"] = target
+        for key in ("title", "breaks", "rollback", "verify"):
+            row[key], found = self.prose(step.get(key), LINE_CAP, f"{where}.{key}")
+            if found:
+                withheld.add(key)
+        for key, allowed in (("action_effect", EFFECTS), ("reversible", REVERSIBLE), ("approver", ROLES)):
+            word = self.word(step.get(key), allowed)
+            if word is None:
+                word = CAUTIOUS[key]
+                defaulted.append(key)
+            row[key] = word
+        row["clear_lifts"] = bool(clear_lifts)
+        found = lifts.get(target, set()) if clear_lifts and target else set()
+        row["clear_lift"] = next(iter(found)) if len(found) == 1 else None
+        row["labels_defaulted"] = sorted(defaulted)
+        row["withheld"] = sorted(withheld)
+        return row
+
+
+def _empty(reader, as_of):
+    return {"input": {"clear_plan_sha256": None, "clear_plan_hash_ok": False, "clear_version": None, "record_id": None,
+                      "record_sha256": None, "record_confirmed": False, "attack_version": None,
+                      "severity": reader.rules.severity_default, "return_to_hunt": False, "clear_incomplete": 0,
+                      "as_of": as_of}}
+
+
+def read(document, library, rules, screen, as_of=None):
+    """The hand-over in a parsed document. Pure; never raises; nothing is required or refused."""
+    reader = _Reader(library, rules, screen)
+    given = as_of if _calendar(as_of) else None
+    try:
+        return _read(reader, document, given, as_of)
+    except Exception as failure:                     # the last resort: the plan is still made, from nothing
+        reader.note(f"the hand-over could not be read ({type(failure).__name__})")
+        reader.lack("handover", "decision:input", "the hand-over could not be read")
+        return _finish(reader, {**_empty(reader, given)["input"]}, [], [], [])
+
+
+def _read(reader, document, given, as_of_asked):
+    rules, library = reader.rules, reader.library
+    if as_of_asked is not None and given is None:
+        reader.note("as-of: not a date, left out")
+    if not isinstance(document, dict):
+        if document is not None:
+            reader.note("the input is not an object, so there is none")
+        reader.default("no-input", "a plan with the hand-over step alone", "there is no input from the response plan",
+                       "the response plan, with --from")
+        if given is None:
+            reader.default("no-date", "no due date", "there is no date", "--as-of")
+        return _finish(reader, _empty(reader, given)["input"], [], [], [])
+    try:
+        body = {k: v for k, v in document.items() if k != "sha256"}
+        recomputed = contract.sha256(body)
+    except Exception:
+        recomputed = None
+    ok = recomputed is not None and document.get("sha256") == recomputed
+    if not ok:
+        reader.default("hash-not-verified", "planned, with the question of the input saying so",
+                       "the hash of the document is absent or is not its own", "a document that carries its own hash")
+    dated = given if given is not None else (document["as_of"] if _calendar(document.get("as_of")) else None)
+    if dated is None:
+        reader.default("no-date", "no due date; nothing is ever overdue", "there is no date for the plan", "--as-of")
+    declared = document.get("declaration")
+    word = declared.get("severity") if isinstance(declared, dict) else None
+    if word is None:
+        severity = rules.severity_default
+        reader.default("severity", f"the default, {severity}", "the response plan declares no severity", "declaration.severity")
+    elif isinstance(word, str) and word in SEVERITIES:
+        severity = word
+    else:
+        severity = SEVERITIES[-1]
+        reader.default("severity", f"{severity}", "the severity is not one of the known words", "declaration.severity")
+    attack = document.get("attack_version")
+    attack = attack if isinstance(attack, str) and ATTACK_VERSION.fullmatch(attack) else None
+    if attack != library.attack_version:
+        reader.default("attack-version", "planned; IDs are still matched exactly",
+                       "the ATT&CK version of the input is not the one of this library", "attack_version in the input")
+    hunt = document.get("return_to_hunt")
+    if not (hunt is None or isinstance(hunt, bool)):
+        reader.note("return_to_hunt: not true or false, read as true")
+    incomplete = document.get("incomplete")
+    if incomplete is not None and not isinstance(incomplete, list):
+        reader.note("incomplete: not a list, counted as one")
+    version = document.get("version")
+    record_id = document.get("record_id")
+    sha = document.get("record_sha256")
+    info = {
+        "clear_plan_sha256": recomputed, "clear_plan_hash_ok": ok,
+        "clear_version": version if isinstance(version, str) and VERSION.fullmatch(version) else None,
+        "record_id": reader.ident(record_id, "record_id")[0] if isinstance(record_id, str) else None,
+        "record_sha256": sha if isinstance(sha, str) and SHA.fullmatch(sha) else None,
+        "record_confirmed": document.get("record_confirmed") is True, "attack_version": attack,
+        "severity": severity, "return_to_hunt": not (hunt is None or hunt is False),
+        "clear_incomplete": len(incomplete) if isinstance(incomplete, list) else (0 if incomplete is None else 1),
+        "as_of": dated,
+    }
+    handover = document.get("handover")
+    if not isinstance(handover, dict):
+        if handover is not None:
+            reader.note("handover: not an object, left out")
+        reader.default("no-handover", "an empty hand-over", "the document has no hand-over", "handover in the input")
+        handover = {}
+    else:
+        extra = len([k for k in handover if k not in HANDOVER_KEYS])
+        if extra:
+            reader.note(f"handover: {extra} unknown key(s) ignored")
+    if not isinstance(handover.get("temporary_with_no_lift"), list):
+        reader.default("no-lift-list", "no measure counts as lifted by the response plan",
+                       "the list of temporary measures that nothing lifts is absent", "temporary_with_no_lift in the hand-over")
+    harden = reader.mitigations(handover, "harden")
+    perhaps = reader.mitigations(handover, "if_confirmed")
+    temporary = reader.temporary(document, handover)
+    return _finish(reader, info, harden, perhaps, temporary)
+
+
+def _finish(reader, info, harden, perhaps, temporary):
+    notes = sorted(reader.notes)
+    if len(notes) > NOTE_CAP:
+        notes = notes[:NOTE_CAP] + [f"{len(notes) - NOTE_CAP} more notes were left out"]
+    return HandOver(
+        input=info, temporary=temporary, harden=harden, if_confirmed=perhaps,
+        not_planned=[reader.not_planned[k] for k in sorted(reader.not_planned)],
+        incomplete=[{"target": t, "decision": d, "lacks": l} for t, d, l in sorted(reader.incomplete)],
+        defaults=[reader.defaults[k] for k in sorted(reader.defaults)], notes=notes)
