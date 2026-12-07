@@ -71,8 +71,8 @@ def _is_path(node, names):
     return isinstance(node, ast.Attribute) and node.attr in ("parent", "parents") and _is_path(node.value, names)
 
 
-def _environ(node):
-    return (isinstance(node, ast.Attribute) and node.attr == "environ") or (isinstance(node, ast.Name) and node.id == "environ")
+def _environ(node, names=("environ",)):
+    return (isinstance(node, ast.Attribute) and node.attr == "environ") or (isinstance(node, ast.Name) and node.id in names)
 
 
 def faults(path):
@@ -84,6 +84,9 @@ def faults(path):
     # every name the os module is bound to, and the places where it is used as os.<something>
     os_names = {"os"} | {a.asname for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names
                          if a.name == "os" and a.asname}
+    # every name os.environ is bound to by an import: `environ`, and `E` of `from os import environ as E`
+    environ_names = {"environ"} | {a.asname for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level == 0
+                                   and n.module == "os" for a in n.names if a.name == "environ" and a.asname}
     bases = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
     # every name bound to a path (taken to a fixed point, so a name bound from another such name counts)
     path_names = set()
@@ -109,7 +112,7 @@ def faults(path):
                           if _acting(a.name) or a.name in ("*", "fdopen") or (a.name in OS_WRITERS and not writer)]
             elif root == "sys":
                 found += [(node.lineno, f"imports sys.{a.name}") for a in node.names if a.name in ("modules", "*")]
-        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and node.value is not None and _environ(node.value):
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and node.value is not None and _environ(node.value, environ_names):
             found.append((node.lineno, "binds os.environ to a name"))
         elif isinstance(node, ast.Call):
             callee = node.func
@@ -135,13 +138,11 @@ def faults(path):
                     found.append((node.lineno, "opens a file for writing"))
         elif isinstance(node, ast.Subscript) and isinstance(node.ctx, (ast.Store, ast.Del)):
             target = node.value
-            if (isinstance(target, ast.Attribute) and target.attr == "environ") or (
-                    isinstance(target, ast.Name) and target.id == "environ"):
+            if _environ(target, environ_names):
                 found.append((node.lineno, "changes os.environ"))
         elif isinstance(node, ast.AugAssign):
             target = node.target
-            if (isinstance(target, ast.Attribute) and target.attr == "environ") or (
-                    isinstance(target, ast.Name) and target.id == "environ"):
+            if _environ(target, environ_names):
                 found.append((node.lineno, "changes os.environ"))
         elif isinstance(node, ast.Attribute):
             if node.attr.startswith("__") and node.attr.endswith("__") and node.attr not in DUNDERS:
@@ -150,7 +151,7 @@ def faults(path):
                 found.append((node.lineno, f"reaches the module {node.attr} through an attribute"))
             if node.attr in WRITERS and not writer:
                 found.append((node.lineno, f"uses {node.attr}, which writes or deletes a file"))
-            if isinstance(node.value, ast.Attribute) and node.value.attr == "environ" and node.attr in ENVIRON_WRITERS:
+            if _environ(node.value, environ_names) and node.attr in ENVIRON_WRITERS:
                 found.append((node.lineno, f"changes os.environ with {node.attr}"))
             base = node.value
             name = base.id if isinstance(base, ast.Name) else base.attr if isinstance(base, ast.Attribute) else None
@@ -254,6 +255,17 @@ class NoAction(unittest.TestCase):
                        "import os as o\no.fdopen(1, 'w')\n", "from os import fdopen\n"):
             with self.subTest(source=source):
                 self.assertTrue(self.found(source), source)
+
+    def test_an_alias_made_with_as_is_followed(self):
+        for source in ("from os import environ as E\nE['A'] = 'b'\n", "from os import environ as E\nE.update({'A': 'b'})\n",
+                       "from os import environ as E\ndel E['A']\n", "from os import environ as E\nE |= {'A': 'b'}\n",
+                       "from os import environ as E\nE.pop('A')\n", "from os import environ as E\nF = E\n",
+                       "from os import remove as r\n", "from os import system as s\n", "from os import putenv as p\n",
+                       "from os import fdopen as f\n", "from os import execv as e\n", "import os as o\no.system('x')\n",
+                       "import os as o\no.environ['A'] = 'b'\n", "import os as o\no.remove('x')\n"):
+            with self.subTest(source=source):
+                self.assertTrue(self.found(source), source)
+        self.assertEqual(self.found("from os import environ as E\nE.get('A')\nfor k in E:\n    pass\n"), [])
 
     def test_a_string_replace_and_a_read_through_a_path_still_pass(self):
         self.assertEqual(self.found("from pathlib import Path\nx = Path('a').read_text().replace('a', 'b')\n"
