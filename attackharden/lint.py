@@ -199,7 +199,7 @@ def _shape(value, spec, where, out):
         for key, tag in sub.items():
             if key not in value:
                 if key not in optional:
-                    out.append("I01 %s lacks the key %s" % (where, key))
+                    out.append("I01 %s lacks the key %s" % (where, _q(key)))
             else:
                 _shape(value[key], tag, "%s.%s" % (where, key), out)
         for key in value:
@@ -207,10 +207,42 @@ def _shape(value, spec, where, out):
                 out.append("I01 %s holds the unknown key %s" % (where, _q(key)))
 
 
+_SAFE_WORD = re.compile(r"M\d{4}|decision:(?:input|scope)|decision:(?:content|irreversible|rollout|unhandled):M\d{4}"
+                        r"|hand-over@plan|I\d\d")
+_VOCABULARY = frozenset(EFFECTS + REVERSIBLE + GATES + ROLES + SEVERITIES + STATUSES + KINDS + PHASES + CLASSES
+                        + ANSWERS + EDGE_KINDS + DANGER_CLASSES)
+_LIFECYCLE_ID = re.compile(r"(?:%s)@M\d{4}" % "|".join(sorted(re.escape(a) for a in ACTIONS)))
+
+
 def _q(x):
-    """A short, one-line, ascii rendering of data for a message."""
-    text = ascii(x)
-    return text if len(text) <= 60 else text[:57] + "..."
+    """A value of the plan as a message may carry it: never the text itself.
+
+    Words of the design's own vocabulary, a mitigation ID and the step IDs of a measure's lifecycle (`apply-pilot@M1032`)
+    are shown; any other text is shown as `<text` and the first 10 hex digits of its SHA-256`>`, a number as itself and
+    anything else by its type. One short printable line, whatever the plan holds (a step ID can hold a line break and a
+    sentence addressed to a reader: it is never copied into a line of this linter)."""
+    if x is None or isinstance(x, bool):
+        return str(x)
+    if isinstance(x, int):
+        return str(x) if abs(x) < 10 ** 12 else "<int>"
+    if isinstance(x, str):
+        if x in _VOCABULARY or _SAFE_WORD.fullmatch(x) or _LIFECYCLE_ID.fullmatch(x):
+            return x
+        return "<text %s>" % hashlib.sha256(x.encode("utf-8", "surrogatepass")).hexdigest()[:10]
+    return "<%s>" % type(x).__name__
+
+
+def _qs(items):
+    """A list of values for a message, each as `_q` shows it, at most eight."""
+    items = list(items)
+    shown = ", ".join(_q(i) for i in items[:8])
+    return shown + (", and %d more" % (len(items) - 8) if len(items) > 8 else "")
+
+
+def _line(text):
+    """A message as one short printable ASCII line, whatever was put into it."""
+    text = "".join(ch if ch.isascii() and ch.isprintable() else "?" for ch in text)
+    return text if len(text) <= 300 else text[:297] + "..."
 
 
 def _strings(doc):
@@ -228,8 +260,21 @@ def _strings(doc):
                 stack.append((path + (n,), key, item))
 
 
+_KEYS = frozenset(k for spec in [_SHAPE, _STEP, _CONTEXT] for k in spec) | frozenset(
+    {"clear_plan_sha256", "clear_plan_hash_ok", "clear_version", "record_id", "record_sha256", "record_confirmed",
+     "return_to_hunt", "clear_incomplete", "clear_as_of", "weakest", "counts", "rules", "what", "used", "why", "closes",
+     "target", "decision", "lacks", "also", "subject", "clear_step", "state", "owner", "due", "due_start",
+     "due_in_days", "period_why", "overdue", "clear_lifts", "clear_lift", "candidates", "labels_defaulted",
+     "mitigation", "name", "techniques", "where", "weakness", "findings", "ref", "item_sha256", "nearest", "after",
+     "only_if", "answers", "verify", "text", "assess", "because", "question", "decider", "options", "answer", "means",
+     "unblocks", "informed_by", "default", "blocks", "from", "to", "rule", "when", "halts", "then", "claim",
+     "after_step", "wait_for", "hunt", "clear", "approver_holder", "window", "how"})
+
+
 def _where(path):
-    return ".".join(_q(p) if isinstance(p, str) and not re.fullmatch(r"[A-Za-z0-9_]+", p) else str(p) for p in path)
+    """A path into the plan: a number, or a key of the plan's own shape; any other key is shown hashed."""
+    return ".".join(str(p) if isinstance(p, int) and not isinstance(p, bool) else (p if p in _KEYS else _q(p))
+                    for p in path)
 
 
 def _hidden(ch):
@@ -568,10 +613,10 @@ class _Lint:
         return s.get("action_effect") != "read-only"
 
     def add(self, text):
-        self.out.append(text)
+        self.out.append(_line(text))
 
     def miss(self, inv, target, lacks, waits, text):
-        line = Missing("%s %s" % (inv, text), target, lacks, waits)
+        line = Missing(_line("%s %s" % (inv, text)), target, lacks, waits)
         self.missing.append(line)
         self.out.append(line)
 
@@ -629,7 +674,7 @@ class _Lint:
             seen = set()
             for i in items:
                 if i.get(key) in seen:
-                    self.add("I01 %s holds the id %s twice" % (name, _q(i.get(key))))
+                    self.add("I01 %s holds the id %s twice" % (_q(name), _q(i.get(key))))
                 seen.add(i.get(key))
         both = set(self.step) & set(self.dec)
         for i in sorted(both):
@@ -657,16 +702,16 @@ class _Lint:
         for s in self.steps:
             for a in _list(s.get("after")):
                 if a not in self.nodes:
-                    self.add("I03 %s waits for %s, which is not there" % (s["id"], _q(a)))
+                    self.add("I03 %s waits for %s, which is not there" % (_q(s["id"]), _q(a)))
         for d in self.decs:
             for key in ("informed_by", "blocks"):
                 for a in _list(d.get(key)):
                     if a not in self.nodes:
-                        self.add("I03 %s names %s in %s, and it is not there" % (d["id"], _q(a), key))
+                        self.add("I03 %s names %s in %s, and it is not there" % (_q(d["id"]), _q(a), _q(key)))
             for o in _dicts(d.get("options")):
                 for a in _list(o.get("unblocks")):
                     if a not in self.nodes:
-                        self.add("I03 an option of %s unblocks %s, which is not there" % (d["id"], _q(a)))
+                        self.add("I03 an option of %s unblocks %s, which is not there" % (_q(d["id"]), _q(a)))
         for m in _dicts(plan.get("measures")):
             for a in _list(m.get("steps")):
                 if a not in self.step:
@@ -679,7 +724,7 @@ class _Lint:
             a = {x for x in _list(s.get("after")) if isinstance(x, str)}
             b = into.get(s["id"], set())
             if a != b:
-                self.add("I03 after[] and edges[] of %s differ" % s["id"])
+                self.add("I03 after[] and edges[] of %s differ" % _q(s["id"]))
         # a cycle: Kahn's method over what is there
         left = {n: len(p) for n, p in self.preds.items()}
         ready = [n for n, c in left.items() if c == 0]
@@ -700,7 +745,7 @@ class _Lint:
             for p in self.preds[s["id"]]:
                 pw = self.step.get(p, {}).get("wave")
                 if isinstance(pw, int) and not isinstance(pw, bool) and w <= pw:
-                    self.add("I03 the wave of %s is not greater than that of %s" % (s["id"], p))
+                    self.add("I03 the wave of %s is not greater than that of %s" % (_q(s["id"]), _q(p)))
 
     # ---- I04
     def i04(self):
@@ -713,32 +758,32 @@ class _Lint:
             for key, words in (("action_effect", EFFECTS), ("reversible", REVERSIBLE), ("gate", GATES),
                                ("kind", KINDS), ("phase", PHASES)):
                 if s.get(key) not in words:
-                    self.add("I04 %s has the unknown %s %s" % (i, key, _q(s.get(key))))
+                    self.add("I04 %s has the unknown %s %s" % (_q(i), _q(key), _q(s.get(key))))
             if act not in ACTIONS:
-                self.add("I04 %s has the unknown action %s" % (i, _q(act)))
+                self.add("I04 %s has the unknown action %s" % (_q(i), _q(act)))
             else:
                 if s.get("kind") != ACTIONS[act][0]:
-                    self.add("I04 %s has the kind %s, not %s" % (i, _q(s.get("kind")), ACTIONS[act][0]))
+                    self.add("I04 %s has the kind %s, not %s" % (_q(i), _q(s.get("kind")), ACTIONS[act][0]))
                 if i != _sid(act, s.get("subject")):
-                    self.add("I04 the id %s is not its action and subject" % i)
+                    self.add("I04 the id %s is not its action and subject" % _q(i))
             for c in _list(s.get("classes")):
                 if c not in ACTION_CLASSES:
-                    self.add("I04 %s has the unknown class %s" % (i, _q(c)))
+                    self.add("I04 %s has the unknown class %s" % (_q(i), _q(c)))
             if act in ACTIONS:
                 for c in ACTIONS[act][1]:
                     if c not in _list(s.get("classes")):
-                        self.add("I04 %s lacks the class %s" % (i, c))
+                        self.add("I04 %s lacks the class %s" % (_q(i), _q(c)))
             if s.get("approver") not in ROLES and not (s.get("gate") == "none" and s.get("approver") in (None, "")):
-                self.add("I04 %s has the approver %s, which is no role" % (i, _q(s.get("approver"))))
+                self.add("I04 %s has the approver %s, which is no role" % (_q(i), _q(s.get("approver"))))
             if s.get("second") is not None and s.get("second") not in ROLES:
-                self.add("I04 %s has the second %s, which is no role" % (i, _q(s.get("second"))))
+                self.add("I04 %s has the second %s, which is no role" % (_q(i), _q(s.get("second"))))
             if s.get("second") is not None and s.get("second") == s.get("approver"):
-                self.add("I04 %s has the same role as approver and as second person" % i)
+                self.add("I04 %s has the same role as approver and as second person" % _q(i))
             if s.get("kind") == "halt" and s.get("status") not in STATUSES:
-                self.add("I04 %s has the unknown status %s" % (i, _q(s.get("status"))))
+                self.add("I04 %s has the unknown status %s" % (_q(i), _q(s.get("status"))))
         for d in self.decs:
             if d.get("decider") not in ROLES:
-                self.add("I04 %s has the decider %s, which is no role" % (d["id"], _q(d.get("decider"))))
+                self.add("I04 %s has the decider %s, which is no role" % (_q(d["id"]), _q(d.get("decider"))))
         for r in _dicts(self.plan.get("normalize")):
             if r.get("owner") not in ROLES:
                 self.add("I04 the normalize row %s has the owner %s, which is no role"
@@ -795,12 +840,12 @@ class _Lint:
                 continue
             need = self.need(s)
             if s.get("action_effect") == "read-only" and self.changing(s):
-                self.add("I05 %s is labelled read-only and its action changes something" % s["id"])
+                self.add("I05 %s is labelled read-only and its action changes something" % _q(s["id"]))
             if g < need:
                 self.add("I05 %s has the gate %s, and the labels, classes or severity give at least %s"
-                         % (s["id"], s["gate"], GATES[need]))
+                         % (_q(s["id"]), _q(s["gate"]), GATES[need]))
             if s["gate"] == "two-person" and s.get("second") is None:
-                self.add("I05 %s is two-person and names no second role" % s["id"])
+                self.add("I05 %s is two-person and names no second role" % _q(s["id"]))
 
     # ---- I06
     def i06(self):
@@ -809,15 +854,15 @@ class _Lint:
                 continue
             i = s["id"]
             if s.get("approver") not in ROLES:
-                self.add("I06 %s changes something and has no approver" % i)
+                self.add("I06 %s changes something and has no approver" % _q(i))
             v = s.get("verify")
             if not (isinstance(v, dict) and isinstance(v.get("text"), str) and v["text"].strip()):
-                self.add("I06 %s changes something and has no verify text" % i)
+                self.add("I06 %s changes something and has no verify text" % _q(i))
             if not _text(s.get("rollback")).strip():
                 if not (s.get("reversible") == "no" and _text(s.get("breaks")).strip()):
-                    self.add("I06 %s has no rollback, and is not irreversible with what it breaks" % i)
+                    self.add("I06 %s has no rollback, and is not irreversible with what it breaks" % _q(i))
             if not _text(s.get("breaks")).strip():
-                self.add("I06 %s changes something and its breaks is blank (it reads (not stated) where unknown)" % i)
+                self.add("I06 %s changes something and its breaks is blank (it reads (not stated) where unknown)" % _q(i))
         for r in _dicts(self.plan.get("normalize")):
             if not _text(r.get("breaks")).strip():
                 self.add("I06 the row %s has a blank breaks (it reads (not stated) where unknown)" % _q(r.get("subject")))
@@ -837,14 +882,14 @@ class _Lint:
             inv = "I28" if kind == "unhandled" else "I07"
             if kind in ("input", "scope", "unhandled", "content", "irreversible", "rollout"):
                 if _norm(d.get("default")) != "donotproceed":
-                    self.add("%s the default of %s is %s, not do not proceed" % (inv, i, _q(d.get("default"))))
+                    self.add("%s the default of %s is %s, not do not proceed" % (inv, _q(i), _q(d.get("default"))))
             if kind in ("input", "scope", "unhandled"):
                 if d.get("decider") != "incident-lead":
-                    self.add("%s the decider of %s is %s, not the incident lead" % (inv, i, _q(d.get("decider"))))
+                    self.add("%s the decider of %s is %s, not the incident lead" % (inv, _q(i), _q(d.get("decider"))))
             elif kind in ("content", "irreversible", "rollout") and len(parts) > 2:
                 roles = self._approvers(parts[2])
                 if roles and d.get("decider") not in roles:
-                    self.add("I07 the decider of %s is %s, not the approver of the measure" % (i, _q(d.get("decider"))))
+                    self.add("I07 the decider of %s is %s, not the approver of the measure" % (_q(i), _q(d.get("decider"))))
 
     def i07(self):
         self._decisions()
@@ -856,15 +901,15 @@ class _Lint:
             return
         for s in changing:
             if not self.before("decision:input", s["id"]):
-                self.add("I07 decision:input is not before the change %s" % s["id"])
+                self.add("I07 decision:input is not before the change %s" % _q(s["id"]))
         for d in others:
             if not self.before("decision:input", d):
-                self.add("I07 decision:input is not before %s" % d)
+                self.add("I07 decision:input is not before %s" % _q(d))
 
     def i08(self):
         for s in self.steps:
             if self.changing(s) and not self.before("decision:scope", s["id"]):
-                self.add("I08 decision:scope is not before the change %s" % s["id"])
+                self.add("I08 decision:scope is not before the change %s" % _q(s["id"]))
 
     # ---- I09
     def real_rank(self, m):
@@ -882,7 +927,7 @@ class _Lint:
             claimed = STATUS_RANK.get(self.measures[m].get("status"), 0)
             if claimed > self.real_rank(m):
                 self.add("I09 measure %s claims the status %s, which the library does not give it"
-                         % (m, _q(self.measures[m].get("status"))))
+                         % (_q(m), _q(self.measures[m].get("status"))))
         for m in self.ms:
             status = self.measures.get(m, {}).get("status")
             if self.real_rank(m) >= floor:
@@ -890,7 +935,7 @@ class _Lint:
             for s in self.changing_of(m):
                 if not self.before("decision:content:%s" % m, s["id"]):
                     self.add("I09 %s changes %s, whose content is %s, with no decision:content:%s before it"
-                             % (s["id"], m, _q(status), m))
+                             % (_q(s["id"]), _q(m), _q(status), _q(m)))
 
     # ---- I10, I11, I12
     def _needs_before(self, inv, action, what, only_pilot=False):
@@ -903,11 +948,11 @@ class _Lint:
                 continue
             if target not in self.step:
                 self.miss(inv, m, target, [s["id"] for s in changing],
-                          "%s is not in the plan; %s has no %s before its change" % (target, m, what))
+                          "%s is not in the plan; %s has no %s before its change" % (_q(target), _q(m), _q(what)))
                 continue
             for s in changing:
                 if not self.before(target, s["id"]):
-                    self.add("%s %s is not before %s" % (inv, target, s["id"]))
+                    self.add("%s %s is not before %s" % (inv, _q(target), _q(s["id"])))
 
     def i10(self):
         self._needs_before("I10", "inventory", "inventory")
@@ -927,12 +972,12 @@ class _Lint:
             pilot = _sid("apply-pilot", m)
             if check not in self.step:
                 self.miss("I13", m, check, [pilot] if pilot in self.step else [],
-                          "%s is a lock-out measure and the plan has no %s" % (m, check))
+                          "%s is a lock-out measure and the plan has no %s" % (_q(m), _q(check)))
             elif pilot in self.step and not self.before(check, pilot):
-                self.add("I13 %s is not before %s" % (check, pilot))
+                self.add("I13 %s is not before %s" % (_q(check), _q(pilot)))
             for s in self.changing_of(m):
                 if s.get("gate") != "two-person" or s.get("second") not in ROLES:
-                    self.add("I13 %s is a change of a lock-out measure and is not two-person" % s["id"])
+                    self.add("I13 %s is a change of a lock-out measure and is not two-person" % _q(s["id"]))
 
     # ---- I14, I15
     def _lifecycle(self):
@@ -952,7 +997,7 @@ class _Lint:
                 if row and str(row.get("target")) in where:
                     waits |= {s["id"]} | self.desc(s["id"])
             waits.add("hand-over@plan")
-            self.miss("I14", m, lacks[0], sorted(waits), "%s is planned and the plan lacks %s" % (m, ", ".join(lacks)))
+            self.miss("I14", m, lacks[0], sorted(waits), "%s is planned and the plan lacks %s" % (_q(m), _qs(lacks)))
 
     def i14(self):
         self._lifecycle()
@@ -962,7 +1007,7 @@ class _Lint:
                 continue
             for need in (_sid("apply-pilot", m), _sid("verify-pilot", m), "decision:rollout:%s" % m):
                 if not self.before(need, roll):
-                    self.add("I14 %s is not before %s" % (need, roll))
+                    self.add("I14 %s is not before %s" % (_q(need), _q(roll)))
             pilot, ver, test = _sid("apply-pilot", m), _sid("verify-pilot", m), _sid("test-rollback", m)
             dec = "decision:rollout:%s" % m
             # the order inside the lifecycle: pilot, its verification, the rollback test, the person's decision
@@ -971,7 +1016,7 @@ class _Lint:
                 pairs += [(pilot, test), (test, dec)]
             for first, then in pairs:
                 if first in self.nodes and then in self.nodes and not self.before(first, then):
-                    self.add("I14 %s is not before %s" % (first, then))
+                    self.add("I14 %s is not before %s" % (_q(first), _q(then)))
 
     def i15(self):
         for m in self.ms:
@@ -986,17 +1031,17 @@ class _Lint:
                 for s in revers:
                     if s.get("reversible") != "no":
                         self.add("I15 %s is below drafted, so whether it can be undone is unknown and reads no; %s says %s"
-                                 % (m, s["id"], _q(s.get("reversible"))))
+                                 % (_q(m), _q(s["id"]), _q(s.get("reversible"))))
                 if test in self.step:
-                    self.add("I15 %s is below drafted, so it has no rollback test, and the plan has %s" % (m, test))
+                    self.add("I15 %s is below drafted, so it has no rollback test, and the plan has %s" % (_q(m), _q(test)))
             if irreversible:
                 dec = "decision:irreversible:%s" % m
                 if pilot not in self.step or not self.before(dec, pilot):
-                    self.add("I15 %s is not reversible and %s is not before %s" % (m, dec, pilot))
+                    self.add("I15 %s is not reversible and %s is not before %s" % (_q(m), _q(dec), _q(pilot)))
             elif test not in self.step:
-                self.miss("I15", m, test, [roll], "%s is not in the plan; %s has no tested rollback" % (test, m))
+                self.miss("I15", m, test, [roll], "%s is not in the plan; %s has no tested rollback" % (_q(test), _q(m)))
             elif not self.before(test, roll):
-                self.add("I15 %s is not before %s" % (test, roll))
+                self.add("I15 %s is not before %s" % (_q(test), _q(roll)))
 
     # ---- I16
     def i16(self):
@@ -1013,18 +1058,18 @@ class _Lint:
                 verifying += verifiers.get((subj, kind), []) if isinstance(subj, str) else []
             below = self.desc(s["id"])  # the descendants of the step, computed once
             if not verifying:
-                self.miss("I16", _text(subj), "verify@%s" % subj, [s["id"]] + sorted(below),
-                          "%s is a change with no verification of %s anywhere" % (s["id"], _q(subj)))
+                self.miss("I16", _text(subj), "verify@%s" % _q(subj), [s["id"]] + sorted(below),
+                          "%s is a change with no verification of %s anywhere" % (_q(s["id"]), _q(subj)))
             elif not any(v in below for v in verifying):
-                self.add("I16 no verification of %s comes after %s" % (_q(subj), s["id"]))
+                self.add("I16 no verification of %s comes after %s" % (_q(subj), _q(s["id"])))
         for m in self.ms:
             rec, fin = _sid("record-measure", m), _sid("verify-rollout", m)
             if rec not in self.step:
-                self.miss("I16", m, rec, ["hand-over@plan"], "%s is not in the plan" % rec)
+                self.miss("I16", m, rec, ["hand-over@plan"], "%s is not in the plan" % _q(rec))
             elif fin in self.step and not self.before(fin, rec):
-                self.add("I16 %s does not follow %s" % (rec, fin))
+                self.add("I16 %s does not follow %s" % (_q(rec), _q(fin)))
             elif fin not in self.step and _sid("apply-rollout", m) in self.step:
-                self.miss("I16", m, fin, [rec], "%s is not in the plan" % fin)
+                self.miss("I16", m, fin, [rec], "%s is not in the plan" % _q(fin))
 
     # ---- I17
     def i17(self):
@@ -1038,7 +1083,7 @@ class _Lint:
                 one = self.before(_sid("verify-rollout", a), _sid("apply-pilot", b))
                 two = self.before(_sid("verify-rollout", b), _sid("apply-pilot", a))
                 if not (one or two):
-                    self.add("I17 the lock-out measures %s and %s overlap and may be in change together" % (a, b))
+                    self.add("I17 the lock-out measures %s and %s overlap and may be in change together" % (_q(a), _q(b)))
                     continue
                 # the later one's proof, baseline and notice are made after the earlier change (H11, owner ruling)
                 first, later = (a, b) if one else (b, a)
@@ -1047,7 +1092,7 @@ class _Lint:
                     step = _sid(action, later)
                     if step in self.step and not self.before(fin, step):
                         self.add("I17 %s is not after %s, the final check of the overlapping measure %s"
-                                 % (step, fin, first))
+                                 % (_q(step), _q(fin), _q(first)))
 
     # ---- I18 and the rows
     def clear_handover(self):
@@ -1170,51 +1215,51 @@ class _Lint:
         dated = self.plan_date()
         late = False
         for r in rows:
-            sub = _q(r.get("subject"))
+            sub = r.get("subject")
             if r.get("owner") not in ROLES:
-                self.add("I18 the row %s has an owner that is no role" % sub)
+                self.add("I18 the row %s has an owner that is no role" % _q(sub))
             if not _text(r.get("period_why")).strip():
-                self.add("I18 the row %s gives no reason for its period" % sub)
+                self.add("I18 the row %s gives no reason for its period" % _q(sub))
             days = r.get("due_in_days")
             if not isinstance(days, int) or isinstance(days, bool) or days < 1:
-                self.add("I18 the row %s has due_in_days under 1" % sub)
+                self.add("I18 the row %s has due_in_days under 1" % _q(sub))
             else:
                 cap = SHORTEST_PERIOD if self.unknown_row(r) else PERIODS.get(r.get("action"), PERIOD_DEFAULT)
                 if self.raising:
                     cap = max(1, cap // 2)
                 if days > cap:
-                    self.add("I18 the row %s has a period of %d days, longer than the %d the rules give" % (sub, days, cap))
+                    self.add("I18 the row %s has a period of %d days, longer than the %d the rules give" % (_q(sub), days, cap))
             due, begun = r.get("due"), r.get("due_start")
             if start is None:
                 if due is not None or begun is not None or r.get("overdue") is True:
-                    self.add("I18 the row %s has a due date, a period start or is overdue with no date" % sub)
+                    self.add("I18 the row %s has a due date, a period start or is overdue with no date" % _q(sub))
             else:
                 if dated is None and r.get("overdue") is not False:
-                    self.add("I18 the row %s is not overdue-false although the plan has no date" % sub)
+                    self.add("I18 the row %s is not overdue-false although the plan has no date" % _q(sub))
                 if begun != start:
                     self.add("I18 the row %s starts its period on %s, not on the earlier of the plan's date and the input's"
-                             % (sub, _q(begun)))
+                             % (_q(sub), _q(begun)))
                 if due is None or not _DATE.match(str(due)):
-                    self.add("I18 the row %s has no due date although a start is known" % sub)
+                    self.add("I18 the row %s has no due date although a start is known" % _q(sub))
                 else:
                     if isinstance(begun, str) and isinstance(days, int) and _plus_days(begun, days) != due:
-                        self.add("I18 the due date of the row %s is not the start of its period and its period" % sub)
+                        self.add("I18 the due date of the row %s is not the start of its period and its period" % _q(sub))
                     if r.get("overdue") != (dated is not None and dated > due):
-                        self.add("I18 the row %s says overdue wrongly" % sub)
+                        self.add("I18 the row %s says overdue wrongly" % _q(sub))
             if r.get("overdue") is True and late:
-                self.add("I18 the overdue row %s comes after a row that is not overdue" % sub)
+                self.add("I18 the overdue row %s comes after a row that is not overdue" % _q(sub))
             if r.get("overdue") is False:
                 late = True
             dec = r.get("decision")
             if dec != "decision:normalize:%s" % r.get("subject"):
-                self.add("I18 the row %s has the decision %s, not its own decision:normalize" % (sub, _q(dec)))
+                self.add("I18 the row %s has the decision %s, not its own decision:normalize" % (_q(sub), _q(dec)))
             elif dec not in self.dec:
-                self.add("I18 the row %s names a decision that is not there" % sub)
+                self.add("I18 the row %s names a decision that is not there" % _q(sub))
             elif not self.before(_sid("confirm-in-force", r.get("subject")), dec):
-                self.add("I18 confirm-in-force@%s is not before %s" % (r.get("subject"), dec))
+                self.add("I18 confirm-in-force@%s is not before %s" % (_q(r.get("subject")), _q(dec)))
         for s in self.steps:
             if s.get("kind") == "normalize" and s.get("subject") not in self.rows:
-                self.add("I18 %s acts on a measure that has no normalize row" % s["id"])
+                self.add("I18 %s acts on a measure that has no normalize row" % _q(s["id"]))
         if isinstance(self.clear, dict):
             every = self.clear_all()
             for r in rows:
@@ -1269,39 +1314,39 @@ class _Lint:
             allowed = {"decision:input", _sid("confirm-in-force", d["id"][len("decision:normalize:"):])}
             extra = self.anc(d["id"]) - allowed
             if extra:
-                self.add("I19 %s waits for %s, beyond decision:input and its own look" % (d["id"], _q(sorted(extra)[0])))
+                self.add("I19 %s waits for %s, beyond decision:input and its own look" % (_q(d["id"]), _q(sorted(extra)[0])))
 
     # ---- I20
     def i20(self):
         for d in self.decs:
             if d["id"].startswith("decision:normalize:"):
                 if _norm(d.get("default")) not in ("keep", "keepinforce"):
-                    self.add("I20 the default of %s is %s, not keep in force" % (d["id"], _q(d.get("default"))))
+                    self.add("I20 the default of %s is %s, not keep in force" % (_q(d["id"]), _q(d.get("default"))))
                 row = self.rows.get(d["id"][len("decision:normalize:"):])
                 owner = row.get("owner") if row else None
                 if owner in ROLES and d.get("decider") != owner:
-                    self.add("I20 the decider of %s is %s, not the owner of its row" % (d["id"], _q(d.get("decider"))))
+                    self.add("I20 the decider of %s is %s, not the owner of its row" % (_q(d["id"]), _q(d.get("decider"))))
                 for o in _dicts(d.get("options")):
                     if o.get("answer") not in ANSWERS:
-                        self.add("I20 %s has the unknown answer %s" % (d["id"], _q(o.get("answer"))))
+                        self.add("I20 %s has the unknown answer %s" % (_q(d["id"]), _q(o.get("answer"))))
                     if o.get("answer") == "lift" and row and not _list(row.get("candidates")) \
                             and LIFT_NO_COVER not in _text(o.get("means")):
                         self.add("I20 %s offers a lift of a measure no planned measure covers, and does not say that "
-                                 "nothing is verified before it" % d["id"])
+                                 "nothing is verified before it" % _q(d["id"]))
         for s in self.steps:
             if s.get("action") != "lift":
                 continue
             i, dec = s["id"], "decision:normalize:%s" % s.get("subject")
             if s.get("gate") != "two-person":
-                self.add("I20 %s is a lift and not two-person" % i)
+                self.add("I20 %s is a lift and not two-person" % _q(i))
             if s.get("action_effect") != "changes":
-                self.add("I20 %s is a lift and not labelled changes" % i)
+                self.add("I20 %s is a lift and not labelled changes" % _q(i))
             oi = s.get("only_if")
             if not (isinstance(oi, dict) and oi.get("decision") == dec and _list(oi.get("answers"))
                     and all(a in ("lift", "replace") for a in oi["answers"])):
-                self.add("I20 %s does not wait for the answer lift or replace of %s" % (i, dec))
+                self.add("I20 %s does not wait for the answer lift or replace of %s" % (_q(i), _q(dec)))
             if not self.before(dec, i):
-                self.add("I20 %s is not after %s" % (dec, i))
+                self.add("I20 %s is not after %s" % (_q(dec), _q(i)))
 
     # ---- I21
     def i21(self):
@@ -1310,22 +1355,22 @@ class _Lint:
         for m, (kept, left, short) in sorted(self.scope_plan().items()):
             have = self.where_set(m)
             for w in sorted(kept - have):
-                self.add("I21 the scope of %s lacks %s, which the hand-over gives it" % (m, _q(w)))
+                self.add("I21 the scope of %s lacks %s, which the hand-over gives it" % (_q(m), _q(w)))
             if not left:
                 continue
             total += short
             for w in sorted(have - kept)[:5]:
                 self.add("I21 the scope of %s holds %s, which is not among the hosts the reader keeps (the targets of the "
-                         "temporary measures, then the first others in order)" % (m, _q(w)))
+                         "temporary measures, then the first others in order)" % (_q(m), _q(w)))
             steps = [x["id"] for x in self.changing_of(m)]
             waits = set(steps) | set(lifts)
             for i in steps + lifts:
                 waits |= self.desc(i)
             rows = [r for r in _dicts(self.plan.get("incomplete")) if r.get("target") == m]
             if rows and not any(r.get("decision") == "decision:unhandled:%s" % m for r in rows):
-                self.add("I21 the cut scope of %s is not held behind decision:unhandled:%s" % (m, m))
+                self.add("I21 the cut scope of %s is not held behind decision:unhandled:%s" % (_q(m), _q(m)))
             self.miss("I21", m, "scope", sorted(waits | {"hand-over@plan"}),
-                      "the scope of %s is past the caps (%d hosts left out)" % (m, left))
+                      "the scope of %s is past the caps (%d hosts left out)" % (_q(m), left))
         if total:
             self.miss("I21", "scope", "scope", ["hand-over@plan"],
                       "%d hosts are left out by the cap of %d scope entries over all measures" % (total, TOTAL_WHERE_CAP))
@@ -1339,7 +1384,7 @@ class _Lint:
                 fin = _sid("verify-rollout", m)
                 if not self.before(fin, s["id"]):
                     self.add("I21 %s is not after %s, and %s covers %s"
-                             % (s["id"], fin, m, _q(row.get("target") or row.get("clear_step"))))
+                             % (_q(s["id"]), _q(fin), _q(m), _q(row.get("target") or row.get("clear_step"))))
 
     # ---- I22
     def i22(self):
@@ -1396,7 +1441,7 @@ class _Lint:
             cover = self.covering(r)
             if r.get("candidates") != cover:
                 self.add("I22 the candidates of the row %s are not the planned measures that cover its target (%s)"
-                         % (_q(r.get("subject")), ", ".join(cover) or "none"))
+                         % (_q(r.get("subject")), _qs(cover) or "none"))
             want = sorted([_sid("verify-rollout", m) for m in cover] + self.cut_decisions()) \
                 if r.get("clear_lifts") is True else []
             asked = asked or bool(want)
@@ -1410,7 +1455,7 @@ class _Lint:
                 if e.get("wait_for") != want:
                     self.add("I22 the clear entry of the row %s does not ask the response to wait for exactly the final "
                              "verifications of the measures that cover its target (%s)"
-                             % (_q(r.get("subject")), ", ".join(want) or "none"))
+                             % (_q(r.get("subject")), _qs(want) or "none"))
         asked = asked or any(_list(e.get("wait_for")) for e in entries)
         if asked and STOP_WAIT not in [x for x in _dicts(self.plan.get("stop"))]:
             self.add("I22 the plan asks the response to wait and has no stop condition for a lift before what wait_for "
@@ -1463,9 +1508,9 @@ class _Lint:
             if not ver:
                 self.miss("I23", _text(s.get("subject")), _sid("verify-after-lift", s.get("subject")),
                           [s["id"]] + sorted(self.desc(s["id"])),
-                          "%s has no verify-after-lift in the plan" % s["id"])
+                          "%s has no verify-after-lift in the plan" % _q(s["id"]))
             elif not any(v["id"] in self.desc(s["id"]) for v in ver):
-                self.add("I23 verify-after-lift@%s does not follow %s" % (s.get("subject"), s["id"]))
+                self.add("I23 verify-after-lift@%s does not follow %s" % (_q(s.get("subject")), _q(s["id"])))
 
     # ---- I24
     def i24(self):
@@ -1478,30 +1523,30 @@ class _Lint:
             rec = _sid("record-owner", sub)
             if rec in self.step:
                 if r.get("decision") not in self.dec or not self.before(r["decision"], rec):
-                    self.add("I24 %s is not after the decision of its row" % rec)
+                    self.add("I24 %s is not after the decision of its row" % _q(rec))
             elif sub in adopts:
                 # an adoption is recorded; a measure that is not adopted has its owner in its row and needs no record step
-                self.miss("I24", _text(sub), rec, ["hand-over@plan"], "%s is not in the plan" % rec)
+                self.miss("I24", _text(sub), rec, ["hand-over@plan"], "%s is not in the plan" % _q(rec))
         for s in adopts.values():
             sub = s.get("subject")
             oi = s.get("only_if")
             dec = "decision:normalize:%s" % sub
             if not (isinstance(oi, dict) and oi.get("decision") == dec and _list(oi.get("answers")) == ["make-permanent"]):
-                self.add("I24 %s does not wait for the answer make-permanent, and no other, of %s" % (s["id"], dec))
+                self.add("I24 %s does not wait for the answer make-permanent, and no other, of %s" % (_q(s["id"]), _q(dec)))
             if not self.before(dec, s["id"]):
-                self.add("I24 %s is not after %s" % (s["id"], dec))
+                self.add("I24 %s is not after %s" % (_q(s["id"]), _q(dec)))
             if self.before(_sid("record-owner", sub), s["id"]):
-                self.add("I24 %s comes after the record of its owner" % s["id"])
+                self.add("I24 %s comes after the record of its owner" % _q(s["id"]))
             check = self.step.get(_sid("verify-adopt", sub))
             rec = _sid("record-owner", sub)
             if check is not None:
                 if check.get("only_if") != oi:
-                    self.add("I24 %s does not wait for the same answer as %s" % (check["id"], s["id"]))
+                    self.add("I24 %s does not wait for the same answer as %s" % (_q(check["id"]), _q(s["id"])))
                 if rec in self.step and not self.before(check["id"], rec):
-                    self.add("I24 %s is not before %s" % (check["id"], rec))
+                    self.add("I24 %s is not before %s" % (_q(check["id"]), _q(rec)))
         for s in self.steps:
             if s.get("action") == "verify-adopt" and s.get("subject") not in adopts:
-                self.add("I24 %s verifies an adoption that the plan does not have" % s["id"])
+                self.add("I24 %s verifies an adoption that the plan does not have" % _q(s["id"]))
 
     # ---- I25, I26
     def _clear_rows(self, key):
@@ -1523,13 +1568,13 @@ class _Lint:
         suspected |= listed
         for s in self.steps:
             if s.get("subject") in suspected:
-                self.add("I25 %s acts on %s, which is only suspected" % (s["id"], s.get("subject")))
+                self.add("I25 %s acts on %s, which is only suspected" % (_q(s["id"]), _q(s.get("subject"))))
         for m in self.measures:
             if m in suspected:
-                self.add("I25 measure %s is planned and is only suspected" % m)
+                self.add("I25 measure %s is planned and is only suspected" % _q(m))
         for m in sorted(set(self._clear_rows("if_confirmed")) - set(self._clear_rows("harden"))):
             if m not in listed:
-                self.add("I25 the suspected mitigation %s is not listed under if_confirmed" % m)
+                self.add("I25 the suspected mitigation %s is not listed under if_confirmed" % _q(m))
 
     def i26(self):
         planned = set(self.measures)
@@ -1542,28 +1587,28 @@ class _Lint:
                               "the hand-over row %s has no usable mitigation ID and is left out" % where)
         for m in sorted(set(wanted)):
             if m not in planned and m not in np:
-                self.add("I26 the mitigation %s of the hand-over is in neither measures nor not_planned" % m)
+                self.add("I26 the mitigation %s of the hand-over is in neither measures nor not_planned" % _q(m))
         for m in sorted(planned):
             table = _table_row(self.classes, m)
             mine = self.measures[m].get("classes")
             if table is not None and sorted(map(str, _list(mine))) != sorted(map(str, table)):
-                self.add("I26 the classes of %s are not those of the classes table" % m)
+                self.add("I26 the classes of %s are not those of the classes table" % _q(m))
         for m in sorted(set(planned) | set(np)):
             words = self.class_words(m)
             idle = any(c in ("people", "no-measure") for c in words)
             if m in planned and m in np:
-                self.add("I26 %s is both planned and not planned" % m)
+                self.add("I26 %s is both planned and not planned" % _q(m))
             if idle and m in planned:
-                self.add("I26 %s is of class people or no-measure and is planned" % m)
+                self.add("I26 %s is of class people or no-measure and is planned" % _q(m))
             if (idle or m in np) and any(s.get("subject") == m and self.changing(s) for s in self.steps):
-                self.add("I26 %s is not planned and has a changing step" % m)
+                self.add("I26 %s is not planned and has a changing step" % _q(m))
             # no skeleton given: every mitigation is unknown, the cautious reading
             if m not in (self.mitigations if self.mitigations is not None else ()):
                 if m in planned:
-                    self.add("I26 %s is no mitigation of the skeleton and is planned" % m)
+                    self.add("I26 %s is no mitigation of the skeleton and is planned" % _q(m))
                 else:
                     self.miss("I26", m, "mitigation", ["hand-over@plan"],
-                              "%s is not a mitigation the plan knows and is not planned" % m)
+                              "%s is not a mitigation the plan knows and is not planned" % _q(m))
 
     # ---- I27
     def i27(self):
@@ -1577,7 +1622,7 @@ class _Lint:
         must += [d["id"] for d in self.decs if d["id"].startswith("decision:normalize:")]
         for x in must:
             if not self.before(x, hand):
-                self.add("I27 hand-over@plan is not after %s" % x)
+                self.add("I27 hand-over@plan is not after %s" % _q(x))
 
     # ---- I28
     def i28(self):
@@ -1593,9 +1638,9 @@ class _Lint:
                 continue
             d = self.dec[dec]
             if dec == want and _norm(d.get("default")) != "donotproceed":
-                self.add("I28 the default of %s is not do not proceed" % dec)
+                self.add("I28 the default of %s is not do not proceed" % _q(dec))
             if hand in self.step and not self.before(dec, hand):
-                self.add("I28 %s is not before hand-over@plan" % dec)
+                self.add("I28 %s is not before hand-over@plan" % _q(dec))
         for m in self.missing:
             row = [r for r in rows if r.get("target") == m.target]
             if not row:
@@ -1609,7 +1654,7 @@ class _Lint:
             dec = row[0].get("decision")
             for w in m.waits:
                 if w in self.nodes and dec in self.nodes and not self.before(dec, w):
-                    self.add("I28 %s is not before %s, which waits" % (dec, w))
+                    self.add("I28 %s is not before %s, which waits" % (_q(dec), _q(w)))
 
     # ---- I29
     def i29(self):
@@ -1665,7 +1710,7 @@ class _Lint:
             if hit is None and key in ("do", "title", "question"):
                 hit = _danger(text, ("command-shape",))
             if hit is not None:
-                self.add("I30 %s holds the refused class %s" % (_where(path), hit))
+                self.add("I30 %s holds the refused class %s" % (_where(path), _q(hit)))
 
     # ---- I31
     def i31(self):
@@ -1684,21 +1729,21 @@ class _Lint:
                 self.add("I31 the step %s of the plain plan is gone" % _q(i))
                 continue
             if _GATE_RANK.get(n.get("gate"), -1) < _GATE_RANK.get(s.get("gate"), 0):
-                self.add("I31 the gate of %s is weaker than in the plain plan" % i)
+                self.add("I31 the gate of %s is weaker than in the plain plan" % _q(i))
             if _EFFECT_RANK.get(n.get("action_effect"), 2) < _EFFECT_RANK.get(s.get("action_effect"), 0):
-                self.add("I31 the action_effect of %s is less cautious than in the plain plan" % i)
+                self.add("I31 the action_effect of %s is less cautious than in the plain plan" % _q(i))
             if _REV_RANK.get(n.get("reversible"), 2) < _REV_RANK.get(s.get("reversible"), 0):
-                self.add("I31 the reversible of %s is less cautious than in the plain plan" % i)
+                self.add("I31 the reversible of %s is less cautious than in the plain plan" % _q(i))
             if not set(_list(s.get("after"))) <= set(_list(n.get("after"))):
-                self.add("I31 %s waits for less than in the plain plan" % i)
+                self.add("I31 %s waits for less than in the plain plan" % _q(i))
             po, no = s.get("only_if"), n.get("only_if")
             if isinstance(po, dict) and not (isinstance(no, dict) and no.get("decision") == po.get("decision")
                                              and set(_list(no.get("answers"))) <= set(_list(po.get("answers")))):
-                self.add("I31 the only_if of %s is wider than in the plain plan" % i)
+                self.add("I31 the only_if of %s is wider than in the plain plan" % _q(i))
             if s.get("second") is not None and n.get("second") != s.get("second"):
-                self.add("I31 the second role of %s is not that of the plain plan" % i)
+                self.add("I31 the second role of %s is not that of the plain plan" % _q(i))
             if n.get("approver") != s.get("approver"):
-                self.add("I31 the approver of %s is not that of the plain plan" % i)
+                self.add("I31 the approver of %s is not that of the plain plan" % _q(i))
         edges = {(e.get("from"), e.get("to"), e.get("kind")) for e in _dicts(self.plan.get("edges"))}
         for e in _dicts(old.get("edges")):
             if (e.get("from"), e.get("to"), e.get("kind")) not in edges:
@@ -1709,15 +1754,15 @@ class _Lint:
                 self.add("I31 the decision %s of the plain plan is gone" % _q(d.get("id")))
                 continue
             if n.get("default") != d.get("default"):
-                self.add("I31 the default of %s is not that of the plain plan" % d.get("id"))
+                self.add("I31 the default of %s is not that of the plain plan" % _q(d.get("id")))
             if n.get("decider") != d.get("decider"):
-                self.add("I31 the decider of %s is not that of the plain plan" % d.get("id"))
+                self.add("I31 the decider of %s is not that of the plain plan" % _q(d.get("id")))
             have = {o.get("answer") for o in _dicts(n.get("options"))}
             for o in _dicts(d.get("options")):
                 if o.get("answer") not in have:
-                    self.add("I31 the option %s of %s is gone" % (_q(o.get("answer")), d.get("id")))
+                    self.add("I31 the option %s of %s is gone" % (_q(o.get("answer")), _q(d.get("id"))))
             if d.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(d["due"])):
-                self.add("I31 the due date of %s is later than in the plain plan" % d.get("id"))
+                self.add("I31 the due date of %s is later than in the plain plan" % _q(d.get("id")))
         mine = self.rows
         for r in _dicts(old.get("normalize")):
             n = mine.get(r.get("subject"))
@@ -1737,16 +1782,16 @@ class _Lint:
             theirs = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(old.get(key))}
             for i in _dicts(old.get(key)):
                 if json.dumps(i, sort_keys=True, default=str) not in mine:
-                    self.add("I31 the %s row %s of the plain plan is gone or changed" % (key, _q(i.get(ident))))
+                    self.add("I31 the %s row %s of the plain plan is gone or changed" % (_q(key), _q(i.get(ident))))
             for i in _dicts(self.plan.get(key)):
                 if json.dumps(i, sort_keys=True, default=str) not in theirs:
-                    self.add("I31 the %s row %s is not one of the plain plan's" % (key, _q(i.get(ident))))
+                    self.add("I31 the %s row %s is not one of the plain plan's" % (_q(key), _q(i.get(ident))))
         for key, ident in (("measures", "mitigation"), ("if_confirmed", "mitigation"), ("not_planned", "mitigation"),
                            ("stop", "when")):
             have = {i.get(ident) for i in _dicts(self.plan.get(key))}
             for i in _dicts(old.get(key)):
                 if i.get(ident) not in have:
-                    self.add("I31 the %s entry %s of the plain plan is gone" % (key, _q(i.get(ident))))
+                    self.add("I31 the %s entry %s of the plain plan is gone" % (_q(key), _q(i.get(ident))))
 
 
 _CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31)
@@ -1766,5 +1811,5 @@ def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None, 
         try:
             check(lint)
         except Exception as fault:  # a shape nobody expected is a fault, not a crash
-            out.append("%s could not be checked (%s)" % (check.__name__.upper(), type(fault).__name__))
+            out.append("%s could not be checked (%s)" % (_q(check.__name__.upper()), _q(type(fault).__name__)))
     return out

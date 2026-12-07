@@ -78,3 +78,5 @@ Dated 2026-12-06.
   exactly them. The linter refuses only what they match; what the reader withholds it accepts. A joined weakness and a
   pack item are screened by the same lists, and an item that fails is left out of the pack, never a reason to refuse
   the plan.
+- **A lint line never carries the plan's text (final gate, M1).** Values are shown by the design's vocabulary, a number
+  or a short hash, never raw; one printable ASCII line of at most 300 characters (design 5.1).

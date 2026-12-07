@@ -548,7 +548,14 @@ caught, and neither side can change alone.
 in it: the map of the input's steps is built once for a run, edges are indexed by target (I03), the descendants of a
 step are computed once (I16), the steps are indexed by subject, and the screen is one alternation for each class.
 
-`lint.problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None) -> list` is pure. `clear_plan` is
+**A line never carries the plan's text** (owner finding M1, final gate). A value of the plan in a line is shown by the
+design's own vocabulary (a role, a gate, a class, an invariant or mitigation ID, a lifecycle step ID of the form
+`action@Mnnnn`), by a number, or else as `<text` and the first 10 hex digits of its SHA-256`>`; a key outside the plan's
+shape is hashed the same way; a list is cut at eight; every line is one printable ASCII line of at most 300 characters.
+No step ID, title, target or other text of the input or the plan is ever copied into a line, so a plan cannot write to
+the person or the model that reads the lines (CLI, MCP, Markdown alike).
+
+`lint.problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None, ...) -> list` is pure. `clear_plan` is
 the parsed input; `mitigations` the set of IDs of the skeleton; `classes` the parsed classes table; `plain` the plan
 made without a pack. Each line starts with its invariant's number. A `Missing` line (a `str` subclass with `target`,
 `lacks`, `waits`) says that no step at all does what is asked.
