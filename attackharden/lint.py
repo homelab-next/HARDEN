@@ -1,6 +1,6 @@
 """The independent linter of a harden-plan/1 document.
 
-Written from the design's rules (H01 to H24) and invariants (I01 to I31) alone. It imports nothing of the package and
+Written from the design's rules (H01 to H24) and invariants (I01 to I32) alone. It imports nothing of the package and
 shares no helper with the planner: every word it knows is written out here a second time, and a test compares them
 with the data files. It is a pure function of its arguments: it reads no file, no clock and no environment.
 
@@ -76,6 +76,8 @@ SHORTEST_PERIOD = min([PERIOD_DEFAULT] + list(PERIODS.values()))  # a row whose 
 LIFT_NO_COVER = "no measure of this plan covers its target; nothing is verified before it"  # design 3.4
 _MIT = re.compile(r"^M\d{4}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+CHECKED = ("reviewed", "tested")  # the status words that rest on a person's review (design 8)
 # the most the reader keeps of one list: the rows of temporary measures, and the hosts of one measure's scope
 TEMPORARY_CAP = 1000
 WHERE_CAP = 5000
@@ -518,10 +520,13 @@ def _table_row(classes, m):
 
 
 class _Lint:
-    def __init__(self, plan, clear_plan, mitigations, classes, plain, out, statuses=None):
+    def __init__(self, plan, clear_plan, mitigations, classes, plain, out, statuses=None, authenticated=None,
+                 rules_sha256=None):
         self.plan, self.clear, self.mitigations, self.classes, self.plain, self.out = (
             plan, clear_plan, mitigations, classes, plain, out)
         self.statuses = statuses
+        self.authenticated = frozenset(authenticated or ())
+        self.rules_sha256 = rules_sha256
         self.missing = []
         self.steps = [s for s in _dicts(plan.get("steps")) if isinstance(s.get("id"), str)]
         self.step = {}
@@ -1677,6 +1682,11 @@ class _Lint:
             inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
             if inp.get("clear_plan_sha256") is not None:
                 self.add("I29 the plan names an input and none was given to the linter; its source cannot be checked")
+        own = plan.get("rules_sha256")
+        if not (isinstance(own, str) and _HEX64.fullmatch(own)):
+            self.add("I29 rules_sha256 is not 64 lower-case hex digits")
+        elif isinstance(self.rules_sha256, str) and own != self.rules_sha256:
+            self.add("I29 rules_sha256 is not the hash of the rules the library holds (the one a review of the rules names)")
         if plan.get("as_of") is None and not any(d.get("what") == "no-date" for d in _dicts(plan.get("defaults"))):
             self.add("I29 the plan has no date and does not list the default no-date")
         if isinstance(self.clear, dict):
@@ -1711,6 +1721,29 @@ class _Lint:
                 hit = _danger(text, ("command-shape",))
             if hit is not None:
                 self.add("I30 %s holds the refused class %s" % (_where(path), _q(hit)))
+
+    # ---- I32
+    def i32(self):
+        """No status above `drafted` rests on an unauthenticated record (design 8).
+
+        A review is a claim written in a file: nothing in the plan or in the data authenticates who wrote it. The
+        caller names (in `authenticated`) the subjects, `rules` or a mitigation ID, whose review it has authenticated;
+        in this slice there are none, so a plan that says `reviewed` or `tested` of anything is refused."""
+        claims = []
+        for m in _dicts(self.plan.get("measures")):
+            claims.append((m.get("mitigation"), m.get("status")))
+        for s in self.steps:
+            if s.get("kind") == "halt":
+                claims.append((s.get("subject"), s.get("status")))
+        standing = self.plan.get("standing") if isinstance(self.plan.get("standing"), dict) else {}
+        claims.append(("rules", standing.get("rules")))
+        claims.append(("rules", standing.get("weakest")))
+        seen = set()
+        for subject, word in claims:
+            if word in CHECKED and subject not in self.authenticated and (subject, word) not in seen:
+                seen.add((subject, word))
+                self.add("I32 %s is said to be %s and no authenticated record of a person's review is given for it"
+                         % (_q(subject), _q(word)))
 
     # ---- I31
     def i31(self):
@@ -1794,19 +1827,22 @@ class _Lint:
                     self.add("I31 the %s entry %s of the plain plan is gone" % (_q(key), _q(i.get(ident))))
 
 
-_CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31)
+_CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31, _Lint.i32)
 
 
-def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None, statuses=None):
+def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None, statuses=None, authenticated=None,
+             rules_sha256=None):
     """Every fault of a plan, one line each, each starting with its invariant's number ("I05 ...").
 
     `clear_plan` is the parsed input, `mitigations` the set of IDs of the skeleton, `classes` the parsed classes table,
-    `plain` the plan made without a pack, `statuses` the library's status word of each mitigation. A fault that cannot be checked at all is itself a line: nothing is assumed.
+    `plain` the plan made without a pack, `statuses` the library's status word of each mitigation, `authenticated` the subjects (`rules` or a mitigation ID) whose
+    review the caller has authenticated (none by default: I32), `rules_sha256` the hash of the rules the library holds
+    (I29). A fault that cannot be checked at all is itself a line: nothing is assumed.
     """
     if not isinstance(plan, dict):
         return ["I01 the plan is not an object"]
     out = []
-    lint = _Lint(plan, clear_plan, mitigations, classes, plain, out, statuses)
+    lint = _Lint(plan, clear_plan, mitigations, classes, plain, out, statuses, authenticated, rules_sha256)
     for check in _CHECKS:
         try:
             check(lint)

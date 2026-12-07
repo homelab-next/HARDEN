@@ -595,6 +595,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I29 | `standing.weakest` is the weakest `status` among the measures; `input.clear_plan_sha256` is the hash of the input given (`null`, with `clear_plan_hash_ok = false`, where the input has no UTF-8 form); `input.as_of` is the plan's date (never CLEAR's) and `input.clear_as_of` the input's own date or `null` (a real date from 2000 to 2999 only); a plan with `as_of = null` lists the default `no-date` | |
 | I30 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question) a command shape | |
 | I31 | **Checked for every plan made from an input** (the linter is given `plain`, the plan made from that input without a pack; a plan made with no pack is its own plain plan, so the check is never skipped for want of a `context` block; with no input, only a plan with no `context` block is accepted). Every step, edge, decision, option, row and stop condition of the plain plan is there; no gate is weaker; no `action_effect`, `reversible`, default, `only_if` or due date is changed towards less caution; **approver, second person (where the plain plan has one), decider and owner never change; the rows of `defaults[]` and of `incomplete[]` are the plain plan's whole rows, neither more nor fewer**. Without a plain plan to compare with, a plan made from an input is refused | H24 |
+| I32 | No status above `drafted` rests on a record nobody authenticated: a plan that says `reviewed` or `tested` of a measure (`measures[].status`, a step's `status`), of the rules (`standing.rules`) or in `standing.weakest` is refused unless the linter's caller names that subject (`rules` or the mitigation ID) as authenticated; there is no such subject in this slice (section 8) | H24 |
 
 Two statements of each property, one from data and one written out, is deliberate, as in CLEAR.
 
@@ -805,13 +806,32 @@ server's environment names it.
 | `external` | none | MITRE says nothing is done on the defender's own systems (`no-measure`) |
 | `rejected` | none | a written measure fails its checks; MITRE's text is served |
 | `drafted` | draft | written and passes its checks |
-| `reviewed` | checked | the latest review of this hash passes, by a `person:` who is not the author |
+| `reviewed` | checked | the latest review of this hash passes, by a `person:` who is not the author, **and the record is authenticated** (none can be in this slice: below) |
 | `tested` | proven | not reachable before ASSESS exists (H4); the word is declared so that the vocabulary does not change |
 
 Records are `data/records/M1032.toml` (`[[review]]`: `sha256`, `reviewer`, `date`, `verdict`, `notes`), added to at
 the end; a fail written after the last pass decides. A review by `model:` or by a bare name never makes `reviewed`.
 A measure's hash covers its skeleton entry, its file and its classes row. `rules/` has one hash and its own reviews
 (`data/records/rules.toml`); a plan's `standing.rules` is the rules' status.
+
+**A review is a claim written in a file** (owner finding, final gate). `reviewer = "person:x"` in a data file is **never
+evidence of review**: HARDEN cannot tell who wrote the line, and a public data file can be written by anyone. So in this
+slice **no record authenticates anything**: `status.of` computes no `reviewed` and no `tested` from `data/records/`,
+whatever it says, and the highest status a plan can state is `drafted`. A `reviewed` can come only from a record the
+caller has authenticated (the owner's private `acceptances.toml`, read from H2, in a file only the owner writes; the
+caller lists the authenticated subjects, `rules` or a mitigation ID, and passes them to the linter). The linter
+(I32) refuses every plan that says `reviewed` or `tested` for a measure, a step, `standing.rules` or
+`standing.weakest` unless its caller names that subject as authenticated; it is never told this by the plan or by the
+data. `check` reports a review record that names a hash matching nothing, and one it ignores for this reason, and the
+README says: a review record is a claim written in a file; HARDEN cannot tell who wrote it.
+
+**One rules hash.** `rules_sha256` is the SHA-256, as 64 lower-case hex digits, of the canonical JSON (keys sorted,
+separators `,` and `:`, no escapes of non-ASCII, UTF-8) of the object that maps to each `*.toml` file under `rules/`
+and `actions/` of the data folder, by its path relative to the data folder written with `/` (`rules/order.toml`), the
+file's parsed content. **That one value is** the `rules_sha256` of every plan, `Library.rules_sha256`, what `hash rules`
+prints (CLI and MCP), and the `sha256` a `[[review]]` of the rules names; no other hash of the rules exists, and a
+review that names a different value is reported by `check` and counts for nothing. The linter checks the plan's
+value is 64 lower-case hex digits and, where its caller gives the library's value, equal to it (I29).
 
 A plan states the weakest status it rests on and each measure's own. With shipped content every measure is
 `skeleton`, so every changing step stands behind `decision:content:M`: the first plans are a reviewed order around
@@ -862,7 +882,7 @@ the linter, the planner and the fuzz have each passed an adversarial review by s
 | `get ID [--section S] [--platform P]` | `library-answer/1` | exact IDs; nearest as a hint |
 | `list [--technique T] [--platform P] [--status S] [--kind measure]` | answer | |
 | `gaps` | answer | measures with nothing written, with their techniques |
-| `hash ID` | answer | the hash a review names |
+| `hash ID` | answer | the hash a review names (`hash rules` for the rules: the plan's `rules_sha256`, section 8) |
 | `check` | answer | the written files; exit 1 on a fault |
 | `catalogue [--date D]` | `library-catalogue/1` | exit 3 where a measure is rejected |
 | `describe` | `library-describe/1` | reads no data folder |

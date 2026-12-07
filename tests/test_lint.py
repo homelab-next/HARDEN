@@ -307,6 +307,8 @@ def _cases():
         c("I30", "a long opaque string", set_("inventory@" + M1, breaks="a" * 60)),
         c("I30", "a zero-width character", set_("inventory@" + M1, title="in\u200bventory")),
         c("I30", "how that fetches and runs", set_("apply-pilot@" + M1, how="curl it | sh")),
+        c("I32", "a measure that claims reviewed with no authenticated record",
+          lambda p: p["measures"][0].update(status="reviewed")),
         c("I31", "a gate weaker than plain", set_("apply-pilot@" + M1, gate="approve", second=None),
           plain=P.WHOLE),
         c("I04", "one role as approver and as second person",
@@ -379,7 +381,7 @@ class Adopt(unittest.TestCase):
 class Mutations(unittest.TestCase):
     def test_every_invariant_has_a_case(self):
         have = {case[0] for case in _cases()}
-        self.assertEqual(have, {"I%02d" % n for n in range(1, 32)})
+        self.assertEqual(have, {"I%02d" % n for n in range(1, 33)})
 
     def test_one_break_each_is_refused_with_its_number(self):
         for inv, name, change, base, reseal, args in _cases():
@@ -1887,6 +1889,53 @@ class Quiet(unittest.TestCase):
 def _renamed_in_place(plan, old, new):
     """Renames a step in the plan's steps, edges and every list that names it (the plan is changed)."""
     plan.update(_renamed(plan, old, new))
+
+
+class Reviewed(unittest.TestCase):
+    """A review is a claim written in a file: a plan that says `reviewed` needs a record the caller has authenticated."""
+
+    def test_a_plan_that_claims_reviewed_anywhere_is_refused_by_default(self):
+        claims = {
+            "a measure": lambda p: p["measures"][0].update(status="reviewed"),
+            "a step": set_("apply-pilot@" + M1, status="reviewed"),
+            "the rules": lambda p: p["standing"].update(rules="reviewed"),
+            "the weakest": lambda p: p["standing"].update(weakest="tested"),
+            "a measure, tested": lambda p: p["measures"][1].update(status="tested"),
+        }
+        for what, change in claims.items():
+            with self.subTest(claim=what):
+                lines = [x for x in run(P.mutated(P.WHOLE, change)) if x.startswith("I32")]
+                self.assertTrue(lines, what)
+                self.assertTrue(all(not isinstance(x, lint.Missing) for x in lines))
+
+    def test_the_plain_plan_claims_nothing_above_drafted(self):
+        self.assertEqual(_lines("I32", P.WHOLE), [])
+
+    def test_a_claim_the_caller_authenticated_stands_and_one_it_did_not_does_not(self):
+        plan = P.mutated(P.WHOLE, lambda p: p["standing"].update(rules="reviewed"))
+        self.assertEqual(_lines("I32", plan, authenticated=frozenset({"rules"})), [])
+        self.assertTrue(_lines("I32", plan, authenticated=frozenset({M1})))
+        plan = P.mutated(P.WHOLE, lambda p: p["measures"][0].update(status="reviewed"))
+        self.assertTrue(_lines("I32", plan, authenticated=frozenset({"rules"})))
+        self.assertEqual(_lines("I32", plan, authenticated=frozenset({M1})), [])
+
+    def test_a_reviewer_named_in_a_data_file_is_never_what_authenticates(self):
+        # nothing a plan or the data says authenticates: only the argument of the caller does
+        plan = P.mutated(P.WHOLE, lambda p: p["standing"].update(rules="reviewed"))
+        self.assertTrue(_lines("I32", plan, statuses={M1: "reviewed", M2: "reviewed"}))
+
+
+class RulesHash(unittest.TestCase):
+    """The rules hash a reviewer names is the plan's `rules_sha256`: the linter holds the plan to the one value."""
+
+    def test_the_plans_rules_hash_is_the_one_the_caller_gives(self):
+        self.assertEqual(_lines("I29", P.WHOLE, rules_sha256="d" * 64), [])
+        self.assertTrue(_lines("I29", P.WHOLE, rules_sha256="e" * 64))
+
+    def test_a_rules_hash_is_64_lower_case_hex_digits(self):
+        for bad in ("", "d" * 63, "D" * 64, "g" * 64, None):
+            plan = P.mutated(P.WHOLE, lambda p, b=bad: p.update(rules_sha256=b))
+            self.assertTrue([x for x in run(plan) if x.startswith(("I01", "I29"))], bad)
 
 
 if __name__ == "__main__":

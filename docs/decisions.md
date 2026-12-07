@@ -80,3 +80,7 @@ Dated 2026-12-06.
   the plan.
 - **A lint line never carries the plan's text (final gate, M1).** Values are shown by the design's vocabulary, a number
   or a short hash, never raw; one printable ASCII line of at most 300 characters (design 5.1).
+- **A review is a claim written in a file (final gate, M1 of review 3).** `reviewer = "person:x"` in a data file is never
+  evidence: no record authenticates anything in this slice, so no plan states `reviewed` or `tested`; the linter
+  refuses one unless its caller names the authenticated subject (I32). There is one rules hash, the plan's
+  `rules_sha256`, which `hash rules` prints and a review of the rules must name (design 8).
