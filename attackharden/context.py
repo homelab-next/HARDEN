@@ -4,8 +4,8 @@
 follows no link, and writes nothing. The top level of the folder is only looked at, to say which of its parts this slice
 does not read yet. Without a folder every output is byte for byte what it is with none.
 
-A pack can only add caution (H24): it may show how and when a measure is done, name who holds a role, add a lock-out
-check for a protected target, shorten a period and annotate. A key that would relax anything (a gate, a status, an
+A pack can only add caution (H24): it may show how and when a measure is done, name who holds a role, shorten a
+period, name a protected target in `used` and annotate; it adds no step or edge. A key that would relax anything (a gate, a status, an
 effect, a reversibility, a skip, a default) refuses that item and changes nothing. Text from a pack is untrusted: one
 printable line, screened. A command is allowed in `how` only; a pipe into an interpreter, hidden text and words addressed
 to a reader are withheld there, and text that weakens a defence is kept and the step takes two people.
@@ -24,7 +24,6 @@ import tomllib
 from pathlib import Path
 
 from . import gates, plan
-from .graph import Graph
 from .model import ROLES
 from .text import one_line
 
@@ -281,62 +280,9 @@ def _period(data, library, pack):
 
 # ---------------------------------------------------------------- laying a pack over a plan
 
-def _lockout(found, number, rules, steps, why):
-    """The lock-out check of a measure, and what it brings with it (H07, H11), added to the plan."""
-    act = rules.actions["lockout-check"]
-    measure = next(m for m in found["measures"] if m["mitigation"] == number)
-    pilot = steps[f"apply-pilot@{number}"]
-    new = {"id": f"lockout-check@{number}", "action": "lockout-check", "subject": number, "kind": act.kind,
-           "phase": act.phase, "wave": 0, "action_effect": act.effect, "reversible": act.reversible,
-           "gate": gates.of(act.effect, act.reversible, severity=found["input"]["severity"]),
-           "approver": pilot["approver"], "second": None, "after": [], "only_if": None,
-           "title": plan.line(f"{act.title}: {measure['name']}"), "do": act.do, "how": None, "breaks": act.breaks,
-           "rollback": act.rollback, "verify": {"text": act.verify, "assess": None}, "because": ["H07"],
-           "status": measure["status"], "classes": list(act.classes)}
-    found["steps"].append(new)
-    steps[new["id"]] = new
-    measure["steps"] = sorted(set(measure["steps"]) | {new["id"]})
-    found["edges"].append({"from": new["id"], "to": pilot["id"], "kind": "lifecycle", "rule": "H07", "why": why["H07"]})
-    pilot["because"] = sorted(set(pilot["because"]) | {"H07"})
-    for other in found["measures"]:
-        later, earlier = sorted((number, other["mitigation"]), reverse=True)
-        if other["mitigation"] == number or f"lockout-check@{other['mitigation']}" not in steps:
-            continue
-        a, b = set(measure["where"]), set(other["where"])
-        if not a or not b or a & b:
-            for name in ("apply-pilot", "record-baseline", "lockout-check", "notify-affected"):
-                if f"{name}@{later}" not in steps:
-                    continue
-                edge = {"from": f"verify-rollout@{earlier}", "to": f"{name}@{later}", "kind": "rule", "rule": "H11",
-                        "why": why["H11"]}
-                if not any((e["from"], e["to"]) == (edge["from"], edge["to"]) for e in found["edges"]):
-                    found["edges"].append(edge)
-                target = steps[f"{name}@{later}"]
-                target["because"] = sorted(set(target["because"]) | {"H11"})
-
-
 def _raise(step):
     step["gate"] = gates.stricter(step["gate"], "two-person")
     step["second"] = plan.second_of(step["approver"])
-
-
-def _rewire(found):
-    """`after`, the waves and the order of the steps again from the edges. Raises Cycle."""
-    before = {}
-    for e in found["edges"]:
-        before.setdefault(e["to"], set()).add(e["from"])
-    graph = Graph()
-    for n in [s["id"] for s in found["steps"]] + [d["id"] for d in found["decisions"]]:
-        graph.add(n)
-    for e in found["edges"]:
-        graph.edge(e["from"], e["to"], e["kind"], e["rule"], e["why"])
-    waves = graph.waves()
-    for s in found["steps"]:
-        s["after"] = sorted(before.get(s["id"], ()))
-        s["wave"] = waves[s["id"]]
-    phases = ("coordinate", "normalize", "prepare", "pilot", "rollout", "verify", "record", "handover")
-    found["steps"].sort(key=lambda s: (s["wave"], phases.index(s["phase"]), s["id"]))
-    found["edges"].sort(key=lambda e: (e["from"], e["to"]))
 
 
 def _periods(found, days):
@@ -363,13 +309,11 @@ def _periods(found, days):
 
 def lay(made, pack, rules):
     """The plan with the pack laid over it: pure, and only ever more cautious (H24). Adds `how`, `window` and
-    `approver_holder` where the pack has them, raises the gate of a step whose `how` weakens a defence, shortens periods,
-    adds the lock-out check of a measure that holds a protected target, and adds `context`. Raises Cycle."""
+    `approver_holder` where the pack has them, raises the gate of a step whose `how` weakens a defence, shortens periods, and adds `context`.. It adds no step,
+    edge or decision (design 7)."""
     found = json.loads(json.dumps(made))
     steps = {s["id"]: s for s in found["steps"]}
     block = {k: list(v) if isinstance(v, list) else v for k, v in pack.block.items()}
-    why = {r["id"]: r["why"] for r in rules.order}
-    graph_changed = False
     scope = {w for m in found["measures"] for w in m["where"]}
     matched = sorted(set(pack.protected) & scope)
     if matched:
@@ -378,20 +322,6 @@ def lay(made, pack, rules):
     if len(pack.protected) > len(matched):
         block["notes"].append(f"{len(pack.protected) - len(matched)} protected target(s) match no planned measure's scope "
                               "and change nothing")
-    for m in found["measures"]:
-        number = m["mitigation"]
-        if f"lockout-check@{number}" in steps or not set(m["where"]) & set(pack.protected):
-            continue
-        if f"apply-pilot@{number}" not in steps:
-            continue
-        _lockout(found, number, rules, steps, why)
-        for s in found["steps"]:
-            if s["subject"] == number and "change" in s["classes"]:
-                _raise(s)
-        block["used"].append(f"{number} holds a protected target: a lock-out check, two people on every change")
-        graph_changed = True
-    if graph_changed:
-        _rewire(found)
     for s in found["steps"]:
         number = s["subject"]
         if s["kind"] == "halt" and "change" in s["classes"]:

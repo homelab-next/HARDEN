@@ -223,29 +223,35 @@ class Using(unittest.TestCase):
         self.assertEqual(len(pack.block["refused"]), 3)
 
     def test_a_protected_target_makes_its_measure_a_lock_out_measure(self):
-        # in the shipped table every measure that changes something already counts as one, so the plan is made without
-        # the check of one measure (as a table that did not count it would make it) and the pack puts it back
+        # with the shipped classes table every measure that changes something is already a lock-out measure, so a
+        # protected target only changes the `used` line: the plan is otherwise the plain plan (design 7)
+        base = plain()[0]
+        self.assertIn("lockout-check@M1025", {s["id"] for s in base["steps"]})
+        made = packed(pack_in('[[protected]]\ntarget = "device:ws-0142"\n'))[0]
+        self.assertTrue(any("protected" in line for line in made["context"]["used"]), made["context"]["used"])
+        self.assertEqual({k: v for k, v in made.items() if k not in ("context", "sha256")},
+                         {k: v for k, v in base.items() if k not in ("context", "sha256")})
+        self.assertEqual(problems(made, json.loads(FIXTURE.read_bytes())), [])
+        # a target in no planned scope changes nothing at all
+        other = packed(pack_in('[[protected]]\ntarget = "device:nowhere"\n'))[0]
+        self.assertEqual({k: v for k, v in other.items() if k not in ("context", "sha256")},
+                         {k: v for k, v in base.items() if k not in ("context", "sha256")})
+
+    def test_the_planner_never_adds_a_step_or_an_edge_because_of_a_pack(self):
         from attackharden import scenarios
-        pack = read(pack_in('[[protected]]\ntarget = "device:ws-0142"\n'))
+        pack = read(pack_in('[[protected]]\ntarget = "device:ws-0142"\n[measure.M1025]\nhow = "Set it."\n'
+                            '[normalize]\ndays = 3\n'))
         base = plain()[0]
         bare = scenarios.mutate(base, {"op": "drop-step", "step": "lockout-check@M1025"})
         self.assertNotIn("lockout-check@M1025", {s["id"] for s in bare["steps"]})
         made = context.lay(bare, pack, RULES)
-        self.assertIn("lockout-check@M1025", {s["id"] for s in made["steps"]})
-        self.assertIn("lockout-check@M1025", step(made, "apply-pilot@M1025")["after"])
-        for action in ("apply-pilot", "apply-rollout"):
-            self.assertEqual(step(made, f"{action}@M1025")["gate"], "two-person")
-        self.assertEqual(step(made, "lockout-check@M1025")["gate"], "none")
-        self.assertIn("M1025", " ".join(made["context"]["used"]))
-        edges = {(e["from"], e["to"]) for e in made["edges"]}
-        self.assertTrue(any(b == "apply-pilot@M1027" and a == "verify-rollout@M1025" for a, b in edges)
-                        or any(b == "apply-pilot@M1027" for a, b in edges))
-        clear = json.loads(FIXTURE.read_bytes())
-        self.assertEqual(lint.problems(made, clear_plan=clear, mitigations=set(LIBRARY.ids()), plain=bare), [])
-        self.assertEqual(problems(made, clear), [])
-        # a measure that holds no protected target is left as it was
-        other = context.lay(bare, read(pack_in('[[protected]]\ntarget = "device:nowhere"\n')), RULES)
-        self.assertNotIn("lockout-check@M1025", {s["id"] for s in other["steps"]})
+        self.assertEqual({s["id"] for s in made["steps"]}, {s["id"] for s in bare["steps"]})
+        self.assertEqual({(e["from"], e["to"], e["kind"]) for e in made["edges"]},
+                         {(e["from"], e["to"], e["kind"]) for e in bare["edges"]})
+        self.assertEqual([d["id"] for d in made["decisions"]], [d["id"] for d in bare["decisions"]])
+        for built in (packed(root)[0] for root in (GOOD, pack_in('[[protected]]\ntarget = "device:ws-0142"\n'))):
+            self.assertEqual({s["id"] for s in built["steps"]}, {s["id"] for s in base["steps"]})
+            self.assertEqual([(e["from"], e["to"]) for e in built["edges"]], [(e["from"], e["to"]) for e in base["edges"]])
 
     def test_a_plan_made_with_a_pack_has_its_hash_and_no_path(self):
         made = packed(GOOD)[0]
