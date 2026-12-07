@@ -325,7 +325,7 @@ def _empty(reader, as_of):
     return {"input": {"clear_plan_sha256": None, "clear_plan_hash_ok": False, "clear_version": None, "record_id": None,
                       "record_sha256": None, "record_confirmed": False, "attack_version": None,
                       "severity": reader.rules.severity_default, "return_to_hunt": False, "clear_incomplete": 0,
-                      "as_of": as_of}}
+                      "as_of": as_of, "clear_as_of": None}}
 
 
 def read(document, library, rules, screen, as_of=None):
@@ -396,7 +396,7 @@ def _read(reader, document, given, as_of_asked):
         "record_confirmed": document.get("record_confirmed") is True, "attack_version": attack,
         "severity": severity, "return_to_hunt": not (hunt is None or hunt is False),
         "clear_incomplete": len(incomplete) if isinstance(incomplete, list) else (0 if incomplete is None else 1),
-        "as_of": dated,
+        "as_of": dated, "clear_as_of": document["as_of"] if _calendar(document.get("as_of")) else None,
     }
     handover = document.get("handover")
     if not isinstance(handover, dict):
