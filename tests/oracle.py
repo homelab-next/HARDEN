@@ -27,7 +27,7 @@ STOP_ROW = {"when": "the response plan lifts a measure before what wait_for name
 RULE_OF = {"inventory": "H04", "record-baseline": "H05", "notify-affected": "H06", "lockout-check": "H07",
            "apply-pilot": "H08", "verify-pilot": "H08", "apply-rollout": "H08", "verify-rollout": "H10",
            "record-measure": "H12"}
-SEVERITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+SEVERITIES = ("LOW", "MODERATE", "HIGH", "CRITICAL")
 
 
 def _mitigation(value):
@@ -211,7 +211,7 @@ def objections(plan, clear_plan):
     # H23: severity only adds
     if severity_in in ("HIGH", "CRITICAL") and severity_plan not in ("HIGH", "CRITICAL"):
         say("H23: the input says %s and the plan says %r" % (severity_in, severity_plan))
-    if severity_in is None and severity_plan not in ("HIGH", "CRITICAL", "MEDIUM", "LOW"):
+    if severity_in is None and severity_plan not in ("HIGH", "CRITICAL", "MODERATE", "LOW"):
         say("H23: the plan's severity %r is no word" % (severity_plan,))
     if severity_plan not in SEVERITIES:
         say("H23: the plan's severity %r is not a known word" % (severity_plan,))
