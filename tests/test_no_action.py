@@ -21,11 +21,11 @@ DUNDERS = frozenset({"__name__", "__doc__", "__version__", "__init__", "__new__"
 MODULE_ALIASES = frozenset({"_os", "_sys", "os", "sys", "builtins", "_io", "io", "posix", "nt", "subprocess", "_posixsubprocess"})
 # methods that write, delete or move a file; only the module that writes the skeleton (build.py) may use them
 WRITERS = frozenset({"write_text", "write_bytes", "unlink", "rmdir", "mkdir", "touch", "symlink_to", "hardlink_to",
-                     "rmtree", "copyfile", "copy", "copytree", "move"})
+                     "rmtree", "copyfile", "copy", "copytree", "move", "chmod", "lchmod", "rename", "mkfifo", "mknod"})
 # the same on the os module, where the name alone (`replace`, `remove`) is also a method of a string or a list
 OS_WRITERS = frozenset({"remove", "rename", "renames", "replace", "unlink", "rmdir", "removedirs", "mkdir", "makedirs",
                         "chmod", "chown", "truncate", "ftruncate", "symlink", "link", "putenv", "unsetenv", "write",
-                        "setxattr", "utime"})
+                        "setxattr", "utime", "mkfifo", "mknod", "lchmod", "lchown", "fchmod", "fchown", "chroot", "removexattr"})
 ENVIRON_WRITERS = frozenset({"update", "pop", "popitem", "setdefault", "clear", "__setitem__", "__delitem__"})
 WRITING = frozenset({"O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND"})
 WRITER_MODULE = "build.py"
@@ -70,7 +70,9 @@ def faults(path):
             if root not in IMPORTS:
                 found.append((node.lineno, f"imports {root}"))
             elif root == "os":
-                found += [(node.lineno, f"imports os.{a.name}") for a in node.names if _acting(a.name) or a.name == "*"]
+                # a name taken from os is the same call under no `os.` prefix: refused as the attribute is
+                found += [(node.lineno, f"imports os.{a.name}") for a in node.names
+                          if _acting(a.name) or a.name == "*" or (a.name in OS_WRITERS and not writer)]
             elif root == "sys":
                 found += [(node.lineno, f"imports sys.{a.name}") for a in node.names if a.name in ("modules", "*")]
         elif isinstance(node, ast.Call):
@@ -87,7 +89,13 @@ def faults(path):
                     found.append((node.lineno, "opens a file for writing"))
         elif isinstance(node, ast.Subscript) and isinstance(node.ctx, (ast.Store, ast.Del)):
             target = node.value
-            if isinstance(target, ast.Attribute) and target.attr == "environ":
+            if (isinstance(target, ast.Attribute) and target.attr == "environ") or (
+                    isinstance(target, ast.Name) and target.id == "environ"):
+                found.append((node.lineno, "changes os.environ"))
+        elif isinstance(node, ast.AugAssign):
+            target = node.target
+            if (isinstance(target, ast.Attribute) and target.attr == "environ") or (
+                    isinstance(target, ast.Name) and target.id == "environ"):
                 found.append((node.lineno, "changes os.environ"))
         elif isinstance(node, ast.Attribute):
             if node.attr.startswith("__") and node.attr.endswith("__") and node.attr not in DUNDERS:
@@ -173,10 +181,21 @@ class NoAction(unittest.TestCase):
                        "from pathlib import Path\nPath('/tmp/x').mkdir()\n", "import os\nos.remove('/tmp/x')\n",
                        "import os\nos.rename('/tmp/x', '/tmp/y')\n", "import os\nos.replace('/tmp/x', '/tmp/y')\n",
                        "import os\nos.environ['LD_PRELOAD'] = 'x'\n", "import os\nos.environ.update({'A': 'b'})\n",
-                       "import os\nos.putenv('A', 'b')\n", "import os\nos.open('/tmp/x', os.O_WRONLY | os.O_CREAT)\n",
+                       "import os\nos.putenv('A', 'b')\n",
+                       "from os import remove\nremove('x')\n", "from os import remove as gone\n",
+                       "from os import rename, replace\n", "from os import environ\nenviron['A'] = 'b'\n",
+                       "from os import environ\ndel environ['A']\n", "import os\nos.environ |= {'A': 'b'}\n",
+                       "from os import environ\nenviron |= {'A': 'b'}\n", "import os\nos.mkfifo('x')\n",
+                       "from pathlib import Path\nPath('a').chmod(0o777)\n",
+                       "from pathlib import Path\nPath('a').rename('b')\n",
+                       "from pathlib import Path\nPath('a').write_text('b')\n",
+                       "import os\nos.environ['A'] += 'b'\n", "import os\nos.open('/tmp/x', os.O_WRONLY | os.O_CREAT)\n",
                        "import shutil\n", "globals()['x']\n", "vars(1)\n"):
             with self.subTest(source=source):
                 self.assertTrue(self.found(source), source)
+
+    def test_a_name_taken_from_os_for_reading_still_passes(self):
+        self.assertEqual(self.found("from os import environ, path, getcwd, fspath\nenviron.get('A')\n"), [])
 
     def test_reading_and_string_methods_still_pass(self):
         self.assertEqual(self.found("import os\nopen('a')\nopen('a', 'rb')\nopen('a', mode='r')\nx = 'a'.replace('a', 'b')\n"
