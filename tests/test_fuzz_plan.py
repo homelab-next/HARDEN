@@ -14,11 +14,16 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 from tests import oracle, randomhandover
-from tests.support import REPO, tmp
+from tests.support import REPO, release, tmp
 
 COUNT = int(os.environ.get("HARDEN_FUZZ", "150"))
 START = int(os.environ.get("HARDEN_FUZZ_START", "0"))
 WORK = tmp()
+
+
+def tearDownModule():
+    release(WORK)
+
 
 # Disagreements already judged and written up in docs/notes.md: (name, predicate on (seed, kind, detail)).
 KNOWN = []

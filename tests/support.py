@@ -3,6 +3,7 @@
 import atexit
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -17,13 +18,65 @@ def _remove(path):
     shutil.rmtree(path, ignore_errors=True)
 
 
+def place():
+    """Where the test folders go: the folder TMPDIR names, else /dev/shm, else the default place."""
+    return os.environ.get("TMPDIR") or ("/dev/shm" if os.path.isdir("/dev/shm") else None)
+
+
 def tmp():
-    """A new folder in /dev/shm (else the default place), removed at the end of the process by its exact path."""
-    place = "/dev/shm" if os.path.isdir("/dev/shm") else None
-    path = Path(tempfile.mkdtemp(dir=place))
+    """A new folder in place(), removed by its exact path when the test that made it ends (else at the end of the process)."""
+    path = Path(tempfile.mkdtemp(dir=place()))
     _made.append(path)
-    atexit.register(_remove, path)
     return path
+
+
+def release(path):
+    """Remove one folder tmp() made, by its exact path."""
+    _remove(path)
+    if path in _made:
+        _made.remove(path)
+
+
+def _listing():
+    folder = os.environ.get("TMPDIR")
+    return set(os.listdir(folder)) if folder and os.path.isdir(folder) else set()
+
+
+def _clean_up_run(run_test):
+    """TestCase.run, then the folders tmp() made in it removed; a test that leaves an entry in TMPDIR fails."""
+    def run_clean(self, result=None):
+        before = _listing()
+        start = len(_made)
+        try:
+            return run_test(self, result)
+        finally:
+            for path in _made[start:]:
+                release(path)
+            left = sorted(_listing() - before)
+            if left and result is not None:
+                try:
+                    raise AssertionError("left in TMPDIR (%s): %s" % (os.environ["TMPDIR"], ", ".join(left)))
+                except AssertionError:
+                    result.addFailure(self, sys.exc_info())
+    return run_clean
+
+
+def _on_term(signum, frame):
+    for path in list(_made):
+        release(path)
+    sys.exit(128 + signum)
+
+
+def install():
+    """Make every test clean up after itself, and a process stopped by SIGTERM remove what it made."""
+    if not getattr(unittest.TestCase.run, "_hardened", False):
+        unittest.TestCase.run = _clean_up_run(unittest.TestCase.run)
+        unittest.TestCase.run._hardened = True
+        atexit.register(lambda: [release(path) for path in list(_made)])
+        try:
+            signal.signal(signal.SIGTERM, _on_term)
+        except ValueError:
+            pass
 
 
 def run(*args, env=None, cwd=None, module="attackharden"):
