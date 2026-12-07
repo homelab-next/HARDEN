@@ -212,6 +212,7 @@ def _cases():
         c("I21", "a lift before a covering verification",
           lambda p: drop_edge(p, "verify-rollout@" + M1, "lift@" + X2)),
         c("I21", "a host dropped from a scope", lambda p: p["measures"][0].update(where=["user:adm.kline"])),
+        c("I22", "a lift of CLEAR's that waits for only one covering measure", wait(X1, ["verify-rollout@" + M1])),
         c("I22", "a second lift", lambda p: clone(p, "lift@" + X2, "lift@" + X2)),
         c("I22", "a lift where clear_lifts is true",
           lambda p: clone(p, "lift@" + X2, "lift@" + X1, subject=X1)),
@@ -549,6 +550,47 @@ class Calendar(unittest.TestCase):
         self.assertTrue(_lines("I18", P.mutated(P.WHOLE, at("HIGH", bad))))
 
 
+def wait(clear_step, wait_for):
+    def change(p):
+        next(e for e in p["handover"]["clear"] if e["clear_step"] == clear_step).update(wait_for=wait_for)
+    return change
+
+
+class Hold(unittest.TestCase):
+    """B2-3: CLEAR's own lift is asked to wait for the final verifications of the measures that cover its target."""
+
+    def test_the_hand_over_names_what_the_lift_waits_for(self):
+        self.assertEqual(_lines("I22", P.WHOLE), [])
+        for name, change in (("nothing", wait(X1, [])),
+                             ("one of two", wait(X1, ["verify-rollout@" + M1])),
+                             ("a step that does not cover it", wait(X1, ["verify-rollout@" + M1, "verify-rollout@M1017"])),
+                             ("the pilot instead", wait(X1, ["verify-pilot@" + M1, "verify-rollout@" + M2])),
+                             ("the same step twice", wait(X1, ["verify-rollout@" + M1] * 2 + ["verify-rollout@" + M2])),
+                             ("unsorted", wait(X1, ["verify-rollout@" + M1, "verify-rollout@" + M2])),
+                             ("something where there is nothing to wait for", wait(X2, ["verify-rollout@" + M1]))):
+            with self.subTest(wait_for=name):
+                self.assertTrue(_lines("I22", P.mutated(P.WHOLE, change)), name)
+                self.assertEqual(lint.verdict(run(P.mutated(P.WHOLE, change))), "refused")
+
+    def test_a_lift_of_clear_with_no_covering_measure_waits_for_nothing(self):
+        plan = P.mutated(P.WHOLE, lambda p: [m.update(where=["user:adm.kline"]) for m in p["measures"]])
+        plan = P.mutated(plan, wait(X1, []))
+        self.assertEqual([x for x in _lines("I22", plan)], [])
+
+    def test_no_entry_for_a_row_that_has_something_to_wait_for_is_refused(self):
+        plan = P.mutated(P.WHOLE, lambda p: p["handover"].update(clear=[e for e in p["handover"]["clear"]
+                                                                        if e["clear_step"] != X1]))
+        self.assertTrue(_lines("I22", plan))
+
+    def test_the_key_is_part_of_the_shape(self):
+        plan = P.mutated(P.WHOLE, lambda p: p["handover"]["clear"][0].pop("wait_for"))
+        self.assertTrue(_lines("I01", plan))
+
+    def test_harden_plans_no_lift_of_its_own_for_it(self):
+        plan = P.mutated(P.WHOLE, lambda p: clone(p, "lift@" + X2, "lift@" + X1, subject=X1))
+        self.assertTrue(_lines("I22", plan))
+
+
 def dated(as_of, theirs, rows):
     """A plan made for `as_of` from the input dated `theirs`; `rows` is {subject: (due_start, due, overdue)}."""
     clear = with_clear(lambda c: c.update(as_of=theirs))
@@ -868,7 +910,8 @@ class Honest(unittest.TestCase):
         every = ["network:dmz"] + hosts(n - 1)
         clear = with_clear(lambda c: c["handover"]["harden"][1].update(where=every))
         plan = P.mutated(base, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
-                                          p["measures"][1].update(where=plan_where(every))))
+                                          p["measures"][1].update(where=plan_where(every)),
+                                          wait(X1, ["verify-rollout@" + M1])(p)))
         return run(plan, clear_plan=clear, **more)
 
     def test_a_wide_scope_is_planned_whole(self):

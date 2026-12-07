@@ -208,9 +208,10 @@ def _base_top(measures, normalize, incomplete=(), clear_incomplete=0):
         "not_planned": [{"mitigation": "M1017", "why": "class people", "nearest": []}],
         "stop": [{"when": "a verification fails", "halts": "the change", "then": "a person decides"}],
         "handover": {"assess": [{"claim": "the measure is in place", "subject": M1, "after_step": "verify-rollout@" + M1}],
-                     "clear": [{"clear_step": X1, "clear_lifts": True, "clear_lift": "lift-isolation@device:fs-02"},
-                               {"clear_step": X2, "clear_lifts": False, "clear_lift": None},
-                               {"clear_step": X3, "clear_lifts": False, "clear_lift": None}],
+                     "clear": [{"clear_step": X1, "clear_lifts": True, "clear_lift": "lift-isolation@device:fs-02",
+                                "wait_for": ["verify-rollout@" + M2, "verify-rollout@" + M1]},
+                               {"clear_step": X2, "clear_lifts": False, "clear_lift": None, "wait_for": []},
+                               {"clear_step": X3, "clear_lifts": False, "clear_lift": None, "wait_for": []}],
                      "hunt": []},
     }
 

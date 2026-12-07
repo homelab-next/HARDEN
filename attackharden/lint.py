@@ -135,7 +135,8 @@ _SHAPE = {
     "edges": ("L", ("D", {"from": "s", "to": "s", "kind": "s", "rule": "n", "why": "s"})),
     "stop": ("L", ("D", {"when": "s", "halts": "s", "then": "s"})),
     "handover": ("D", {"assess": ("L", ("D", {"claim": "s", "subject": "s", "after_step": "s"})),
-                       "clear": ("L", ("D", {"clear_step": "s", "clear_lifts": "b", "clear_lift": "n"})),
+                       "clear": ("L", ("D", {"clear_step": "s", "clear_lifts": "b", "clear_lift": "n",
+                                            "wait_for": ("L", "s")})),
                        "hunt": ("L", "s")}),
 }
 
@@ -1169,6 +1170,7 @@ class _Lint:
 
     # ---- I22
     def i22(self):
+        self.holds()
         rows = _dicts(self.plan.get("normalize"))
         ho = self.clear_handover() if isinstance(self.clear, dict) else None
         temp = [i for i in _list(ho.get("temporary"))] if ho is not None else None
@@ -1194,6 +1196,27 @@ class _Lint:
                     got = [g for g in self.clear_all().get(lift, []) if r.get("target") in (g.get("target"), _safe(g.get("target")))]
                     if not got:
                         self.add("I22 clear_lift of the row %s is no step of the input with its target" % _q(sub))
+
+    def holds(self):
+        """I22, the lift of CLEAR's: the response is asked to wait for the final verifications that cover its target."""
+        handover = self.plan.get("handover") if isinstance(self.plan.get("handover"), dict) else {}
+        entries = _dicts(handover.get("clear"))
+        for r in _dicts(self.plan.get("normalize")):
+            target = r.get("target")
+            cover = sorted(_sid("verify-rollout", m) for m, mrow in self.measures.items()
+                           if target is not None and target in _list(mrow.get("where")))
+            want = cover if r.get("clear_lifts") is True else []
+            mine = [e for e in entries if e.get("clear_step") == r.get("clear_step")]
+            if not mine:
+                if want:
+                    self.add("I22 the hand-over has no clear entry for the row %s, which CLEAR lifts and measures cover"
+                             % _q(r.get("subject")))
+                continue
+            for e in mine:
+                if e.get("wait_for") != want:
+                    self.add("I22 the clear entry of the row %s does not ask the response to wait for exactly the final "
+                             "verifications of the measures that cover its target (%s)"
+                             % (_q(r.get("subject")), ", ".join(want) or "none"))
 
     # ---- I23
     def i23(self):

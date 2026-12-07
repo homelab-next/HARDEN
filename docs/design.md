@@ -352,7 +352,16 @@ that informs it, what its default blocks, and its default.
 Options of `decision:normalize:X`: `make-permanent` (it becomes an owned measure), `replace` (a named planned measure
 takes over, then lift), `lift`, `keep` (in force, with the owner and a new date); where CLEAR lifts it,
 `lifted-by-clear`, `make-permanent` and `keep` only. The row lists as `candidates` the planned mitigations that
-cover the target; an empty list is said in the question ("no measure of this plan replaces it").
+cover the target (those whose `where` holds it); an empty list is said in the question ("no measure of this plan
+replaces it"), and then `replace` is not offered.
+
+**Where CLEAR lifts it** (owner ruling, 2026-12-06: H16 against H17). HARDEN plans no lift of its own (H17), but a
+lift by CLEAR on CLEAR's schedule could open the route again before what replaces the measure is verified. So the
+row of a temporary measure that CLEAR lifts and that has candidates is asked to wait: its entry in
+`handover.clear[]` has `wait_for`, the sorted list of `verify-rollout@M` for each candidate `M` (empty where CLEAR does
+not lift it, or nothing covers it), and the question of `decision:normalize:X` says to ask the response plan to hold
+its lift (named by `clear_lift`, or by "the lift step of CLEAR" where that is `null`) until those verifications are
+done. This adds no lift and no order inside HARDEN; the Markdown says it on the row.
 
 ### 3.4 Due dates (RS.MI.N1)
 
@@ -426,7 +435,8 @@ steps[]      id, action, subject, kind (coordinate | normalize | halt), phase, w
 decisions[]  id, question, decider, options[] {answer, means, unblocks[]}, informed_by[], default, blocks[], due
 edges[]      from, to, kind (rule | lifecycle | decision), rule, why
 stop[]       when, halts, then
-handover     assess[] {claim, subject, after_step}, clear[] {clear_step, clear_lifts, clear_lift}, hunt[] (empty in this slice)
+handover     assess[] {claim, subject, after_step}, clear[] {clear_step, clear_lifts, clear_lift, wait_for[]},
+             hunt[] (empty in this slice)
 context      only with a pack (section 7)
 ```
 
@@ -485,7 +495,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I19 | A normalize decision has no ancestor but `decision:input` and its own `confirm-in-force` step | H14 |
 | I20 | A normalize decision's default is "keep in force"; every lift is `two-person`, `changes`, has `only_if` naming its decision with answers within `lift` and `replace`, and that decision among its ancestors | H15 |
 | I21 | Every lift has among its ancestors the `verify-rollout` of every planned measure whose `where` holds its target | H16 |
-| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input's two lists say; `clear_lift`, where set, is a step of the input with the row's target | H17 |
+| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input's two lists say; `clear_lift`, where set, is a step of the input with the row's target; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every planned measure whose `where` holds the row's target where CLEAR lifts it, else empty (a row CLEAR lifts that has such measures must have an entry) | H16, H17 |
 | I23 | Every lift is followed by `verify-after-lift` of its subject | H18 |
 | I24 | Every row has `record-owner`, after its decision; `adopt` has `only_if` with `make-permanent` | H19 |
 | I25 | No step's subject is a mitigation that the input names only under `if_confirmed`; each of those is listed | H20 |
