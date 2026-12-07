@@ -10,7 +10,7 @@ clear_lift_actions = ["lift-isolation", "enable-account", "lift-restriction"]
 
 # the temporary actions of the response plan (CLEAR's own: the measures a lift undoes); an action word that is not
 # listed here, however it is spelt, has the shortest period of these rules (design 3.4)
-known_actions = ["isolate-host", "block-endpoint", "disable-account"]
+known_actions = ["isolate-host", "block-endpoint", "disable-account", "restrict-resource"]
 
 # a shorter period for an action of the response plan, where one is set
 [days]

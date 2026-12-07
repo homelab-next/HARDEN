@@ -56,7 +56,7 @@ class HoldSentence(unittest.TestCase):
 class KnownActions(unittest.TestCase):
     def test_the_rules_hold_clears_own_temporary_actions(self):
         self.assertEqual(sorted(RULES.known_actions),
-                         ["block-endpoint", "disable-account", "isolate-host"])
+                         ["block-endpoint", "disable-account", "isolate-host", "restrict-resource"])
 
     def test_an_action_word_the_rules_do_not_know_has_the_shortest_period(self):
         for word in ("odd", "weird-act", "ISOLATE-HOST", "isolate-host "):
