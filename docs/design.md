@@ -464,6 +464,14 @@ Two statements of each property, one from data and one written out, is deliberat
 waiting is added: no step is taken out, no edge dropped), lint again; anything left refuses. Every rendering of an
 incomplete plan begins with the list. Nothing is ever silently refused: a refusal prints its lines.
 
+Readings the linter holds: with no input given to it, a plan that names an input (`input.clear_plan_sha256` set) is
+refused, never checked less; without the classes table every measure counts as a lock-out measure; a status above
+`drafted` counts only where the library's status of the measure is given. The reader's own `incomplete[]` rows may name
+`decision:input`, `decision:scope` or `decision:normalize:<subject>`; the linter accepts them beside
+`decision:unhandled:<target>`. The linter's text rules are written out again and may be stricter than the reader's
+screen; where a text the reader passes is plainly an instruction to a person (an erase, a wide block), the person who
+approves reads it.
+
 ---
 
 ## 6. Text is hostile: the screen

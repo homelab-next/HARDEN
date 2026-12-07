@@ -96,18 +96,23 @@ def verdict(lines):
 
 
 # ---------------------------------------------------------------- the shape (I01)
-# "s" text, "n" text or null, "i" integer, "b" boolean, "z" null only, ("L", t) list, ("D", spec) object,
-# ("M", t) map of text to t, ("O", spec) object or null
+# "s" text, "n" text or null, "i" integer, "b" boolean, "z" null only, "*" any value, ("L", t) list, ("D", spec) object,
+# ("M", t) map of text to t, ("O", spec) object or null; a third item of an object is the set of keys it may lack
 _STEP = {"id": "s", "action": "s", "subject": "s", "kind": "s", "phase": "s", "wave": "i", "action_effect": "s",
          "reversible": "s", "gate": "s", "approver": "s", "second": "n", "after": ("L", "s"),
          "only_if": ("O", {"decision": "s", "answers": ("L", "s")}), "title": "s", "do": "s", "how": "n",
          "breaks": "s", "rollback": "s", "verify": ("D", {"text": "s", "assess": "n"}), "because": ("L", "s"),
-         "status": "s", "classes": ("L", "s")}
+         "status": "s", "classes": ("L", "s"), "window": "n", "approver_holder": "n"}
+_STEP_OPTIONAL = frozenset({"window", "approver_holder"})
+# the block a private pack adds (design 7)
+_CONTEXT = {"pack_sha256": "n", "fit": "s", "used": ("L", "*"), "defaults": ("L", "*"), "refused": ("L", "*"),
+            "unused": ("L", "*"), "notes": ("L", "*")}
 _SHAPE = {
     "schema": "s", "library": "s", "version": "s", "sha256": "s", "as_of": "n", "min_status": "s",
     "input": ("D", {"clear_plan_sha256": "n", "clear_plan_hash_ok": "b", "clear_version": "n", "record_id": "n",
                     "record_sha256": "n", "record_confirmed": "b", "attack_version": "n", "severity": "s",
-                    "return_to_hunt": "b", "clear_incomplete": "i"}),
+                    "return_to_hunt": "b", "clear_incomplete": "i", "as_of": "n", "clear_as_of": "n"},
+              frozenset({"as_of", "clear_as_of"})),
     "content_sha256": "s", "rules_sha256": "s", "attack_version": "s",
     "standing": ("D", {"weakest": "s", "counts": ("M", "i"), "rules": "s"}),
     "defaults": ("L", ("D", {"what": "s", "used": "s", "why": "s", "closes": "s"})),
@@ -123,7 +128,7 @@ _SHAPE = {
     "if_confirmed": ("L", ("D", {"mitigation": "s", "name": "s", "techniques": ("L", "s"), "where": ("L", "s"),
                                  "weakness": "s"})),
     "not_planned": ("L", ("D", {"mitigation": "s", "why": "s", "nearest": ("L", "s")})),
-    "steps": ("L", ("D", _STEP)),
+    "steps": ("L", ("D", _STEP, _STEP_OPTIONAL)),
     "decisions": ("L", ("D", {"id": "s", "question": "s", "decider": "s",
                               "options": ("L", ("D", {"answer": "s", "means": "s", "unblocks": ("L", "s")})),
                               "informed_by": ("L", "s"), "default": "s", "blocks": ("L", "s"), "due": "n"})),
@@ -144,6 +149,8 @@ def _type_ok(value, tag):
         return isinstance(value, int) and not isinstance(value, bool)
     if tag == "b":
         return isinstance(value, bool)
+    if tag == "*":
+        return True
     return value is None
 
 
@@ -153,7 +160,8 @@ def _shape(value, spec, where, out):
         if not _type_ok(value, spec):
             out.append("I01 %s has the wrong type" % where)
         return
-    kind, sub = spec
+    kind, sub = spec[0], spec[1]
+    optional = spec[2] if len(spec) > 2 else ()
     if kind == "L":
         if not isinstance(value, list):
             out.append("I01 %s is not a list" % where)
@@ -174,7 +182,8 @@ def _shape(value, spec, where, out):
             return
         for key, tag in sub.items():
             if key not in value:
-                out.append("I01 %s lacks the key %s" % (where, key))
+                if key not in optional:
+                    out.append("I01 %s lacks the key %s" % (where, key))
             else:
                 _shape(value[key], tag, "%s.%s" % (where, key), out)
         for key in value:
@@ -264,13 +273,12 @@ _SCREEN = {
         r"\bset-mppreference\b",
     ],
     "grants-access": [
-        r"\b(grant|give|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b",
+        r"\b(grant|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b",
         r"\bchmod\s+[0-7]*7\b",
         r"\ballow\s+(all|any)\s+(traffic|access|connections)\b",
-        r"0\.0\.0\.0/0",
     ],
     "wipe": [
-        r"\b(wipe[sd]?|shred|mkfs|erase)\b",
+        r"\b(wipe[sd]?|shred|mkfs)\b",
         r"\brm\s+-",
         r"\bdd\s+if=",
         r"\bdrop\s+(table|database)\b",
@@ -280,7 +288,6 @@ _SCREEN = {
     "command-shape": [
         r"(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)",
         r"\|",
-        r"&&",
         r"\$\(|`",
         r"(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b",
         r"\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b",
@@ -356,6 +363,11 @@ def _plus_days(text, days):
             if m > 12:
                 m, y = 1, y + 1
     return "%04d-%02d-%02d" % (y, m, d)
+
+
+def _forms(text):
+    """The names the reader may give an ID of the input: itself, or `x-` and a hash of it."""
+    return {text, "x-" + hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:16]}
 
 
 def _sid(action, subject):
@@ -501,7 +513,7 @@ class _Lint:
     # ---- I01
     def i01(self):
         plan = self.plan
-        _shape(plan, ("D", {**_SHAPE, **({"context": ("O", {})} if "context" in plan else {})}), "plan", self.out)
+        _shape(plan, ("D", {**_SHAPE, **({"context": ("O", _CONTEXT)} if "context" in plan else {})}), "plan", self.out)
         # numbers, types and depth over the whole document, without recursion
         stack = [((), plan)]
         while stack:
@@ -930,8 +942,14 @@ class _Lint:
         return h if isinstance(h, dict) else {}
 
     def clear_steps(self):
-        return {s["id"]: s for s in _dicts(self.clear.get("steps")) if isinstance(s.get("id"), str)} \
-            if isinstance(self.clear, dict) else {}
+        """The input's steps by ID, and again by the name the reader gives that ID."""
+        if not isinstance(self.clear, dict):
+            return {}
+        found = {s["id"]: s for s in _dicts(self.clear.get("steps")) if isinstance(s.get("id"), str)}
+        for ident, step in list(found.items()):
+            for form in _forms(ident):
+                found.setdefault(form, step)
+        return found
 
     def i18(self):
         rows = _dicts(self.plan.get("normalize"))
@@ -985,7 +1003,7 @@ class _Lint:
         temp = self.clear_handover().get("temporary")
         known = self.clear_steps()
         for x in sorted({i for i in _list(temp) if isinstance(i, str)}):
-            mine = [r for r in rows if r.get("clear_step") == x]
+            mine = [r for r in rows if r.get("clear_step") in _forms(x)]
             if len(mine) != 1:
                 self.add("I18 the temporary measure %s has %d rows, not one" % (_q(x), len(mine)))
             if x not in known:
@@ -1071,13 +1089,14 @@ class _Lint:
                 self.add("I22 the row %s names a CLEAR lift step and says CLEAR does not lift it" % _q(sub))
             if ho is not None:
                 x = r.get("clear_step")
-                want = isinstance(temp, list) and x in temp and isinstance(nolift, list) and x not in nolift
+                want = isinstance(temp, list) and isinstance(nolift, list) and any(
+                    isinstance(t, str) and x in _forms(t) and t not in nolift for t in temp)
                 if r.get("clear_lifts") is not want:
                     self.add("I22 clear_lifts of the row %s is not what the input's two lists say" % _q(sub))
                 lift = r.get("clear_lift")
                 if lift is not None:
                     got = known.get(lift)
-                    if got is None or got.get("target") != r.get("target"):
+                    if got is None or r.get("target") not in (got.get("target"), _safe(got.get("target"))):
                         self.add("I22 clear_lift of the row %s is no step of the input with its target" % _q(sub))
 
     # ---- I23
@@ -1183,11 +1202,13 @@ class _Lint:
         for r in rows:
             t, dec = r.get("target"), r.get("decision")
             want = "decision:unhandled:%s" % t
-            if dec != want or dec not in self.dec:
+            # the reader's own rows name the decision that its lack is about, which is asked in the plan anyway
+            readers = ("decision:input", "decision:scope", "decision:normalize:%s" % t)
+            if dec not in self.dec or (dec != want and dec not in readers):
                 self.add("I28 the incomplete row for %s has no decision %s" % (_q(t), _q(want)))
                 continue
             d = self.dec[dec]
-            if _norm(d.get("default")) != "donotproceed":
+            if dec == want and _norm(d.get("default")) != "donotproceed":
                 self.add("I28 the default of %s is not do not proceed" % dec)
             if hand in self.step and not self.before(dec, hand):
                 self.add("I28 %s is not before hand-over@plan" % dec)

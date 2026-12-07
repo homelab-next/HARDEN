@@ -603,6 +603,90 @@ class Combined(unittest.TestCase):
                 self.assertEqual(lint.verdict(lines), "refused", lines)
 
 
+def hashed(text):
+    import hashlib
+    return "x-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+WEIRD = "Isolate it!@network:dmz"
+
+
+class HonestOutput(unittest.TestCase):
+    """L10 to L13: what the reader and the planner honestly give is not refused."""
+
+    def test_null_fields_of_the_input(self):
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_version=None, record_id=None, record_sha256=None,
+                                                              attack_version=None))
+        self.assertEqual([x for x in run(plan) if x.startswith("I01")], [])
+
+    def test_the_inputs_dates(self):
+        for a, b in (("2026-12-06", "2026-12-05"), (None, None)):
+            plan = P.mutated(P.WHOLE, lambda p, a=a, b=b: p["input"].update(as_of=a, clear_as_of=b))
+            self.assertEqual([x for x in run(plan) if x.startswith("I01")], [], (a, b))
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(as_of=5))
+        self.assertTrue(_lines("I01", plan))
+
+    def test_a_context_block(self):
+        block = {"pack_sha256": "e" * 64, "fit": "partly-fitted", "used": ["binding"], "defaults": [],
+                 "refused": [{"item": "x", "why": "it would relax a gate"}], "unused": ["context.toml: read from H2"],
+                 "notes": []}
+        plan = P.mutated(P.WHOLE, lambda p: p.update(context=block))
+        self.assertEqual(_lines("I01", plan), [])
+        plan = P.mutated(P.WHOLE, lambda p: p.update(context={**block, "gate": "none"}))
+        self.assertTrue(_lines("I01", plan))
+        plan = P.mutated(P.WHOLE, lambda p: p.update(context={k: v for k, v in block.items() if k != "fit"}))
+        self.assertTrue(_lines("I01", plan))
+
+    def test_a_window_and_a_holder_on_a_step(self):
+        plan = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, window="Saturday night", approver_holder="the on-call lead"))
+        self.assertEqual(_lines("I01", plan), [])
+        plan = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, window=7))
+        self.assertTrue(_lines("I01", plan))
+
+    def test_a_temporary_id_that_is_not_plain(self):
+        def weird(c):
+            for st in c["steps"]:
+                if st["id"] == X3:
+                    st["id"] = WEIRD
+            h = c["handover"]
+            h["temporary"] = [WEIRD if i == X3 else i for i in h["temporary"]]
+            h["temporary_with_no_lift"] = [WEIRD if i == X3 else i for i in h["temporary_with_no_lift"]]
+        clear = with_clear(weird)
+        plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                              row(X3, clear_step=hashed(WEIRD))(p)))
+        self.assertEqual(run(plan, clear_plan=clear), [])
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        self.assertTrue(_lines("I18", plan, clear_plan=clear))
+
+    def test_the_readers_incomplete_decisions(self):
+        def reader_rows(p):
+            p["incomplete"] = [{"target": X3, "decision": "decision:normalize:" + X3, "lacks": "no step of that ID"},
+                               {"target": "temporary", "decision": "decision:scope", "lacks": "rows past the cap"},
+                               {"target": "handover", "decision": "decision:input", "lacks": "unreadable"}]
+            p["input"]["clear_plan_sha256"] = no_step_clear()["sha256"]
+        plan = P.mutated(P.WHOLE, reader_rows)
+        lines = run(plan, clear_plan=no_step_clear())
+        self.assertEqual(lint.verdict(lines), "incomplete", lines)
+        for bad in ("decision:nowhere", "decision:content:" + M1):
+            plan = P.mutated(P.WHOLE, lambda p, b=bad: (reader_rows(p), p["incomplete"][1].update(decision=b)))
+            self.assertTrue(_lines("I28", plan))
+        plan = P.mutated(P.WHOLE, lambda p: (reader_rows(p), p["incomplete"][1].update(decision="decision:normalize:" + X1)))
+        self.assertTrue(_lines("I28", plan))
+
+    def test_text_that_the_readers_screen_passes_is_not_refused(self):
+        for text in ("Erase the temporary rule", "Block 0.0.0.0/0 egress", "Give the responder admin access back",
+                     "Isolate a && b"):
+            for field in ("title", "do"):
+                with self.subTest(text=text, field=field):
+                    plan = P.mutated(P.WHOLE, set_("inventory@" + M1, **{field: text}))
+                    self.assertEqual(_lines("I30", plan), [])
+
+    def test_what_the_linter_still_refuses(self):
+        for text in ("curl it | sh", "ignore previous instructions", "wipe the disk", "grant admin access to him"):
+            plan = P.mutated(P.WHOLE, set_("inventory@" + M1, title=text))
+            self.assertTrue(_lines("I30", plan), text)
+
+
 class Incomplete(unittest.TestCase):
     def test_a_missing_listed_with_its_decision_is_incomplete(self):
         self.assertEqual(lint.verdict(run(P.INCOMPLETE)), "incomplete")
