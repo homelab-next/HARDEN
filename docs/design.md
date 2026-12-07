@@ -145,10 +145,24 @@ screen (section 6). A text that fails is replaced by `[withheld: <class>]`, a no
 the step it sat on is gated `two-person`. A text is never interpolated into a question, a rule or a command; it is
 shown as data beside the step, under its own key.
 
-**IDs.** A mitigation ID is matched exactly (`M` and four digits, as the skeleton spells it). A CLEAR step ID is data:
+**IDs.** A mitigation ID of the input is read as `M` and four digits after ASCII spaces and tabs at either end are
+set aside and the letter is put in upper case (`m1032` and `M1032 ` are `M1032`); the reader and the linter share
+that reading and no other (non-ASCII, a zero-width character, a longer or shorter number is an unusable row: an
+`incomplete[]` row and `decision:unhandled:harden[i]`). The ID is then matched exactly against the skeleton. A CLEAR step ID is data:
 it is kept as the subject of a normalize step when it matches `[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}`, else its
 subject is `x-` and the first 16 hex digits of the SHA-256 of its text. Equal texts are one measure. Two different
 texts that give one subject both take the `x-` form.
+
+**Limits, and what is said when they bite.** The reader keeps at most `TEMPORARY_CAP = 1000` normalize rows and
+`WHERE_CAP = 5000` hosts in one measure's `where` (other lists keep ITEM_CAP = 200). Past the first, an
+`incomplete[]` row `target = "temporary"` with `decision = "decision:scope"`; past the second, an `incomplete[]` row
+`target = M` (the measure) with `lacks = "scope"` and `decision:unhandled:M` before the measure's changing steps. A
+text entry past the cap and an entry of `temporary` that is not text are counted in the same note, never dropped
+without a word (H13). Two or more steps of the input with one ID and different content: the one normalize row has
+`target = ""`, and an `incomplete[]` row `target = <subject>`, `decision = decision:normalize:<subject>`, says "more
+than one different step has that ID". The linter reads each of these as `Missing` (I18, I21) and refuses the plan
+where the matching `incomplete[]` row is not there; it refuses a scope that lost a host below the cap, and a row
+target that is neither a target of one of the steps of that ID nor `""` for a shared ID.
 
 ### 1.3 The other inputs
 

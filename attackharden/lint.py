@@ -68,6 +68,9 @@ PERIOD_DEFAULT = 14
 PERIODS = {"isolate-host": 7, "block-endpoint": 7}
 _MIT = re.compile(r"^M\d{4}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# the most the reader keeps of one list: the rows of temporary measures, and the hosts of one measure's scope
+TEMPORARY_CAP = 1000
+WHERE_CAP = 5000
 _CAP_SHORT = frozenset({"title", "breaks", "rollback", "name"})
 _TOP = ("schema", "library", "version", "sha256", "as_of", "min_status", "input", "content_sha256", "rules_sha256",
         "attack_version", "standing", "defaults", "incomplete", "normalize", "measures", "if_confirmed",
@@ -385,8 +388,16 @@ def _sid(action, subject):
     return "%s@%s" % (action, subject)
 
 
+def _mit(x):
+    """The mitigation ID the reader reads from `x`: `M` and four digits once ASCII spaces, tabs and case are set aside."""
+    if not isinstance(x, str) or not x.isascii():
+        return None
+    y = x.strip(" \t").upper()
+    return y if _MIT.fullmatch(y) else None
+
+
 def _usable(m):
-    return isinstance(m, str) and m.isascii() and bool(_MIT.fullmatch(m))
+    return _mit(m) is not None
 
 
 def _table_row(classes, m):
@@ -962,11 +973,25 @@ class _Lint:
         """The input's steps by ID, and again by the name the reader gives that ID."""
         if not isinstance(self.clear, dict):
             return {}
-        found = {s["id"]: s for s in _dicts(self.clear.get("steps")) if isinstance(s.get("id"), str)}
-        for ident, step in list(found.items()):
+        return {k: v[0] for k, v in self.clear_all().items()}
+
+    def clear_all(self):
+        """Every step of the input under each name its ID has: a list, with more than one where an ID is shared."""
+        if not isinstance(self.clear, dict):
+            return {}
+        found = {}
+        for s in _dicts(self.clear.get("steps")):
+            if isinstance(s.get("id"), str):
+                found.setdefault(s["id"], []).append(s)
+        for ident, steps in list(found.items()):
             for form in _forms(ident):
-                found.setdefault(form, step)
+                found.setdefault(form, steps)
         return found
+
+    @staticmethod
+    def shared(steps):
+        """Whether the steps that share one ID are not all the same step."""
+        return len({json.dumps(s, sort_keys=True, ensure_ascii=True, default=str) for s in steps}) > 1
 
     def i18(self):
         rows = _dicts(self.plan.get("normalize"))
@@ -1006,11 +1031,16 @@ class _Lint:
             if s.get("kind") == "normalize" and s.get("subject") not in self.rows:
                 self.add("I18 %s acts on a measure that has no normalize row" % s["id"])
         if isinstance(self.clear, dict):
-            known = self.clear_steps()
+            every = self.clear_all()
             for r in rows:
-                step = known.get(r.get("clear_step"))
-                if step is not None and isinstance(step.get("target"), str) \
-                        and r.get("target") not in (step["target"], _safe(step["target"])):
+                steps = every.get(r.get("clear_step")) or []
+                ok = set()
+                for step in steps:
+                    if isinstance(step.get("target"), str):
+                        ok |= {step["target"], _safe(step["target"])}
+                if steps and self.shared(steps):
+                    ok.add("")  # the reader blanks a target that two different steps give differently
+                if steps and ok and r.get("target") not in ok:
                     self.add("I18 the row %s has the target %s, and the input's step has another"
                              % (_q(r.get("subject")), _q(r.get("target"))))
         if not isinstance(self.clear, dict):
@@ -1019,10 +1049,23 @@ class _Lint:
             return
         temp = self.clear_handover().get("temporary")
         known = self.clear_steps()
+        capped = False
         for x in sorted({i for i in _list(temp) if isinstance(i, str)}):
             mine = [r for r in rows if r.get("clear_step") in _forms(x)]
-            if len(mine) != 1:
+            if not mine and len(rows) >= TEMPORARY_CAP and any(
+                    i.get("target") == "temporary" for i in _dicts(self.plan.get("incomplete"))):
+                # the reader keeps TEMPORARY_CAP rows and says so: the rest wait for a person
+                if not capped:
+                    capped = True
+                    self.miss("I18", "temporary", "rows", ["hand-over@plan"],
+                              "the plan keeps %d rows and the input has more temporary measures" % TEMPORARY_CAP)
+            elif len(mine) != 1:
                 self.add("I18 the temporary measure %s has %d rows, not one" % (_q(x), len(mine)))
+            if x in known and self.shared(self.clear_all().get(x, [])):
+                subj = mine[0].get("subject") if mine else ""
+                waits = [s["id"] for s in self.steps if s.get("subject") == subj and self.changing(s)]
+                self.miss("I18", _text(subj) or x, "clear-step", waits + ["hand-over@plan"],
+                          "more than one different step of the input has the ID %s" % _q(x))
             if x not in known:
                 subj = mine[0].get("subject") if mine else ""
                 waits = [s["id"] for s in self.steps if s.get("subject") == subj and self.changing(s)]
@@ -1071,12 +1114,23 @@ class _Lint:
     def i21(self):
         if isinstance(self.clear, dict):
             for r in _dicts(self.clear_handover().get("harden")):
-                m = r.get("mitigation")
-                if isinstance(m, str) and m in self.measures and isinstance(r.get("where"), list):
-                    have = set(map(str, _list(self.measures[m].get("where"))))
-                    for w in r["where"]:
-                        if isinstance(w, str) and w not in have and _safe(w) not in have:
-                            self.add("I21 the scope of %s lacks %s, which the hand-over gives it" % (m, _q(w)))
+                m = _mit(r.get("mitigation"))
+                if m is not None and m in self.measures and isinstance(r.get("where"), list):
+                    mine = _list(self.measures[m].get("where"))
+                    have = set(map(str, mine))
+                    lacking = [w for w in r["where"] if isinstance(w, str) and w not in have and _safe(w) not in have]
+                    wanted = {_safe(w) for w in r["where"] if isinstance(w, str)}
+                    if lacking and len(mine) == WHERE_CAP and len(wanted) > WHERE_CAP:
+                        # the reader keeps WHERE_CAP hosts and says what it left out: the plan waits for a person
+                        steps = [x["id"] for x in self.changing_of(m)]
+                        waits = set(steps)
+                        for i in steps:
+                            waits |= self.desc(i)
+                        self.miss("I21", m, "scope", sorted(waits | {"hand-over@plan"}),
+                                  "the scope of %s is past the %d hosts the plan keeps" % (m, WHERE_CAP))
+                        continue
+                    for w in lacking:
+                        self.add("I21 the scope of %s lacks %s, which the hand-over gives it" % (m, _q(w)))
         for s in self.steps:
             if s.get("action") != "lift":
                 continue
@@ -1112,8 +1166,8 @@ class _Lint:
                     self.add("I22 clear_lifts of the row %s is not what the input's two lists say" % _q(sub))
                 lift = r.get("clear_lift")
                 if lift is not None:
-                    got = known.get(lift)
-                    if got is None or r.get("target") not in (got.get("target"), _safe(got.get("target"))):
+                    got = [g for g in self.clear_all().get(lift, []) if r.get("target") in (g.get("target"), _safe(g.get("target")))]
+                    if not got:
                         self.add("I22 clear_lift of the row %s is no step of the input with its target" % _q(sub))
 
     # ---- I23
@@ -1153,7 +1207,7 @@ class _Lint:
     # ---- I25, I26
     def _clear_rows(self, key):
         h = self.clear_handover()
-        return [r["mitigation"] for r in _dicts(h.get(key)) if _usable(r.get("mitigation"))]
+        return [_mit(r.get("mitigation")) for r in _dicts(h.get(key)) if _usable(r.get("mitigation"))]
 
     def _unusable_rows(self, key):
         """The names of the hand-over rows with no usable mitigation ID: a position, never the row's own text."""

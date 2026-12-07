@@ -206,6 +206,7 @@ def _cases():
         c("I20", "a lift that is no change", set_("lift@" + X2, action_effect="read-only")),
         c("I21", "a lift before a covering verification",
           lambda p: drop_edge(p, "verify-rollout@" + M1, "lift@" + X2)),
+        c("I21", "a host dropped from a scope", lambda p: p["measures"][0].update(where=["user:adm.kline"])),
         c("I22", "a second lift", lambda p: clone(p, "lift@" + X2, "lift@" + X2)),
         c("I22", "a lift where clear_lifts is true",
           lambda p: clone(p, "lift@" + X2, "lift@" + X1, subject=X1)),
@@ -739,6 +740,108 @@ class Surrogates(unittest.TestCase):
         lines = run(plan)
         self.assertEqual(lint.verdict(lines), "refused")
         self.assertFalse([x for x in lines if "could not be checked" in x], lines)
+
+
+def hosts(n):
+    return ["device:h%d" % i for i in range(n)]
+
+
+class Honest(unittest.TestCase):
+    """B2-1e to B2-1h: what the reader honestly makes of a hostile hand-over is not refused."""
+
+    def test_a_mitigation_id_the_reader_sets_straight(self):
+        for spelled in ("m1021", " M1021", "M1021 ", "\tm1021 "):
+            with self.subTest(spelled=spelled):
+                clear = with_clear(lambda c, w=spelled: c["handover"]["harden"][1].update(mitigation=w))
+                plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+                self.assertEqual(run(plan, clear_plan=clear), [])
+        clear = with_clear(lambda c: c["handover"]["if_confirmed"][0].update(mitigation=" m1058"))
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        self.assertEqual(run(plan, clear_plan=clear), [])
+
+    def test_a_spelling_the_reader_does_not_set_straight_is_still_unusable(self):
+        for spelled in ("M1021\u200b", "M\uff11021", "M021", "M10211", "M1021;"):
+            with self.subTest(spelled=spelled):
+                clear = with_clear(lambda c, w=spelled: c["handover"]["harden"][1].update(mitigation=w))
+                plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+                lines = run(plan, clear_plan=clear)
+                self.assertTrue([x for x in lines if x.startswith("I26") and isinstance(x, lint.Missing)], lines)
+                self.assertEqual(lint.verdict(lines), "refused")
+
+    def test_a_suspected_id_in_other_case_is_still_only_suspected(self):
+        clear = with_clear(lambda c: c["handover"]["if_confirmed"][0].update(mitigation="m1058"))
+        plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                              p.update(if_confirmed=[])))
+        self.assertTrue(_lines("I25", plan, clear_plan=clear))
+
+    def wide(self, n, plan_where, base=P.WHOLE, **more):
+        every = ["network:dmz"] + hosts(n - 1)
+        clear = with_clear(lambda c: c["handover"]["harden"][1].update(where=every))
+        plan = P.mutated(base, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                          p["measures"][1].update(where=plan_where(every))))
+        return run(plan, clear_plan=clear, **more)
+
+    def test_a_wide_scope_is_planned_whole(self):
+        for n in (201, 251, 5000):
+            self.assertEqual(self.wide(n, lambda w: list(w)), [], n)
+
+    def test_a_scope_that_loses_a_host_is_refused(self):
+        lines = self.wide(251, lambda w: w[:200])
+        self.assertTrue([x for x in lines if x.startswith("I21")], lines)
+        self.assertEqual(lint.verdict(lines), "refused")
+
+    def test_a_scope_past_the_cap_is_missing_and_must_be_listed(self):
+        lines = self.wide(5001, lambda w: w[:5000], base=P.INCOMPLETE)
+        mine = [x for x in lines if x.startswith("I21")]
+        self.assertTrue(mine and all(isinstance(x, lint.Missing) for x in mine), lines)
+        self.assertEqual(lint.verdict(lines), "incomplete", lines)
+        listed = self.wide(5001, lambda w: w[:5000], base=P.WHOLE)
+        self.assertEqual(lint.verdict(listed), "refused", "a Missing nobody listed is a refusal")
+        short = self.wide(5001, lambda w: w[:4999], base=P.INCOMPLETE)
+        self.assertTrue([x for x in short if x.startswith("I21") and not isinstance(x, lint.Missing)], short)
+
+    def test_a_shared_step_id_with_other_content(self):
+        other = {"id": X3, "action": "block-egress", "target": "network:other", "title": "Block it elsewhere",
+                 "action_effect": "changes", "reversible": "yes", "approver": "network-admin", "gate": "approve"}
+        clear = with_clear(lambda c: c["steps"].append(other))
+        listed = {"target": X3, "decision": "decision:normalize:" + X3, "lacks": "more than one different step has that ID"}
+
+        def plan_with(target, rows):
+            return P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                                  row(X3, target=target)(p), p.update(incomplete=rows)))
+        for target in ("", "network:dmz"):
+            lines = run(plan_with(target, [listed]), clear_plan=clear)
+            self.assertEqual(lint.verdict(lines), "incomplete", (target, lines))
+            self.assertTrue([x for x in lines if x.startswith("I18") and isinstance(x, lint.Missing)], lines)
+            self.assertEqual(lint.verdict(run(plan_with(target, []), clear_plan=clear)), "refused")
+        self.assertTrue(_lines("I18", plan_with("user:evil", [listed]), clear_plan=clear))
+
+    def test_a_shared_step_id_with_the_same_content_is_one_step(self):
+        clear = with_clear(lambda c: c["steps"].append(copy.deepcopy(next(s for s in c["steps"] if s["id"] == X3))))
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        self.assertEqual(run(plan, clear_plan=clear), [])
+
+    def test_temporary_ids_past_the_cap(self):
+        ids = ["t%d@x" % i for i in range(1001)]
+        clear = with_clear(lambda c: c["handover"].update(temporary=[X1, X2, X3] + ids,
+                                                          temporary_with_no_lift=[X2, X3] + ids))
+
+        def build(listed):
+            def change(p):
+                p["input"].update(clear_plan_sha256=clear["sha256"])
+                for i in ids[:997]:
+                    p["normalize"].append({**copy.deepcopy(p["normalize"][1]), "subject": i, "clear_step": i,
+                                           "decision": "decision:normalize:" + i})
+                if listed:
+                    p["incomplete"].append({"target": "temporary", "decision": "decision:scope",
+                                            "lacks": "temporary measures past the cap"})
+            return P.mutated(P.WHOLE, change)
+        lines = run(build(True), clear_plan=clear)
+        past = [x for x in lines if x.startswith("I18") and "has 0 rows" in x]
+        self.assertEqual([x for x in past if "t1000@x" in x or "t997@x" in x], [], past)
+        self.assertTrue([x for x in lines if isinstance(x, lint.Missing) and x.target == "temporary"], lines)
+        bare = [x for x in run(build(False), clear_plan=clear) if x.startswith("I18") and "has 0 rows" in x]
+        self.assertTrue([x for x in bare if "t1000@x" in x], bare)
 
 
 class Incomplete(unittest.TestCase):
