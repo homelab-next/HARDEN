@@ -307,6 +307,48 @@ class Mutations(unittest.TestCase):
         self.assertEqual([x for x in run(plan) if x.startswith("I30")], [])
 
 
+def _lines(inv, plan, **more):
+    return [x for x in run(plan, **more) if x.startswith(inv + " ")]
+
+
+class Defaults(unittest.TestCase):
+    """L1: every decision's default is the cautious one and its decider the role the design gives it."""
+
+    def test_no_decision_may_default_to_proceed(self):
+        for ident, inv in (("decision:input", "I07"), ("decision:scope", "I07"), ("decision:content:" + M1, "I07"),
+                           ("decision:irreversible:" + M2, "I07"), ("decision:rollout:" + M1, "I07"),
+                           ("decision:rollout:" + M2, "I07")):
+            for word in ("proceed", "Proceed (do not proceed)", "go ahead"):
+                with self.subTest(decision=ident, default=word):
+                    plan = P.mutated(P.WHOLE, lambda p, i=ident, w=word: decision(p, i).update(default=w))
+                    self.assertTrue(_lines(inv, plan), run(plan))
+                    self.assertEqual(lint.verdict(run(plan)), "refused")
+
+    def test_the_cautious_default_in_other_words_is_fine(self):
+        plan = P.mutated(P.WHOLE, lambda p: decision(p, "decision:input").update(default="Do not proceed"))
+        self.assertEqual(run(plan), [])
+
+    def test_deciders(self):
+        cases = (("decision:input", "provider", "I07"), ("decision:scope", "identity-admin", "I07"),
+                 ("decision:content:" + M1, "incident-lead", "I07"), ("decision:rollout:" + M1, "network-admin", "I07"),
+                 ("decision:irreversible:" + M2, "identity-admin", "I07"),
+                 ("decision:normalize:" + X2, "provider", "I20"))
+        for ident, role, inv in cases:
+            with self.subTest(decision=ident, decider=role):
+                plan = P.mutated(P.WHOLE, lambda p, i=ident, r=role: decision(p, i).update(decider=r))
+                self.assertTrue(_lines(inv, plan), run(plan))
+
+    def test_unhandled_decision_default_and_decider(self):
+        for field, value in (("default", "proceed"), ("decider", "provider")):
+            with self.subTest(field=field):
+                plan = P.mutated(P.INCOMPLETE, lambda p, f=field, v=value: decision(
+                    p, "decision:unhandled:" + M2).update({f: v}))
+                self.assertTrue(_lines("I28", plan), run(plan))
+        orphan = P.mutated(P.WHOLE, lambda p: p["decisions"].append(
+            {**decision(p, "decision:scope"), "id": "decision:unhandled:M9", "default": "proceed", "informed_by": []}))
+        self.assertTrue(_lines("I28", orphan), run(orphan))
+
+
 class Incomplete(unittest.TestCase):
     def test_a_missing_listed_with_its_decision_is_incomplete(self):
         self.assertEqual(lint.verdict(run(P.INCOMPLETE)), "incomplete")

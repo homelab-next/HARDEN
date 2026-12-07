@@ -659,7 +659,31 @@ class _Lint:
                     self.add("I06 %s has no rollback, and is not irreversible with what it breaks" % i)
 
     # ---- I07, I08
+    def _approvers(self, m):
+        return {s.get("approver") for s in self.changing_of(m) if s.get("approver") in ROLES}
+
+    def _decisions(self):
+        """Every decision's default is the cautious one and its decider the role the design gives it (3.3)."""
+        for d in self.decs:
+            i = d["id"]
+            parts = i.split(":", 2)
+            kind = parts[1] if len(parts) > 1 else ""
+            if kind == "normalize":
+                continue
+            inv = "I28" if kind == "unhandled" else "I07"
+            if kind in ("input", "scope", "unhandled", "content", "irreversible", "rollout"):
+                if _norm(d.get("default")) != "donotproceed":
+                    self.add("%s the default of %s is %s, not do not proceed" % (inv, i, _q(d.get("default"))))
+            if kind in ("input", "scope", "unhandled"):
+                if d.get("decider") != "incident-lead":
+                    self.add("%s the decider of %s is %s, not the incident lead" % (inv, i, _q(d.get("decider"))))
+            elif kind in ("content", "irreversible", "rollout") and len(parts) > 2:
+                roles = self._approvers(parts[2])
+                if roles and d.get("decider") not in roles:
+                    self.add("I07 the decider of %s is %s, not the approver of the measure" % (i, _q(d.get("decider"))))
+
     def i07(self):
+        self._decisions()
         changing = [s for s in self.steps if self.changing(s)]
         others = [d["id"] for d in self.decs if d["id"] != "decision:input"]
         if "decision:input" not in self.nodes:
@@ -859,6 +883,10 @@ class _Lint:
             if d["id"].startswith("decision:normalize:"):
                 if _norm(d.get("default")) not in ("keep", "keepinforce"):
                     self.add("I20 the default of %s is %s, not keep in force" % (d["id"], _q(d.get("default"))))
+                row = self.rows.get(d["id"][len("decision:normalize:"):])
+                owner = row.get("owner") if row else None
+                if owner in ROLES and d.get("decider") != owner:
+                    self.add("I20 the decider of %s is %s, not the owner of its row" % (d["id"], _q(d.get("decider"))))
                 for o in _dicts(d.get("options")):
                     if o.get("answer") not in ANSWERS:
                         self.add("I20 %s has the unknown answer %s" % (d["id"], _q(o.get("answer"))))
