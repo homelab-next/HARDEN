@@ -349,6 +349,42 @@ class Defaults(unittest.TestCase):
         self.assertTrue(_lines("I28", orphan), run(orphan))
 
 
+LIFE = ("inventory", "record-baseline", "lockout-check", "notify-affected", "apply-pilot", "verify-pilot",
+        "test-rollback", "apply-rollout")
+
+
+def strip_lifecycle(plan, m, keep=("verify-rollout", "record-measure")):
+    """Takes every change step and decision of the measure `m` away, as if its lifecycle was never planned."""
+    for a in LIFE + tuple(x for x in ("verify-rollout", "record-measure") if x not in keep):
+        remove(plan, "%s@%s" % (a, m))
+    for kind in ("content", "irreversible", "rollout"):
+        remove(plan, "decision:%s:%s" % (kind, m))
+    if keep:
+        add_edge(plan, "decision:input", "%s@%s" % (keep[0], m))
+
+
+class Lifecycle(unittest.TestCase):
+    """L2: a measure listed with no change steps is refused or incomplete, never skipped."""
+
+    def test_a_measure_whose_changes_are_gone_is_not_clean(self):
+        plan = P.mutated(P.WHOLE, lambda p: strip_lifecycle(p, M1))
+        lines = run(plan)
+        self.assertNotEqual(lint.verdict(lines), "clean", lines)
+        mine = [x for x in lines if isinstance(x, lint.Missing) and x.target == M1]
+        self.assertTrue(mine, lines)
+        self.assertTrue(any("hand-over@plan" in x.waits for x in mine), [x.waits for x in mine])
+        self.assertTrue(any("lift@" + X2 in x.waits for x in mine), [x.waits for x in mine])
+
+    def test_a_measure_with_no_steps_at_all_is_not_clean(self):
+        plan = P.mutated(P.WHOLE, lambda p: strip_lifecycle(p, M1, keep=()))
+        lines = run(plan)
+        self.assertNotEqual(lint.verdict(lines), "clean", lines)
+        self.assertTrue([x for x in lines if isinstance(x, lint.Missing) and x.target == M1], lines)
+
+    def test_a_not_planned_measure_needs_no_lifecycle(self):
+        self.assertEqual(run(P.WHOLE), [])
+
+
 class Incomplete(unittest.TestCase):
     def test_a_missing_listed_with_its_decision_is_incomplete(self):
         self.assertEqual(lint.verdict(run(P.INCOMPLETE)), "incomplete")

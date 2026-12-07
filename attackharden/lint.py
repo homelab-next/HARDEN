@@ -374,9 +374,9 @@ class _Lint:
         for m in _dicts(plan.get("measures")):
             if isinstance(m.get("mitigation"), str):
                 self.measures.setdefault(m["mitigation"], m)
-        self.ms = sorted({s.get("subject") for s in self.steps
-                          if s.get("action") in ("apply-pilot", "test-rollback", "apply-rollout")
-                          and isinstance(s.get("subject"), str)})
+        idle = {i.get("mitigation") for i in _dicts(plan.get("not_planned"))}
+        self.ms = sorted(({s.get("subject") for s in self.steps if s.get("kind") == "halt"
+                           and isinstance(s.get("subject"), str)} | set(self.measures)) - idle)
 
     # ---- graph
     def _edge(self, a, b):
@@ -757,7 +757,27 @@ class _Lint:
                     self.add("I13 %s is a change of a lock-out measure and is not two-person" % s["id"])
 
     # ---- I14, I15
+    def _lifecycle(self):
+        """A planned measure has its change, its verifications and its record; one that has none is lacking them."""
+        for m in self.ms:
+            lacks = [_sid(a, m) for a in ("apply-pilot", "verify-pilot", "apply-rollout", "verify-rollout",
+                                          "record-measure") if _sid(a, m) not in self.step]
+            if not lacks:
+                continue
+            mine = [s["id"] for s in self.steps if s.get("subject") == m]
+            waits = set(mine)
+            for i in mine:
+                waits |= self.desc(i)
+            where = set(map(str, _list(self.measures.get(m, {}).get("where"))))
+            for s in self.steps:
+                row = self.rows.get(s.get("subject")) if s.get("action") == "lift" else None
+                if row and str(row.get("target")) in where:
+                    waits |= {s["id"]} | self.desc(s["id"])
+            waits.add("hand-over@plan")
+            self.miss("I14", m, lacks[0], sorted(waits), "%s is planned and the plan lacks %s" % (m, ", ".join(lacks)))
+
     def i14(self):
+        self._lifecycle()
         for m in self.ms:
             roll = _sid("apply-rollout", m)
             if roll not in self.step:
