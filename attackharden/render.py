@@ -31,62 +31,81 @@ def dumps(plan):
     return json.dumps(document(plan), indent=1, ensure_ascii=False) + "\n"
 
 
+def _c(value):
+    """A data value as a code span: nothing in it is read as mark-up."""
+    return f"`{_t(value)}`"
+
+
 def markdown(plan):
     out = []
     if plan["incomplete"]:
         out += ["# INCOMPLETE PLAN", "",
                 "This plan is not whole. Each item below is missing something, and the decision named stands before what "
                 "waits for it, and before the hand-over. Nothing that waits is to be taken until a person has answered.", ""]
-        out += [f"- `{_t(r['target'])}`: {_t(r['lacks'])} (decide at `{_t(r['decision'])}`)" for r in plan["incomplete"]]
+        out += [f"- {_c(r['target'])}: {_c(r['lacks'])} (decide at {_c(r['decision'])})" for r in plan["incomplete"]]
         out.append("")
     weakest = plan["standing"]["weakest"]
     out += ["# Hardening plan", "",
-            f"Rests on measure content at `{weakest}` at its weakest; rules `{plan['standing']['rules']}`. "
+            f"Rests on measure content at {_c(weakest)} at its weakest; rules {_c(plan['standing']['rules'])}. "
             "A person passes every gate; this plan takes no action and never says a route is closed.", ""]
     info = plan["input"]
-    out += [f"- as of: `{plan['as_of']}`; minimum status of content: `{plan['min_status']}`",
-            f"- response plan: `{_t(info['clear_plan_sha256'] or 'none')}`; hash checked: {info['clear_plan_hash_ok']}; "
-            f"record confirmed: {info['record_confirmed']}; severity `{_t(info['severity'])}`", ""]
+    out += [f"- as of: {_c(plan['as_of'])}; response plan dated: {_c(info['clear_as_of'])}; "
+            f"minimum status of content: {_c(plan['min_status'])}",
+            f"- response plan: {_c(info['clear_plan_sha256'] or 'none')}; hash checked: {info['clear_plan_hash_ok']}; "
+            f"record confirmed: {info['record_confirmed']}; severity {_c(info['severity'])}", ""]
     if plan["defaults"]:
         out += ["## Defaults used", ""]
-        out += [f"- `{_t(d['what'])}`: {_t(d['used'])} ({_t(d['why'])})" for d in plan["defaults"]]
+        out += [f"- {_c(d['what'])}: {_c(d['used'])} ({_c(d['why'])})" for d in plan["defaults"]]
         out.append("")
     if plan["normalize"]:
+        waits = {c["clear_step"]: c["wait_for"] for c in plan["handover"]["clear"]}
         out += ["## Temporary measures", ""]
         for r in plan["normalize"]:
-            due = f"due `{r['due']}`" if r["due"] else f"due {r['due_in_days']} days after the plan is dated"
+            due = (f"due {_c(r['due'])} (from {_c(r['due_start'])}; {_c(r['period_why'])})" if r["due"]
+                   else f"due {r['due_in_days']} days after the plan is dated ({_c(r['period_why'])})")
             late = " OVERDUE" if r["overdue"] else ""
-            lift = (f"the response lifts it (`{_t(r['clear_lift'])}`)" if r["clear_lift"]
-                    else "the response lifts it" if r["clear_lifts"] else "nothing lifts it but this plan")
-            out.append(f"- `{_t(r['subject'])}`: owner `{r['owner']}`, {due}{late}; {lift}; decision `{_t(r['decision'])}`; "
+            if r["clear_lift"]:
+                lift = f"the response lifts it ({_c(r['clear_lift'])})"
+            elif r["clear_lifts"]:
+                lift = "the response lifts it, and the response plan names no lift step"
+            else:
+                lift = "nothing lifts it but this plan"
+            if r["clear_lifts"] and waits.get(r["subject"]):
+                lift += f"; ask the response plan to hold its lift until {_list(waits[r['subject']])} are done"
+            out.append(f"- {_c(r['subject'])}: owner `{r['owner']}`, {due}{late}; {lift}; decision {_c(r['decision'])}; "
                        f"default: keep in force. Candidates to replace it: {_list(r['candidates'])}")
-            out.append(f"  - title (data): {_t(r['title'])}; breaks (data): {_t(r['breaks'])}")
+            out.append(f"  - title (data): {_c(r['title'])}; breaks (data): {_c(r['breaks'])}; rollback (data): {_c(r['rollback'])}")
         out.append("")
     if plan["measures"]:
         out += ["## Measures", ""]
-        out += [f"- `{m['mitigation']}` {_t(m['name'])}: status `{m['status']}`, classes {_list(m['classes'])}, "
+        out += [f"- `{m['mitigation']}` {_c(m['name'])}: status `{m['status']}`, classes {_list(m['classes'])}, "
                 f"scope {_list(m['where'])}" for m in plan["measures"]]
         out.append("")
     if plan["if_confirmed"]:
         out += ["## Listed, not planned: only suspected", ""]
-        out += [f"- `{r['mitigation']}` {_t(r['name'])}" for r in plan["if_confirmed"]]
+        out += [f"- `{r['mitigation']}` {_c(r['name'])}" for r in plan["if_confirmed"]]
         out.append("")
     if plan["not_planned"]:
         out += ["## Not planned", ""]
-        out += [f"- `{_t(r['mitigation'])}`: {_t(r['why'])}" + (f" (nearest: {_list(r['nearest'])})" if r["nearest"] else "")
+        out += [f"- {_c(r['mitigation'])}: {_c(r['why'])}" + (f" (nearest: {_list(r['nearest'])})" if r["nearest"] else "")
                 for r in plan["not_planned"]]
         out.append("")
     out += ["## Decisions", ""]
     for d in plan["decisions"]:
-        out.append(f"- `{_t(d['id'])}` ({d['decider']}): {_t(d['question'])} Default: {_t(d['default'])}.")
+        out.append(f"- {_c(d['id'])} ({d['decider']}): {_c(d['question'])} Default: {_c(d['default'])}.")
+        for o in d["options"]:
+            out.append(f"  - {_c(o['answer'])}: {_c(o['means'])} Opens: {_list(o['unblocks'])}")
     out += ["", "## Steps, in order of wave", ""]
     for s in plan["steps"]:
         after = f"; after {_list(s['after'])}" if s["after"] else ""
-        only = f"; only if `{_t(s['only_if']['decision'])}` is answered {_list(s['only_if']['answers'])}" if s["only_if"] else ""
+        only = f"; only if {_c(s['only_if']['decision'])} is answered {_list(s['only_if']['answers'])}" if s["only_if"] else ""
         second = f" and `{s['second']}`" if s["second"] else ""
-        out.append(f"- wave {s['wave']}: `{_t(s['id'])}` {_t(s['title'])} ({s['action_effect']}, reversible {s['reversible']}); "
+        out.append(f"- wave {s['wave']}: {_c(s['id'])} {_c(s['title'])} ({s['action_effect']}, reversible {s['reversible']}); "
                    f"gate `{s['gate']}`: `{s['approver']}`{second}{after}{only}")
+        if s["action_effect"] != "read-only":
+            out += [f"  - do: {_c(s['do'])}", f"  - breaks: {_c(s['breaks'])}", f"  - rollback: {_c(s['rollback'])}",
+                    f"  - verify: {_c(s['verify']['text'])}"]
     out += ["", "## Stop when", ""]
-    out += [f"- {_t(c['when'])}: halts {_t(c['halts'])}; then {_t(c['then'])}" for c in plan["stop"]]
+    out += [f"- {_c(c['when'])}: halts {_c(c['halts'])}; then {_c(c['then'])}" for c in plan["stop"]]
     out += ["", f"Plan `{plan['sha256']}`", ""]
     return "\n".join(out)
