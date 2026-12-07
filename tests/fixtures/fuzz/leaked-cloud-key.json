@@ -1,0 +1,455 @@
+{
+ "as_of": null,
+ "attack_version": "20.1",
+ "declaration": {
+  "at": null,
+  "by": null,
+  "category": null,
+  "deadline_percent": 100,
+  "declared": false,
+  "gate_floor": "none",
+  "not_stated": [],
+  "note": "not declared; the default LOW applies, which adds no caution",
+  "points": {},
+  "raised_gates": [],
+  "score": 0,
+  "severity": "LOW",
+  "status": null
+ },
+ "handover": {
+  "harden": [
+   {
+    "findings": [
+     "f2"
+    ],
+    "mitigation": "M1015",
+    "name": "Active Directory Configuration",
+    "techniques": [
+     "T1078.004"
+    ],
+    "weakness": "The account was not watched for sign-ins from new places.",
+    "where": [
+     "resource:ex-billing-archive",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1017",
+    "name": "User Training",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "Nobody had been told not to keep keys in files.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f2",
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1018",
+    "name": "User Account Management",
+    "techniques": [
+     "T1078.004",
+     "T1098.001"
+    ],
+    "weakness": "An account could add credentials to itself. The account could do more than its holder needed.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "resource:ex-billing-archive",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1022",
+    "name": "Restrict File and Directory Permissions",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "The file holding the key could be read by anyone with access to the machine.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1026",
+    "name": "Privileged Account Management",
+    "techniques": [
+     "T1098.001"
+    ],
+    "weakness": "Accounts with the right to add credentials were used for daily work.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1027",
+    "name": "Password Policies",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "One long-lived key opened more than it needed.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1030",
+    "name": "Network Segmentation",
+    "techniques": [
+     "T1098.001"
+    ],
+    "weakness": "Nothing separated the place accounts are managed from the rest.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f2",
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1032",
+    "name": "Multi-factor Authentication",
+    "techniques": [
+     "T1078.004",
+     "T1098.001"
+    ],
+    "weakness": "A password alone allowed a new credential to be added. A password alone opened the account.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "resource:ex-billing-archive",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1042",
+    "name": "Disable or Remove Feature or Program",
+    "techniques": [
+     "T1098.001"
+    ],
+    "weakness": "Methods of adding credentials nobody needs were left on.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1047",
+    "name": "Audit",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "Nothing audited where keys were kept.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   }
+  ],
+  "if_confirmed": [],
+  "temporary": [
+   "block-endpoint@endpoint:198.51.100.23",
+   "disable-account@user:ci-bot",
+   "restrict-resource@resource:ex-acct-4410"
+  ],
+  "temporary_with_no_lift": [
+   "block-endpoint@endpoint:198.51.100.23",
+   "restrict-resource@resource:ex-acct-4410"
+  ]
+ },
+ "incomplete": [],
+ "library": "clear",
+ "record_confirmed": false,
+ "record_id": "INC-0047",
+ "record_sha256": "50576f26a17cad6369ebc2349f716640ac6d3783fc8b2d76d01d23825381f6f6",
+ "return_to_hunt": false,
+ "schema": "clear-plan/1",
+ "sha256": "ca1509302def12cb2a3a26325c8ecc050b6fafdbe3627ed84e70c666a4023aee",
+ "standing": {
+  "counts": {
+   "drafted": 31
+  },
+  "rules": "drafted",
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action": "disable-account",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Its user, and anything that runs as this account, cannot sign in.",
+   "gate": "approve",
+   "id": "disable-account@user:ci-bot",
+   "reversible": "yes",
+   "rollback": "Enable the account again.",
+   "target": "user:ci-bot",
+   "title": "Disable the account",
+   "verify": "A new sign-in with the account is refused."
+  },
+  {
+   "action": "disable-cloud-identity",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Anything that legitimately uses an account of this name stops working; nothing is known to.",
+   "gate": "approve",
+   "id": "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
+   "reversible": "yes",
+   "rollback": "Enable the account again.",
+   "target": "persistence:account/svc-sync-2@ex-acct-4410",
+   "title": "Disable the account or principal the attacker made",
+   "verify": "A sign-in or a request as that principal is refused."
+  },
+  {
+   "action": "revoke-cloud-key",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Whatever legitimately used the key or token stops working.",
+   "gate": "two-person",
+   "id": "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "reversible": "partly",
+   "rollback": "Reactivate it where it was only suspended. A revoked one is replaced with a new one for its owner.",
+   "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "title": "Disable the stolen or planted key or token",
+   "verify": "A request using it is refused."
+  },
+  {
+   "action": "revoke-cloud-key",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Whatever legitimately used the key or token stops working.",
+   "gate": "two-person",
+   "id": "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "reversible": "partly",
+   "rollback": "Reactivate it where it was only suspended. A revoked one is replaced with a new one for its owner.",
+   "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "title": "Disable the stolen or planted key or token",
+   "verify": "A request using it is refused."
+  },
+  {
+   "action": "revoke-sessions",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "breaks": "The user and anything running as the account must sign in again.",
+   "gate": "approve",
+   "id": "revoke-sessions@user:ci-bot",
+   "reversible": "yes",
+   "rollback": "Nothing to restore: whoever is entitled signs in again.",
+   "target": "user:ci-bot",
+   "title": "End the account's sessions and tokens",
+   "verify": "No session or token issued before this time is accepted."
+  },
+  {
+   "action": "block-endpoint",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "network-admin",
+   "breaks": "Whatever else used the same address or name.",
+   "gate": "approve",
+   "id": "block-endpoint@endpoint:198.51.100.23",
+   "reversible": "yes",
+   "rollback": "Remove the block.",
+   "target": "endpoint:198.51.100.23",
+   "title": "Block the attacker's address or name",
+   "verify": "Connections to it are refused and logged."
+  },
+  {
+   "action": "restrict-resource",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:blast-radius",
+    "group:containment:done",
+    "open-responder-channel@incident",
+    "test-responder-access@incident"
+   ],
+   "approver": "cloud-admin",
+   "breaks": "Applications and people that use the resource lose access.",
+   "gate": "two-person",
+   "id": "restrict-resource@resource:ex-acct-4410",
+   "reversible": "yes",
+   "rollback": "Restore the previous rules.",
+   "target": "resource:ex-acct-4410",
+   "title": "Cut off access to the resource",
+   "verify": "Access other than the responders' is refused."
+  },
+  {
+   "action": "remove-account",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:remove-account/examplecloud-account/unknown",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410",
+    "preserve-incident-logs@incident",
+    "restrict-resource@resource:ex-acct-4410",
+    "snapshot-resource@resource:ex-acct-4410"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Anything that signs in as this account.",
+   "gate": "two-person",
+   "id": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "reversible": "partly",
+   "rollback": "Recreate it from the record of it. Its credential and history are not brought back.",
+   "target": "persistence:account/svc-sync-2@ex-acct-4410",
+   "title": "Remove the account the attacker made",
+   "verify": "The account cannot sign in and holds no right."
+  },
+  {
+   "action": "remove-cloud-identity",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "preserve-artefact@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "preserve-incident-logs@incident",
+    "restrict-resource@resource:ex-acct-4410",
+    "snapshot-resource@resource:ex-acct-4410"
+   ],
+   "approver": "cloud-admin",
+   "breaks": "Anything that legitimately used it.",
+   "gate": "two-person",
+   "id": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "reversible": "partly",
+   "rollback": "Create it again from the record of it, with new secrets.",
+   "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "title": "Remove the key, identity, role or trust",
+   "verify": "It is not listed and a request using it is refused."
+  },
+  {
+   "action": "remove-cloud-identity",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "preserve-artefact@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+    "preserve-incident-logs@incident",
+    "restrict-resource@resource:ex-acct-4410",
+    "snapshot-resource@resource:ex-acct-4410"
+   ],
+   "approver": "cloud-admin",
+   "breaks": "Anything that legitimately used it.",
+   "gate": "two-person",
+   "id": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "reversible": "partly",
+   "rollback": "Create it again from the record of it, with new secrets.",
+   "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "title": "Remove the key, identity, role or trust",
+   "verify": "It is not listed and a request using it is refused."
+  },
+  {
+   "action": "reset-credential",
+   "action_effect": "changes",
+   "after": [
+    "decision:scope-settled",
+    "group:resets"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Every use of the old credential stops, including services and saved sign-ins that were not known of.",
+   "gate": "two-person",
+   "id": "reset-credential@user:ci-bot",
+   "reversible": "no",
+   "rollback": "",
+   "target": "user:ci-bot",
+   "title": "Change the account's credential",
+   "verify": "The old credential and anything issued before the change are refused."
+  },
+  {
+   "action": "enable-account",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:ci-bot"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Nothing, unless the account is still held.",
+   "gate": "approve",
+   "id": "enable-account@user:ci-bot",
+   "reversible": "yes",
+   "rollback": "Disable the account again.",
+   "target": "user:ci-bot",
+   "title": "Enable the account again",
+   "verify": "The rightful holder signs in with the new credential."
+  }
+ ],
+ "version": "0.1.0"
+}

@@ -1,0 +1,565 @@
+{
+ "as_of": null,
+ "attack_version": "20.1",
+ "declaration": {
+  "at": null,
+  "by": null,
+  "category": null,
+  "deadline_percent": 100,
+  "declared": false,
+  "gate_floor": "none",
+  "not_stated": [],
+  "note": "not declared; the default LOW applies, which adds no caution",
+  "points": {},
+  "raised_gates": [],
+  "score": 0,
+  "severity": "LOW",
+  "status": null
+ },
+ "handover": {
+  "harden": [
+   {
+    "findings": [
+     "f10",
+     "f8"
+    ],
+    "mitigation": "M1018",
+    "name": "User Account Management",
+    "techniques": [
+     "T1490"
+    ],
+    "weakness": "The account that was taken could delete recovery copies.",
+    "where": [
+     "dataset:recovery-copies",
+     "device:bk-03",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1026",
+    "name": "Privileged Account Management",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "An administrative account opened a share from a workstation.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1027",
+    "name": "Password Policies",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "One password opened administrative shares on several machines.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1035",
+    "name": "Limit Access to Resource Over Network",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "File sharing was reachable from machines that never need it.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1037",
+    "name": "Filter Network Traffic",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "The network let a workstation reach the file server's shares.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f10",
+     "f8"
+    ],
+    "mitigation": "M1038",
+    "name": "Execution Prevention",
+    "techniques": [
+     "T1490"
+    ],
+    "weakness": "The tool that deletes recovery copies could be run by anyone with administrator rights.",
+    "where": [
+     "dataset:recovery-copies",
+     "device:bk-03",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f2"
+    ],
+    "mitigation": "M1040",
+    "name": "Behavior Prevention on Endpoint",
+    "techniques": [
+     "T1486"
+    ],
+    "weakness": "The program that encrypts was not stopped as it ran.",
+    "where": [
+     "dataset:finance",
+     "device:fs-11"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f10",
+     "f2",
+     "f8"
+    ],
+    "mitigation": "M1053",
+    "name": "Data Backup",
+    "techniques": [
+     "T1486",
+     "T1490"
+    ],
+    "weakness": "Recovery copies were reachable by the account that was taken. The copies of the data could be reached and deleted by the account that was taken.",
+    "where": [
+     "dataset:finance",
+     "dataset:recovery-copies",
+     "device:bk-03",
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   }
+  ],
+  "if_confirmed": [],
+  "temporary": [
+   "disable-account@user:adm.vega",
+   "isolate-host@device:192.0.2.77",
+   "isolate-host@device:bk-03",
+   "isolate-host@device:fs-11",
+   "isolate-host@device:ws-0310"
+  ],
+  "temporary_with_no_lift": []
+ },
+ "incomplete": [],
+ "library": "clear",
+ "record_confirmed": false,
+ "record_id": "INC-0046",
+ "record_sha256": "a9bb5587b7326b0741968595d2983fdbc0d69710a1749ec20f4f31fb9627ed24",
+ "return_to_hunt": false,
+ "schema": "clear-plan/1",
+ "sha256": "b7afbafdd9aae47f084cb225a07a659b80d86a4af226f03dc9bab6da60755191",
+ "standing": {
+  "counts": {
+   "drafted": 32
+  },
+  "rules": "drafted",
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "gate": "approve",
+   "id": "isolate-host@device:bk-03",
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "target": "device:bk-03",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'."
+  },
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "gate": "approve",
+   "id": "isolate-host@device:fs-11",
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "target": "device:fs-11",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'."
+  },
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "gate": "approve",
+   "id": "isolate-host@device:ws-0310",
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "target": "device:ws-0310",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'."
+  },
+  {
+   "action": "disable-account",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Its user, and anything that runs as this account, cannot sign in.",
+   "gate": "approve",
+   "id": "disable-account@user:adm.vega",
+   "reversible": "yes",
+   "rollback": "Enable the account again.",
+   "target": "user:adm.vega",
+   "title": "Disable the account",
+   "verify": "A new sign-in with the account is refused."
+  },
+  {
+   "action": "revoke-sessions",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "breaks": "The user and anything running as the account must sign in again.",
+   "gate": "approve",
+   "id": "revoke-sessions@user:adm.vega",
+   "reversible": "yes",
+   "rollback": "Nothing to restore: whoever is entitled signs in again.",
+   "target": "user:adm.vega",
+   "title": "End the account's sessions and tokens",
+   "verify": "No session or token issued before this time is accepted."
+  },
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identify",
+    "group:containment:done",
+    "open-responder-channel@incident",
+    "test-responder-access@incident"
+   ],
+   "approver": "system-owner",
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "gate": "approve",
+   "id": "isolate-host@device:192.0.2.77",
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "target": "device:192.0.2.77",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'."
+  },
+  {
+   "action": "rebuild-host",
+   "action_effect": "destructive",
+   "after": [
+    "approve-procedure@procedure:rebuild-host/exampleos-server/12.4",
+    "capture-volatile@device:fs-11",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "image-disk@device:fs-11",
+    "isolate-host@device:192.0.2.77",
+    "preserve-incident-logs@incident",
+    "preserve-logs@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "breaks": "Everything on the device is lost, and its service is down until the build is done.",
+   "gate": "two-person",
+   "id": "rebuild-host@device:fs-11",
+   "reversible": "no",
+   "rollback": "",
+   "target": "device:fs-11",
+   "title": "Rebuild the device from a trusted source",
+   "verify": "The build record shows the trusted source and nothing of the incident is found on the new system."
+  },
+  {
+   "action": "restore-data",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:restore-data/exampleos-server/12.4",
+    "choose-restore-point@dataset:finance",
+    "confirm-record@incident",
+    "decision:restore-point",
+    "rebuild-host@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "breaks": "Changes made after the restore point are lost from the restored copy.",
+   "gate": "two-person",
+   "id": "restore-data@dataset:finance",
+   "reversible": "partly",
+   "rollback": "Return to the data kept aside.",
+   "target": "dataset:finance",
+   "title": "Restore the data",
+   "verify": "The restored data opens, is complete as far as expected and holds none of the attacker's changes."
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:192.0.2.77",
+    "decision:identify",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "isolate-host@device:192.0.2.77",
+    "verify-host@device:192.0.2.77"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "gate": "approve",
+   "id": "lift-isolation@device:192.0.2.77",
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "target": "device:192.0.2.77",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should."
+  },
+  {
+   "action": "reset-credential",
+   "action_effect": "changes",
+   "after": [
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "decision:unconfirmed:user:adm.vega",
+    "group:resets"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Every use of the old credential stops, including services and saved sign-ins that were not known of.",
+   "gate": "two-person",
+   "id": "reset-credential@user:adm.vega",
+   "reversible": "no",
+   "rollback": "",
+   "target": "user:adm.vega",
+   "title": "Change the account's credential",
+   "verify": "The old credential and anything issued before the change are refused."
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:192.0.2.77",
+    "decision:identify",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "isolate-host@device:192.0.2.77",
+    "lift-isolation@device:192.0.2.77",
+    "verify-host@device:192.0.2.77"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "gate": "approve",
+   "id": "return-to-service@device:192.0.2.77",
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "target": "device:192.0.2.77",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports."
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:bk-03",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:bk-03"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "gate": "approve",
+   "id": "lift-isolation@device:bk-03",
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "target": "device:bk-03",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should."
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "gate": "approve",
+   "id": "lift-isolation@device:fs-11",
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "target": "device:fs-11",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should."
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0310",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:ws-0310"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "gate": "approve",
+   "id": "lift-isolation@device:ws-0310",
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "target": "device:ws-0310",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should."
+  },
+  {
+   "action": "enable-account",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:bk-03",
+    "verify-host@device:fs-11",
+    "verify-host@device:ws-0310"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Nothing, unless the account is still held.",
+   "gate": "approve",
+   "id": "enable-account@user:adm.vega",
+   "reversible": "yes",
+   "rollback": "Disable the account again.",
+   "target": "user:adm.vega",
+   "title": "Enable the account again",
+   "verify": "The rightful holder signs in with the new credential."
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:bk-03",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:bk-03",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:bk-03"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "gate": "approve",
+   "id": "return-to-service@device:bk-03",
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "target": "device:bk-03",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports."
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:fs-11",
+    "rebuild-host@device:fs-11",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "gate": "approve",
+   "id": "return-to-service@device:fs-11",
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "target": "device:fs-11",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports."
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0310",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:ws-0310",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:ws-0310"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "gate": "approve",
+   "id": "return-to-service@device:ws-0310",
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "target": "device:ws-0310",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports."
+  },
+  {
+   "action": "reestablish-recovery",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "return-to-service@device:bk-03",
+    "verify-host@device:bk-03"
+   ],
+   "approver": "system-owner",
+   "breaks": "The new baseline uses storage and network capacity until it has finished.",
+   "gate": "approve",
+   "id": "reestablish-recovery@dataset:recovery-copies",
+   "reversible": "yes",
+   "rollback": "Remove the copies the new baseline made and go back to how recovery was set up before it.",
+   "target": "dataset:recovery-copies",
+   "title": "Re-establish the recovery copies",
+   "verify": "A small item restored from the new baseline opens and is complete, and the offline or immutable copies are listed and readable."
+  }
+ ],
+ "version": "0.1.0"
+}

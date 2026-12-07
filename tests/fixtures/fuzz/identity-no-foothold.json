@@ -1,0 +1,179 @@
+{
+ "as_of": null,
+ "attack_version": "20.1",
+ "declaration": {
+  "at": null,
+  "by": null,
+  "category": null,
+  "deadline_percent": 100,
+  "declared": false,
+  "gate_floor": "none",
+  "not_stated": [],
+  "note": "not declared; the default LOW applies, which adds no caution",
+  "points": {},
+  "raised_gates": [],
+  "score": 0,
+  "severity": "LOW",
+  "status": null
+ },
+ "handover": {
+  "harden": [
+   {
+    "findings": [
+     "f1"
+    ],
+    "mitigation": "M1015",
+    "name": "Active Directory Configuration",
+    "techniques": [
+     "T1558.001"
+    ],
+    "weakness": "The directory's own secret was never changed.",
+    "where": [
+     "user:corp.example\\krbtgt"
+    ]
+   },
+   {
+    "findings": [
+     "f1"
+    ],
+    "mitigation": "M1026",
+    "name": "Privileged Account Management",
+    "techniques": [
+     "T1558.001"
+    ],
+    "weakness": "Accounts that could read the directory's secret were used for daily work.",
+    "where": [
+     "user:corp.example\\krbtgt"
+    ]
+   }
+  ],
+  "if_confirmed": [],
+  "temporary": [
+   "isolate-host@device:ws-0412"
+  ],
+  "temporary_with_no_lift": []
+ },
+ "incomplete": [],
+ "library": "clear",
+ "record_confirmed": false,
+ "record_id": "INC-0051",
+ "record_sha256": "7bd827fd2a49c0be3ad573a96be9a907d80a11181c5fd95b985751b1203ce7dc",
+ "return_to_hunt": true,
+ "schema": "clear-plan/1",
+ "sha256": "1ed349967a0368c6fbfe7197d7d0f47705e972318ebe840f51648b15d0d8e216",
+ "standing": {
+  "counts": {
+   "drafted": 23
+  },
+  "rules": "drafted",
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "gate": "approve",
+   "id": "isolate-host@device:ws-0412",
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "target": "device:ws-0412",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'."
+  },
+  {
+   "action": "rotate-directory-secrets",
+   "action_effect": "changes",
+   "after": [
+    "decision:foothold",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "decision:unconfirmed:incident",
+    "group:resets"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Tickets and trust issued with the old secrets can stop being accepted. People, computers and services may have to sign in again or restart.",
+   "gate": "two-person",
+   "id": "rotate-directory-secrets@incident",
+   "reversible": "no",
+   "rollback": "",
+   "target": "incident",
+   "title": "Change the directory-wide secrets, first time",
+   "verify": "Every writable domain controller holds the change. The second change waits at least 10 hours, longer where the maximum ticket lifetime is configured longer."
+  },
+  {
+   "action": "rotate-directory-secrets-again",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:rotate-directory-secrets-again/exampledir/4.0",
+    "confirm-record@incident",
+    "decision:foothold",
+    "decision:scope-settled",
+    "decision:unconfirmed:incident",
+    "group:containment:done",
+    "group:resets:done"
+   ],
+   "approver": "identity-admin",
+   "breaks": "Anything still relying on a ticket from before the first reset must sign in again.",
+   "gate": "two-person",
+   "id": "rotate-directory-secrets-again@incident",
+   "reversible": "no",
+   "rollback": "",
+   "target": "incident",
+   "title": "Change the directory account secret, second time",
+   "verify": "Every writable domain controller holds the second change, and the time between the two was long enough."
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0412",
+    "decision:foothold",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-host@device:ws-0412",
+    "verify-rotation@incident"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "gate": "approve",
+   "id": "lift-isolation@device:ws-0412",
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "target": "device:ws-0412",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should."
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0412",
+    "decision:foothold",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:ws-0412",
+    "verify-host@device:ws-0412",
+    "verify-rotation@incident"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "gate": "approve",
+   "id": "return-to-service@device:ws-0412",
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "target": "device:ws-0412",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports."
+  }
+ ],
+ "version": "0.1.0"
+}

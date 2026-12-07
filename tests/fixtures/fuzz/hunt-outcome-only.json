@@ -1,0 +1,161 @@
+{
+ "as_of": null,
+ "attack_version": "20.1",
+ "declaration": {
+  "at": null,
+  "by": null,
+  "category": null,
+  "deadline_percent": 100,
+  "declared": false,
+  "gate_floor": "none",
+  "not_stated": [],
+  "note": "not declared; the default LOW applies, which adds no caution",
+  "points": {},
+  "raised_gates": [],
+  "score": 0,
+  "severity": "LOW",
+  "status": null
+ },
+ "handover": {
+  "harden": [],
+  "if_confirmed": [
+   {
+    "findings": [
+     "f1"
+    ],
+    "mitigation": "M1026",
+    "name": "Privileged Account Management",
+    "techniques": [
+     "T1059.001"
+    ],
+    "weakness": "An account with more rights than its work needs ran the interpreter.",
+    "where": [
+     "device:ws-0377"
+    ]
+   },
+   {
+    "findings": [
+     "f1"
+    ],
+    "mitigation": "M1038",
+    "name": "Execution Prevention",
+    "techniques": [
+     "T1059.001"
+    ],
+    "weakness": "Any script could run: nothing restricted which.",
+    "where": [
+     "device:ws-0377"
+    ]
+   },
+   {
+    "findings": [
+     "f1"
+    ],
+    "mitigation": "M1042",
+    "name": "Disable or Remove Feature or Program",
+    "techniques": [
+     "T1059.001"
+    ],
+    "weakness": "The interpreter was available where the work does not need it.",
+    "where": [
+     "device:ws-0377"
+    ]
+   },
+   {
+    "findings": [
+     "f1"
+    ],
+    "mitigation": "M1045",
+    "name": "Code Signing",
+    "techniques": [
+     "T1059.001"
+    ],
+    "weakness": "Unsigned scripts were allowed to run.",
+    "where": [
+     "device:ws-0377"
+    ]
+   }
+  ],
+  "temporary": [
+   "isolate-host@device:ws-0377"
+  ],
+  "temporary_with_no_lift": []
+ },
+ "incomplete": [],
+ "library": "clear",
+ "record_confirmed": false,
+ "record_id": "INC-0052",
+ "record_sha256": "18b92b01e4ec1f28fa0a5616796fbfb8808369fbd44bf1e333fbe42aad1e3e82",
+ "return_to_hunt": false,
+ "schema": "clear-plan/1",
+ "sha256": "7fde73c5aa4de00d7335be71447e2e3823de104b460497c2153df50b4bd7c44d",
+ "standing": {
+  "counts": {
+   "drafted": 16
+  },
+  "rules": "drafted",
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "gate": "approve",
+   "id": "isolate-host@device:ws-0377",
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "target": "device:ws-0377",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'."
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0377",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-host@device:ws-0377"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "gate": "approve",
+   "id": "lift-isolation@device:ws-0377",
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "target": "device:ws-0377",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should."
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0377",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:ws-0377",
+    "verify-host@device:ws-0377"
+   ],
+   "approver": "system-owner",
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "gate": "approve",
+   "id": "return-to-service@device:ws-0377",
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "target": "device:ws-0377",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports."
+  }
+ ],
+ "version": "0.1.0"
+}
