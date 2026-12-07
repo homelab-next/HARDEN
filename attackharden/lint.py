@@ -94,6 +94,11 @@ EXECUTOR_CARRIES = ("The executor shows the incident lead, before the hold decis
 WAIT_CAP = 20
 STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
              "then": "go back to the response"}
+# the texts of the plain plan that no pack changes (I31); a pack adds items and labelled notes, never a changed text
+_STEP_TEXTS = ("subject", "action", "kind", "phase", "status", "title", "do", "breaks", "rollback", "verify")
+_ROW_TEXTS = ("clear_step", "action", "target", "title", "state", "clear_lifts", "clear_lift", "decision",
+              "candidates", "breaks", "rollback")
+_MEASURE_TEXTS = ("name", "status", "techniques", "where", "weakness", "findings", "ref")
 _CAP_SHORT = frozenset({"title", "breaks", "rollback", "name"})
 _TOP = ("schema", "library", "version", "sha256", "as_of", "min_status", "input", "content_sha256", "rules_sha256",
         "attack_version", "standing", "defaults", "incomplete", "normalize", "measures", "if_confirmed",
@@ -1793,7 +1798,19 @@ class _Lint:
                          % (_q(subject), _q(word)))
 
     # ---- I31
+    def pack_fields(self):
+        """`how`, `window` and `approver_holder` are fields of a private pack alone (design 7): a plan with no `context`
+        block holds none of them, whatever it was made from."""
+        if "context" in self.plan:
+            return
+        for s in self.steps:
+            for key in ("how", "window", "approver_holder"):
+                if s.get(key) is not None:
+                    self.add("I31 %s of %s is text of a private pack and the plan has no context block"
+                             % (_q(key), _q(s["id"])))
+
     def i31(self):
+        self.pack_fields()
         old = self.plain
         if not isinstance(old, dict):
             # without the plain plan nothing can be compared: a plan made from an input must come with the plan made
@@ -1824,6 +1841,12 @@ class _Lint:
                 self.add("I31 the second role of %s is not that of the plain plan" % _q(i))
             if n.get("approver") != s.get("approver"):
                 self.add("I31 the approver of %s is not that of the plain plan" % _q(i))
+            for key in _STEP_TEXTS:
+                if n.get(key) != s.get(key):
+                    self.add("I31 the %s of %s is not the text of the plain plan" % (key, _q(i)))
+            for key in ("classes", "because"):
+                if not set(_list(s.get(key))) <= set(_list(n.get(key))):
+                    self.add("I31 the %s of %s hold less than in the plain plan" % (key, _q(i)))
         edges = {(e.get("from"), e.get("to"), e.get("kind")) for e in _dicts(self.plan.get("edges"))}
         for e in _dicts(old.get("edges")):
             if (e.get("from"), e.get("to"), e.get("kind")) not in edges:
@@ -1837,10 +1860,17 @@ class _Lint:
                 self.add("I31 the default of %s is not that of the plain plan" % _q(d.get("id")))
             if n.get("decider") != d.get("decider"):
                 self.add("I31 the decider of %s is not that of the plain plan" % _q(d.get("id")))
-            have = {o.get("answer") for o in _dicts(n.get("options"))}
+            if n.get("question") != d.get("question"):
+                self.add("I31 the question of %s is not the text of the plain plan" % _q(d.get("id")))
+            have = {}
+            for o in _dicts(n.get("options")):
+                have.setdefault(o.get("answer"), o)
             for o in _dicts(d.get("options")):
                 if o.get("answer") not in have:
                     self.add("I31 the option %s of %s is gone" % (_q(o.get("answer")), _q(d.get("id"))))
+                elif have[o.get("answer")].get("means") != o.get("means"):
+                    self.add("I31 the meaning of the option %s of %s is not the text of the plain plan"
+                             % (_q(o.get("answer")), _q(d.get("id"))))
             if d.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(d["due"])):
                 self.add("I31 the due date of %s is later than in the plain plan" % _q(d.get("id")))
         mine = self.rows
@@ -1856,6 +1886,14 @@ class _Lint:
                 self.add("I31 the period of the row %s is longer than in the plain plan" % _q(r.get("subject")))
             if r.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(r["due"])):
                 self.add("I31 the due date of the row %s is later than in the plain plan" % _q(r.get("subject")))
+            for key in _ROW_TEXTS:
+                if n.get(key) != r.get(key):
+                    self.add("I31 the %s of the row %s is not the text of the plain plan" % (key, _q(r.get("subject"))))
+            if n.get("period_why") != r.get("period_why") and not (
+                    isinstance(od, int) and isinstance(nd, int) and nd < od):
+                self.add("I31 the period_why of the row %s changed with no shorter period" % _q(r.get("subject")))
+            if not set(_list(r.get("labels_defaulted"))) <= set(_list(n.get("labels_defaulted"))):
+                self.add("I31 the labels_defaulted of the row %s hold less than in the plain plan" % _q(r.get("subject")))
         for key, ident in (("defaults", "what"), ("incomplete", "target")):
             # the rows of defaults[] and incomplete[] never change: the same whole rows, neither more nor fewer
             mine = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(self.plan.get(key))}
@@ -1872,6 +1910,35 @@ class _Lint:
             for i in _dicts(old.get(key)):
                 if i.get(ident) not in have:
                     self.add("I31 the %s entry %s of the plain plan is gone" % (_q(key), _q(i.get(ident))))
+        # a stop condition, an item not planned and a measure to take if confirmed are held whole: every text of each
+        for key, ident in (("if_confirmed", "mitigation"), ("not_planned", "mitigation"), ("stop", "when")):
+            mine = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(self.plan.get(key))}
+            for i in _dicts(old.get(key)):
+                if json.dumps(i, sort_keys=True, default=str) not in mine:
+                    self.add("I31 the %s entry %s is not the text of the plain plan" % (_q(key), _q(i.get(ident))))
+        mine = {}
+        for m in _dicts(self.plan.get("measures")):
+            mine.setdefault(m.get("mitigation"), m)
+        for m in _dicts(old.get("measures")):
+            n = mine.get(m.get("mitigation"))
+            if n is None:
+                continue
+            for key in _MEASURE_TEXTS:
+                if n.get(key) != m.get(key):
+                    self.add("I31 the %s of the measure %s is not the text of the plain plan"
+                             % (key, _q(m.get("mitigation"))))
+            for key in ("classes", "steps"):
+                if not set(_list(m.get(key))) <= set(_list(n.get(key))):
+                    self.add("I31 the %s of the measure %s hold less than in the plain plan"
+                             % (key, _q(m.get("mitigation"))))
+        # the flags the caller built the plain plan with: a plan claims no other status floor and no other date
+        for key in ("min_status", "as_of"):
+            if self.plan.get(key) != old.get(key):
+                self.add("I31 the %s of the plan is not that of the plain plan the caller built" % key)
+        old_standing = old.get("standing") if isinstance(old.get("standing"), dict) else {}
+        standing = self.plan.get("standing") if isinstance(self.plan.get("standing"), dict) else {}
+        if standing.get("rules") != old_standing.get("rules"):
+            self.add("I31 standing.rules is not that of the plain plan")
 
 
 _CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31, _Lint.i32, _Lint.i33)

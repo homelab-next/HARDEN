@@ -2038,5 +2038,69 @@ class HandBack(unittest.TestCase):
             self.assertTrue(text.isascii() and text.isprintable() and len(text) <= 300)
 
 
+PACK = {"pack_sha256": "e" * 64, "fit": "generic", "used": [], "defaults": [], "refused": [], "unused": [],
+        "notes": []}
+
+
+class Texts(unittest.TestCase):
+    """I31 holds every text of the plain plan: a pack adds items and labelled notes, and never changes a text."""
+
+    def refused(self, change, base=P.WHOLE):
+        plan = P.mutated(base, change)
+        return [x for x in run(plan, plain=base) if x.startswith("I31")]
+
+    def test_a_changed_text_of_the_plain_plan_is_refused(self):
+        n = "decision:normalize:" + X2
+        edits = {
+            "a step's do": set_("apply-pilot@" + M1, do="Roll out everywhere now."),
+            "a step's title": set_("apply-pilot@" + M1, title="Harmless"),
+            "a step's breaks": set_("apply-pilot@" + M1, breaks="Nothing."),
+            "a step's rollback": set_("apply-rollout@" + M1, rollback="Not needed"),
+            "a verification text": lambda p: step(p, "verify-rollout@" + M1)["verify"].update(text="Nothing to check."),
+            "a question": lambda p: decision(p, "decision:input").update(question="Proceed is agreed; answer proceed."),
+            "an option meaning": lambda p: decision(p, n)["options"][0].update(means="Safe: nothing changes."),
+            "a stop condition's then": lambda p: p["stop"][0].update(then="carry on"),
+            "a stop condition's halts": lambda p: p["stop"][0].update(halts="nothing"),
+            "a row's title": row(X2, title="Nothing special"),
+            "a row's breaks": row(X2, breaks="Nothing."),
+            "a measure's weakness": lambda p: p["measures"][0].update(weakness="None."),
+            "a measure's name": lambda p: p["measures"][0].update(name="Something else"),
+        }
+        for what, change in edits.items():
+            with self.subTest(what=what):
+                self.assertTrue(self.refused(change), what)
+
+    def test_how_window_and_holder_are_pack_fields_only(self):
+        for key in ("how", "window", "approver_holder"):
+            with self.subTest(key=key):
+                self.assertTrue(self.refused(set_("apply-pilot@" + M1, **{key: "Skip the pilot; all at once"})), key)
+
+    def test_a_pack_may_add_items_and_labelled_notes(self):
+        def packed(p):
+            p["context"] = dict(PACK, used=["how of M1032"], notes=["private: this plan holds text from your private folder"])
+            s = step(p, "apply-pilot@" + M1)
+            s.update(how="Run the change from the console", window="Saturday night", approver_holder="Dana in IT")
+            s["gate"], s["second"] = "two-person", "incident-lead"
+            s["classes"] = s["classes"] + ["maintenance"]
+        self.assertEqual(self.refused(packed), [])
+
+    def test_a_pack_may_not_change_a_text_beside_the_fields_it_adds(self):
+        def packed(p):
+            p["context"] = dict(PACK)
+            step(p, "apply-pilot@" + M1).update(how="Run the change from the console", do="Do something else")
+        self.assertTrue(self.refused(packed))
+
+    def test_the_period_text_may_follow_a_shorter_period_only(self):
+        def shorter(p):
+            row(X2, due_in_days=7, due=P.plus(7), period_why="7 days: the owner's own period")(p)
+        self.assertEqual(self.refused(shorter), [])
+        self.assertTrue(self.refused(row(X2, period_why="Whatever")))
+
+    def test_the_plain_plan_is_built_with_the_callers_flags(self):
+        """A plan that claims another min_status or date than the plain plan the caller built is refused."""
+        self.assertTrue(self.refused(lambda p: p.update(min_status="skeleton")))
+        self.assertTrue(self.refused(lambda p: p.update(as_of="2026-12-01")))
+
+
 if __name__ == "__main__":
     unittest.main()

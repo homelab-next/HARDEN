@@ -91,3 +91,8 @@ Dated 2026-12-06.
   minimal section that says so, required where a `wait_for` is (I22, I33). Hashes run CLEAR's plan with holds to
   HARDEN's plan to CLEAR's plan without holds, and never back; the plan of record is that last pair, and a CLEAR plan
   with a `hardening` block is not an input (design 3.3). This replaces the `decision:unhandled:M` name of B3-2/B3-3.
+- **Every text is the plain plan's (confirming gate, N1).** I31 compares every text of the plan with the plain plan
+  (step texts, questions, option meanings, stop conditions, row and measure texts, `min_status`, `as_of`, `standing.rules`).
+  A pack adds items and labelled notes (design 7), never a changed text. `how`, `window` and `approver_holder` are pack
+  fields: a plan with no `context` block holds none. The caller rebuilds the plain plan from the input it names with
+  its own flags, never from the plan's own claims.
