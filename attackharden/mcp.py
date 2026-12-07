@@ -10,6 +10,7 @@ No tool takes a path, a folder, a person's name or an answer: the data folder is
 server with. Nothing is ever written, run or fetched. Every result starts with how far the measure can be trusted, and
 beside the text has structuredContent: the library-answer/1 that the command line's --json prints, or for
 harden_describe the library-describe/1 document.
+harden_hash the hash a review of a measure or of the rules names.
 """
 
 import argparse
@@ -160,6 +161,13 @@ class Tools:
         said = cli.get_answer(measure, records, section, platform, clean(body, room) if cut else body, missing,
                               self.private, cut)
         return f"{head}\n{text}", said
+
+    def harden_hash(self, arguments):
+        """The hash a review names: of a mitigation, or of `rules` (the plan's `rules_sha256`)."""
+        name = text_argument(arguments, "id", 40, required=True)
+        number = name if name == "rules" else self.measure_id(arguments)
+        said = cli.hash_answer(self.library, number, self.private)
+        return f"status: none (no measure is in this answer)\n{number} sha256 {said['data']['sha256']}", said
 
     def harden_list(self, arguments):
         technique, platform, wanted, kind = (text_argument(arguments, name)
@@ -315,6 +323,9 @@ TOOL_LIST = [
           {"id": _string("ATT&CK mitigation ID, for example M1032"),
            "section": _string("every section that has text if absent", enum=list(SECTIONS)),
            "platform": _string("an ATT&CK platform the measure lists, for example Windows")}, ["id"]),
+    _tool("harden_hash", "The hash a review names: of a mitigation ID, or of rules (the rules_sha256 every plan carries). "
+                         "A review is a claim written in a file; nothing here says who wrote it.",
+          {"id": _string("ATT&CK mitigation ID, for example M1032, or rules")}, ["id"]),
     _tool("harden_lint", "Check a hardening plan (harden-plan/1, as an object) with the linter, against the response plan it "
                          "was made from where that is given. Read only: nothing is recorded. The answer is private.",
           {"plan": {"type": "object", "description": "the harden-plan/1 document"},

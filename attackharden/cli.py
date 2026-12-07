@@ -133,7 +133,38 @@ def problems_of(library):
     return found
 
 
+def record_lines(library):
+    """(problems, notes) about the review records: a review that names a hash matching nothing is a problem; one that
+    matches is a note that nothing authenticates it, so it counts for nothing (a review is a claim written in a file)."""
+    problems, notes = [], []
+    folder = library.data_dir / "records"
+    if not folder.is_dir() or folder.is_symlink():
+        return problems, notes
+    for path in sorted(folder.iterdir()):
+        subject = re.sub(r"[^A-Za-z0-9._-]", "?", path.stem)[:40]
+        if path.suffix != ".toml":
+            continue
+        if path.stem == "rules":
+            current = library.rules_sha256
+        elif path.stem in library.ids():
+            current = library.measure(path.stem).sha256
+        else:
+            problems.append(f"records: {subject}: no mitigation has this ID, and it is not rules")
+            continue
+        for row in library.records(path.stem).get("review", []):
+            if row.get("sha256") != current:
+                problems.append(f"records: {subject}: a review names a hash that matches nothing here "
+                                f"(`hash {'rules' if path.stem == 'rules' else path.stem}` prints the one to name)")
+            else:
+                notes.append(f"records: {subject}: a review of the current hash is ignored: no record is authenticated "
+                             "in this slice, so nothing is reviewed")
+    return problems, sorted(set(notes))
+
+
 def hash_answer(library, number, private=False):
+    """The hash a review names: of a measure, or of `rules` (the plan's `rules_sha256`, design 8)."""
+    if number == "rules":
+        return contract.answer("hash", {"id": "rules", "sha256": library.rules_sha256}, private=private)
     measure = library.measure(number)
     return contract.answer("hash", {"id": measure.id, "sha256": measure.sha256}, private=private)
 
@@ -169,15 +200,16 @@ def run_gaps(library, args, private):
 
 
 def run_hash(library, args, private):
-    measure = library.measure(args.id)
     if args.json:
         return hash_answer(library, args.id, private), 0
-    print(f'sha256 = "{measure.sha256}"')
+    print(f'sha256 = "{library.rules_sha256 if args.id == "rules" else library.measure(args.id).sha256}"')
     return None, 0
 
 
 def run_check(library, args, private):
     problems = problems_of(library)
+    found, notes = record_lines(library)
+    problems += found
     if args.json:
         if problems:
             return contract.failure("check", "rejected", "a written file fails its checks", problems=problems,
@@ -186,6 +218,8 @@ def run_check(library, args, private):
                                          "written": sum(library.measure(n).written is not None
                                                         for n in library.ids())}, private=private), 0
     print("\n".join(problems) or "clean")
+    for note in notes:
+        print(f"note: {note}")
     return None, 1 if problems else 0
 
 
@@ -337,7 +371,8 @@ def refusal(args, error):
             near = library_of(args).nearest(str(error))
         except Exception:
             pass
-        return "unknown-id", f"no mitigation has the ID {str(error)[:40]!r}; an ID is like M1032", near
+        name = str(error.args[0] if error.args else "")[:40]
+        return "unknown-id", f"unknown mitigation {name!r}: an ID is like M1032" + (f"; nearest valid ID: {near[0]}" if near else ""), near
     if isinstance(error, UnknownSection):
         return "unknown-section", str(error), []
     if isinstance(error, UnknownPlatform):
@@ -435,7 +470,7 @@ def parser(kind=argparse.ArgumentParser):
     many.add_argument("--status")
     many.add_argument("--kind")
     add("gaps", "the measures with nothing written")
-    of = add("hash", "the hash a review names")
+    of = add("hash", "the hash a review names: a mitigation ID, or rules for the rules")
     of.add_argument("id")
     add("check", "check the written files")
     shot = add("catalogue", "every item, for another library to match against")

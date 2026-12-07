@@ -5,6 +5,7 @@ fails its checks is not served: its skeleton text is, with the reason in `proble
 """
 
 import difflib
+import hashlib
 import json
 import re
 import tomllib
@@ -47,6 +48,24 @@ def _regular(path, root):
 
 def _folder(path, root):
     return [] if _linked(path, root) or not path.is_dir() else sorted(path.iterdir())
+
+
+def rules_hash(data_dir):
+    """The one hash of the rules (design 8): the SHA-256 of the canonical JSON of {path: parsed content} over every .toml
+    file under `rules/` and `actions/`, the path relative to the data folder and written with `/`. A file that is not
+    valid TOML counts by the hash of its bytes, so a change to it is still a change."""
+    data_dir = Path(data_dir)
+    found = {}
+    for sub in ("rules", "actions"):
+        for path in _folder(data_dir / sub, data_dir):
+            raw = _regular(path, data_dir)
+            if raw is None or path.suffix != ".toml":
+                continue
+            try:
+                found[f"{sub}/{path.name}"] = tomllib.loads(raw.decode("utf-8"))
+            except (ValueError, RecursionError):
+                found[f"{sub}/{path.name}"] = {"unreadable": hashlib.sha256(raw).hexdigest()}
+    return contract.sha256(found)
 
 
 def _row_problems(row):
@@ -175,8 +194,7 @@ class Library:
             raw = _regular(path, self.data_dir)
             if raw is not None and path.suffix == ".toml":
                 self.rules[path.name] = raw
-        self.rules_sha256 = contract.sha256({name: raw.decode("utf-8", "replace")
-                                             for name, raw in sorted(self.rules.items())})
+        self.rules_sha256 = rules_hash(self.data_dir)
         self._classes_author = None
         self._classes = self._read_classes()
         self.denied = checks.load_denied(self.rules.get("denied.toml"))

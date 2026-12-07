@@ -15,6 +15,8 @@ from . import intake, lint, plan
 from .graph import Cycle, Graph
 from .model import STATUSES, STOP, BadInput
 
+# the subjects whose review records the caller has authenticated: none in this slice, a record being a claim in a file
+AUTHENTICATED = frozenset()
 NOT_LISTED = re.compile(r"I28 .*(not listed under incomplete|named neither in lacks nor in also)")
 
 
@@ -32,7 +34,8 @@ def check(document, parsed, library, plain=None):
     without a pack, which a plan with a pack is held against (I31)."""
     statuses = {m: plan.status_of(library, m)[0] for m in library.ids()}
     lines = sorted(lint.problems(document, clear_plan=parsed, mitigations=set(library.ids()), classes=_classes(library),
-                                 plain=plain, statuses=statuses), key=str)
+                                 plain=plain, statuses=statuses, authenticated=AUTHENTICATED,
+                                 rules_sha256=library.rules_sha256), key=str)
     return [str(line) for line in lines], lint.verdict(lines), lines
 
 

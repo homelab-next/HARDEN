@@ -33,6 +33,15 @@ NOTHING = "Nothing: nothing is changed."
 UNDO = "Nothing to undo: nothing is changed."
 CAP = 300
 WAIT_CAP = 20
+# why a mitigation of class `no-measure` is listed and not planned: what the classes table says (a model's draft until a
+# person has read it), never that MITRE says so, and for M1055 what MITRE says of it
+NO_MEASURE = {
+    "M1055": "MITRE's 'Do Not Mitigate': direct mitigation may add risk or instability, and MITRE points to detection, "
+             "monitoring or response instead; the classes table (a model's draft) says this plan makes no change",
+    "M1056": "MITRE's 'Pre-compromise' covers the adversary's reconnaissance before any compromise; the classes table "
+             "(a model's draft) says this plan makes no change for it",
+    None: "the classes table (a model's draft until a person has read it) says there is no measure to take on the "
+          "defender's own systems"}
 NO_COVER = "The temporary measure is lifted; no measure of this plan covers its target; nothing is verified before it."
 CLEAR_MUST = ("CLEAR holds the lift of each listed step until every name in its wait_for is recorded done; a name it cannot "
               "read, or a list it cannot hold whole, still holds the lift")
@@ -207,7 +216,7 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     for number, row in sorted(wanted.items()):
         classes, approver = rules.classes(number)
         if set(classes) & set(ALONE):
-            why = ("MITRE says there is no measure to take on the defender's own systems" if "no-measure" in classes
+            why = (NO_MEASURE.get(number, NO_MEASURE[None]) if "no-measure" in classes
                    else "training and conduct are not a change this plan makes")
             not_planned[number] = {"mitigation": number, "why": why, "nearest": []}
             continue

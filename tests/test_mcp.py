@@ -54,7 +54,7 @@ class Tools(unittest.TestCase):
         replies, _ = talk([{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}])
         tools = replies[1]["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
-                         ["harden_describe", "harden_find", "harden_gaps", "harden_get", "harden_lint", "harden_list",
+                         ["harden_describe", "harden_find", "harden_gaps", "harden_get", "harden_hash", "harden_lint", "harden_list",
                           "harden_plan"])
         for tool in tools:
             self.assertIs(tool["annotations"]["readOnlyHint"], True)

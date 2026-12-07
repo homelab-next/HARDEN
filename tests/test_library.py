@@ -153,8 +153,10 @@ class Hashes(unittest.TestCase):
 
     def test_the_rules_hash_follows_the_rules(self):
         a = Library(make_data(classes=CLASSES)).rules_sha256
-        b = Library(make_data(classes=CLASSES + "\n")).rules_sha256
+        b = Library(make_data(classes=CLASSES + '\n[mitigation.M1003]\nclasses = ["auth-path"]\n')).rules_sha256
         self.assertNotEqual(a, b)
+        # the hash is of the parsed content (design 8): white space and comments are no change
+        self.assertEqual(a, Library(make_data(classes=CLASSES + "\n# a comment\n")).rules_sha256)
 
 
 class Links(unittest.TestCase):

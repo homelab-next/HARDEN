@@ -55,10 +55,15 @@ class Of(unittest.TestCase):
         text = record(m.sha256, reviewer) + extra
         records = {"M1001": text}
         library = lib({"measures/M1001": WRITTEN}, records)
-        return status.of(library.measure("M1001"), "windows", library.records("M1001")), library
+        return status.of(library.measure("M1001"), "windows", library.records("M1001"), {"M1001"}), library
 
-    def test_a_passing_review_by_another_person_is_reviewed(self):
+    def test_a_passing_review_by_another_person_is_reviewed_only_where_the_caller_authenticated_it(self):
         self.assertEqual(self.reviewed("person:b")[0], "reviewed")
+        library = self.reviewed("person:b")[1]
+        for given in ((), {"M1002"}, {"rules"}):
+            self.assertEqual(status.of(library.measure("M1001"), "windows", library.records("M1001"), given), "drafted")
+        self.assertEqual(status.of(library.measure("M1001"), "windows", library.records("M1001")), "drafted")
+        self.assertNotIn("reviewed", status.words_of(library.measure("M1001"), library.records("M1001")).values())
 
     def test_the_author_a_model_or_a_bare_name_do_not_count(self):
         for who in ("person:a", "person: A ", "PERSON:a", "model:x", "somebody", "person:", "person:!!"):
@@ -79,7 +84,7 @@ class Of(unittest.TestCase):
             with self.subTest(later=later):
                 text = base + record(m.sha256, later)
                 library = lib({"measures/M1001": WRITTEN}, {"M1001": text})
-                self.assertEqual(status.of(library.measure("M1001"), "windows", library.records("M1001")), word)
+                self.assertEqual(status.of(library.measure("M1001"), "windows", library.records("M1001"), {"M1001"}), word)
 
     def test_a_later_fail_by_anyone_decides(self):
         m = lib({"measures/M1001": WRITTEN}).measure("M1001")

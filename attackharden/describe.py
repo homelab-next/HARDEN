@@ -8,10 +8,11 @@ from . import __version__, contract, model
 # weakest first: (word, tier, what it means); the words are status.py's
 STATUS = (
     ("skeleton", "none", "MITRE's text only: nothing is written for the platform"),
-    ("external", "none", "MITRE says there is nothing to do on the defender's own systems"),
+    ("external", "none", "the classes table (a model's draft until a person has read it) says there is no measure to take"),
     ("rejected", "none", "a written measure fails its checks, and MITRE's text is served in its place"),
-    ("drafted", "draft", "written and sound; no review of this version by a person other than its author has passed"),
-    ("reviewed", "checked", "a person other than the author passed this version; nothing has tested it"),
+    ("drafted", "draft", "written and passes its checks; a model's draft that no person has read, the highest word in this slice"),
+    ("reviewed", "checked", "a person other than the author passed this version and the caller authenticated the record; "
+                            "none can be in this slice, and nothing has tested it"),
     ("tested", "proven", "a recorded test found the measure holding; not reachable before ASSESS exists"),
 )
 TITLES = {"summary": "Summary", "mitre": "MITRE's text", "techniques": "Techniques it mitigates",
@@ -90,7 +91,7 @@ COMMANDS = (
 )
 
 # the MCP server's tools, each with the command it answers as
-TOOLS = ("describe", "find", "gaps", "get", "lint", "list", "plan")
+TOOLS = ("describe", "find", "gaps", "get", "hash", "lint", "list", "plan")
 
 
 def document():

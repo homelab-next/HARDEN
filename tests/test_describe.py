@@ -41,7 +41,7 @@ class Describe(unittest.TestCase):
 
     def test_the_tools_are_the_ones_the_server_serves(self):
         self.assertEqual([t["name"] for t in said()["tools"]],
-                         ["harden_describe", "harden_find", "harden_gaps", "harden_get", "harden_lint", "harden_list",
+                         ["harden_describe", "harden_find", "harden_gaps", "harden_get", "harden_hash", "harden_lint", "harden_list",
                           "harden_plan"])
 
 

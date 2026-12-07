@@ -30,7 +30,7 @@ class Tools(unittest.TestCase):
     def test_the_two_tools_are_read_only_closed_and_take_no_folder_name_or_answer(self):
         replies, _ = talk([{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}])
         tools = {t["name"]: t for t in replies[1]["result"]["tools"]}
-        self.assertEqual(sorted(tools), ["harden_describe", "harden_find", "harden_gaps", "harden_get", "harden_lint",
+        self.assertEqual(sorted(tools), ["harden_describe", "harden_find", "harden_gaps", "harden_get", "harden_hash", "harden_lint",
                                          "harden_list", "harden_plan"])
         for name in ("harden_plan", "harden_lint"):
             tool = tools[name]

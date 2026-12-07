@@ -15,7 +15,7 @@ from collections import namedtuple
 from pathlib import Path
 
 from . import checks, contract
-from .library import DATA, ID, _folder, _regular, _row_problems
+from .library import DATA, ID, _folder, _regular, _row_problems, rules_hash
 from .model import ALONE, CLASSES, EFFECTS, LOCKOUT, PHASES, REVERSIBLE, ROLES, SEVERITIES, Rejected
 from .text import one_line
 
@@ -79,13 +79,7 @@ class Rules:
         self._classes, self.classes_author = self._class_rows(folder)
         self._normalize(folder)
         self._words(folder)
-        texts = {}
-        for sub in ("rules", "actions"):
-            for path in _folder(data_dir / sub, data_dir):
-                raw = _regular(path, data_dir)
-                if raw is not None and path.suffix == ".toml":
-                    texts[f"{sub}/{path.name}"] = raw.decode("utf-8", "replace")
-        self.sha256 = contract.sha256(texts)
+        self.sha256 = rules_hash(data_dir)
 
     # actions
 
