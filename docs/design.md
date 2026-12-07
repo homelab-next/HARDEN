@@ -520,6 +520,10 @@ gates, roles, classes, action names and their classes, the lock-out set, the dan
 written out in it a second time; a test compares them with the data files, so a word added in one place only is
 caught, and neither side can change alone.
 
+**Bounds (owner ruling, 2026-12-07).** The linter meets the same regression targets as the planner (1.3) with no clock
+in it: the map of the input's steps is built once for a run, edges are indexed by target (I03), the descendants of a
+step are computed once (I16), the steps are indexed by subject, and the screen is one alternation for each class.
+
 `lint.problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None) -> list` is pure. `clear_plan` is
 the parsed input; `mitigations` the set of IDs of the skeleton; `classes` the parsed classes table; `plain` the plan
 made without a pack. Each line starts with its invariant's number. A `Missing` line (a `str` subclass with `target`,
@@ -550,7 +554,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I19 | A normalize decision has no ancestor but `decision:input` and its own `confirm-in-force` step | H14 |
 | I20 | A normalize decision's default is "keep in force"; every lift is `two-person`, `changes`, has `only_if` naming its decision with answers within `lift` and `replace`, and that decision among its ancestors | H15 |
 | I21 | Every lift has among its ancestors the `verify-rollout` of every planned measure that covers its target (a `where` that holds a target of the row, or an empty `where`; the union of targets for a shared step ID) | H16 |
-| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input says (its two lists; with no `temporary_with_no_lift`, a CLEAR lift step for the target); `clear_lift`, where set, is a step of the input with a target of the row; `candidates` is the sorted covering planned measures; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every covering planned measure, plus `decision:unhandled:M` of every cut measure (1.4), where CLEAR lifts it, else empty (a row CLEAR lifts with anything to wait for must have an entry); with any `wait_for` the stop condition of section 4 stands | H16, H17 |
+| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input says (its two lists; with no `temporary_with_no_lift`, a CLEAR lift step for the target); `clear_lift`, where set, is a step of the input with a target of the row; `candidates` is the sorted covering planned measures; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every covering planned measure, plus `decision:unhandled:M` of every cut measure (1.3), where CLEAR lifts it, else empty (a row CLEAR lifts with anything to wait for must have an entry); with any `wait_for` the stop condition of section 4 stands | H16, H17 |
 | I23 | Every lift is followed by `verify-after-lift` of its subject | H18 |
 | I24 | Every row has `record-owner`, after its decision; `adopt` has `only_if` with `make-permanent` | H19 |
 | I25 | No step's subject is a mitigation that the input names only under `if_confirmed`; each of those is listed | H20 |

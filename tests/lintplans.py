@@ -335,3 +335,61 @@ def rewave(plan):
     wave = _wave_all(list(preds), preds)
     for s in plan["steps"]:
         s["wave"] = wave[s["id"]]
+
+
+def scaled(temporaries, measures=0, hosts=0, filler=0):
+    """WHOLE with `temporaries` more held measures (none lifted by CLEAR, none covered), `measures` more lock-out
+    measures that chain behind M1 and share `hosts` hosts, and `filler` more steps of the input. Returns (plan, clear)."""
+    plan = copy.deepcopy(WHOLE)
+    clear = copy.deepcopy(CLEAR_PLAN)
+    steps, decs, norm, extra = plan["steps"], plan["decisions"], plan["normalize"], []
+    hand = next(s for s in steps if s["action"] == "hand-over")
+    must = []
+    for i in range(temporaries):
+        x, target = "block-egress@network:t%d" % i, "network:t%d" % i
+        s, d = _temporary(x, "network-admin", target, [], False)
+        steps += s
+        decs += d
+        norm.append(_row(x, "network-admin", target, "block-egress", False, None, 14))
+        clear["steps"].append({"id": x, "action": "block-egress", "target": target, "title": "Block it",
+                               "action_effect": "changes", "reversible": "yes", "approver": "network-admin",
+                               "gate": "approve"})
+        clear["handover"]["temporary"].append(x)
+        clear["handover"]["temporary_with_no_lift"].append(x)
+        must += ["record-owner@" + x, "decision:normalize:" + x]
+    pool = ["device:p%d" % i for i in range(hosts)]
+    prev = M1
+    for i in range(measures):
+        m = "M%d" % (2001 + i)
+        s, d = _lifecycle(m, "identity-admin", "no", after_measure=["verify-rollout@" + prev])
+        steps += s
+        decs += d
+        plan["measures"].append(_measure(m, "Extra " + m, ["auth-path"], list(pool), [x["id"] for x in s]))
+        clear["handover"]["harden"].append({"mitigation": m, "name": "Extra", "techniques": ["T1021.001"],
+                                            "where": list(pool), "weakness": "A weakness.", "findings": []})
+        must += ["verify-rollout@" + m, "record-measure@" + m]
+        prev = m
+    for i in range(filler):
+        clear["steps"].append({"id": "note@%d" % i, "action": "note", "target": "device:n%d" % i, "title": "Note"})
+    hand["after"] = sorted(set(hand["after"]) | set(must))
+    plan["edges"] = []
+    for st in steps:
+        for a in st["after"]:
+            plan["edges"].append({"from": a, "to": st["id"], "kind": "lifecycle", "rule": None, "why": "H00 order"})
+    for d in decs:
+        for a in d["informed_by"]:
+            plan["edges"].append({"from": a, "to": d["id"], "kind": "decision", "rule": None, "why": "H00 order"})
+    seal(clear)
+    plan["input"]["clear_plan_sha256"] = clear["sha256"]
+    plan["standing"] = {"weakest": "skeleton", "counts": {"skeleton": len(plan["measures"]) - 1, "drafted": 1},
+                        "rules": "drafted"}
+    rewave(plan)
+    return seal(plan), clear
+
+
+def scaled_tables(measures):
+    """The mitigation IDs and classes table for `scaled(..., measures=n)`."""
+    ids = set(MITIGATIONS) | {"M%d" % (2001 + i) for i in range(measures)}
+    classes = dict(CLASSES)
+    classes.update({"M%d" % (2001 + i): {"classes": ["auth-path"], "status": "reviewed"} for i in range(measures)})
+    return ids, classes

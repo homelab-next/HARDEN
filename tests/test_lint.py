@@ -1,6 +1,8 @@
 """The linter: two whole plans are clean and incomplete; one change at a time, every invariant refuses the plan."""
 import copy
 import re
+import time
+import unicodedata
 import unittest
 import unittest.mock
 
@@ -1389,6 +1391,49 @@ class Scope(unittest.TestCase):
             plan, clear, _ = self.build(rows, where=["network:dmz", "device:fs-02"], left=8)
             lines = run(plan, clear_plan=clear)
             self.assertFalse([x for x in lines if x.startswith("I21") and "lacks" in x], lines)
+
+
+class Performance(unittest.TestCase):
+    """B3-4: regression targets, never a clock in the linter: 1,000 temporaries under 3 s, the worst case under 10 s."""
+
+    def lint(self, *shape):
+        plan, clear = P.scaled(*shape)
+        ids, classes = P.scaled_tables(shape[1] if len(shape) > 1 else 0)
+        began = time.perf_counter()
+        lines = lint.problems(plan, clear_plan=clear, mitigations=ids, classes=classes)
+        return lines, time.perf_counter() - began
+
+    def test_the_map_of_the_input_is_built_once_for_a_run(self):
+        plan, clear = P.scaled(300)
+        real = lint._Lint._build_clear_all
+        calls = []
+
+        def counted(self):
+            calls.append(1)
+            return real(self)
+        with unittest.mock.patch.object(lint._Lint, "_build_clear_all", counted):
+            lines = lint.problems(plan, clear_plan=clear, mitigations=P.MITIGATIONS, classes=P.CLASSES)
+        self.assertEqual(lines, [])
+        self.assertEqual(len(calls), 1)
+
+    def test_a_thousand_temporary_measures_in_under_three_seconds(self):
+        lines, took = self.lint(1000)
+        self.assertEqual(lines, [])
+        self.assertLess(took, 3.0)
+
+    def test_the_worst_case_in_under_ten_seconds(self):
+        lines, took = self.lint(1000, 44, 450, 19000)
+        self.assertEqual(lines, [])
+        self.assertLess(took, 10.0)
+
+    def test_the_fast_paths_of_the_screen_read_as_the_slow_ones(self):
+        def slow(text):
+            text = unicodedata.normalize("NFKC", text).lower()
+            return "".join(ch for ch in text if not (unicodedata.category(ch)[0] == "C" and ch not in "\t\n"))
+        for text in ("Plain Words 12 and: @ / .", "tab\there", "new\nline", "caf\u00e9", "zero\u200bwidth", "DEL\x7f",
+                     "\uff21\uff22", ""):
+            self.assertEqual(lint._fold(text), slow(text), repr(text))
+            self.assertEqual(lint._has_hidden(text), any(lint._hidden(ch) for ch in text), repr(text))
 
 
 class Incomplete(unittest.TestCase):

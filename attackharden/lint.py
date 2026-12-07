@@ -60,6 +60,9 @@ REFUSED = ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grant
 # the classes refused even in `how`, where a command is allowed
 REFUSED_IN_HOW = ("fetch-and-run", "obscured", "instruction")
 
+# the actions that verify a change of their subject (I16): after a pilot, a rollout, a lift or an adoption
+VERIFIERS = ("verify-pilot", "verify-rollout", "verify-after-lift")
+
 _GATE_RANK = {"none": 0, "approve": 1, "two-person": 2}
 _EFFECT_RANK = {"read-only": 0, "changes": 1, "destructive": 2}
 _REV_RANK = {"yes": 0, "partly": 1, "no": 2}
@@ -228,6 +231,13 @@ def _hidden(ch):
     return unicodedata.category(ch)[0] == "C" or unicodedata.category(ch) in ("Zl", "Zp")
 
 
+def _has_hidden(text):
+    """Whether the text holds a control or format character, or a line or paragraph separator."""
+    if text.isascii():
+        return not text.isprintable()  # printable ASCII is 0x20 to 0x7e: no control character among it
+    return any(_hidden(ch) for ch in text)
+
+
 # ---------------------------------------------------------------- hashes (I02, I29)
 
 def _hashes(doc):
@@ -257,6 +267,8 @@ def _hashable(doc):
 # ---------------------------------------------------------------- the screen (I30)
 
 def _fold(text):
+    if text.isascii() and text.isprintable():
+        return text.lower()  # NFKC changes no ASCII character and there is no control character to remove
     text = unicodedata.normalize("NFKC", text).lower()
     return "".join(ch for ch in text if not (unicodedata.category(ch)[0] == "C" and ch not in "\t\n"))
 
@@ -333,14 +345,15 @@ _SCREEN = {
     ],
     "command-shape": list(COMMAND_SHAPES),
 }
-_SCREEN = {name: [re.compile(p) for p in pats] for name, pats in _SCREEN.items()}
+# one alternation for each class: the same matches, a call each
+_SCREEN = {name: re.compile("|".join("(?:%s)" % p for p in pats)) for name, pats in _SCREEN.items()}
 
 
 def _danger(text, classes):
     """The first of `classes` that the text holds, else None."""
     folded = _PLACEHOLDER.sub(" ", _fold(text))
     for name in classes:
-        if any(p.search(folded) for p in _SCREEN[name]):
+        if _SCREEN[name].search(folded):
             return name
     return None
 
@@ -588,7 +601,7 @@ class _Lint:
             elif not (v is None or isinstance(v, (str, int, bool))):
                 self.add("I01 %s is not a JSON value" % _where(path))
         for path, key, text in _strings(plan):
-            if any(_hidden(ch) for ch in text):
+            if _has_hidden(text):
                 self.add("I01 %s is not one printable line" % _where(path))
             cap = 300 if key in _CAP_SHORT or (key == "text" and "verify" in path) else 1000
             if len(text) > cap:
@@ -641,13 +654,13 @@ class _Lint:
             for a in _list(m.get("steps")):
                 if a not in self.step:
                     self.add("I03 measure %s names the step %s, which is not there" % (_q(m.get("mitigation")), _q(a)))
-        ends = set()
+        into = {}  # the edges by their target, once
         for e in _dicts(plan.get("edges")):
             if isinstance(e.get("from"), str) and isinstance(e.get("to"), str):
-                ends.add((e["from"], e["to"]))
+                into.setdefault(e["to"], set()).add(e["from"])
         for s in self.steps:
             a = {x for x in _list(s.get("after")) if isinstance(x, str)}
-            b = {x for x, y in ends if y == s["id"]}
+            b = into.get(s["id"], set())
             if a != b:
                 self.add("I03 after[] and edges[] of %s differ" % s["id"])
         # a cycle: Kahn's method over what is there
@@ -963,17 +976,20 @@ class _Lint:
 
     # ---- I16
     def i16(self):
+        verifiers = {}
+        for x in self.steps:
+            if x.get("action") in VERIFIERS and isinstance(x.get("subject"), str):
+                verifiers.setdefault(x["subject"], []).append(x["id"])
         for s in self.steps:
             if not self.changing(s) or s.get("action") in ("adopt", "lift"):
                 continue
             subj = s.get("subject")
-            verifying = [x for x in self.steps if x.get("subject") == subj and x.get("action") in
-                         ("verify-pilot", "verify-rollout", "verify-after-lift")]
-            waits = [s["id"]] + sorted(self.desc(s["id"]))
+            verifying = verifiers.get(subj, []) if isinstance(subj, str) else []
+            below = self.desc(s["id"])  # the descendants of the step, computed once
             if not verifying:
-                self.miss("I16", _text(subj), "verify@%s" % subj, waits,
+                self.miss("I16", _text(subj), "verify@%s" % subj, [s["id"]] + sorted(below),
                           "%s is a change with no verification of %s anywhere" % (s["id"], _q(subj)))
-            elif not any(v["id"] in self.desc(s["id"]) for v in verifying):
+            elif not any(v in below for v in verifying):
                 self.add("I16 no verification of %s comes after %s" % (_q(subj), s["id"]))
         for m in self.ms:
             rec, fin = _sid("record-measure", m), _sid("verify-rollout", m)
@@ -1164,8 +1180,12 @@ class _Lint:
         temp = self.clear_handover().get("temporary")
         known = self.clear_steps()
         capped = False
+        by_clear = {}
+        for r in rows:
+            if isinstance(r.get("clear_step"), str):
+                by_clear.setdefault(r["clear_step"], []).append(r)
         for x in sorted({i for i in _list(temp) if isinstance(i, str)}):
-            mine = [r for r in rows if r.get("clear_step") in _forms(x)]
+            mine = [r for f in sorted(_forms(x)) for r in by_clear.get(f, [])]
             if not mine and len(rows) >= TEMPORARY_CAP and any(
                     i.get("target") == "temporary" for i in _dicts(self.plan.get("incomplete"))):
                 # the reader keeps TEMPORARY_CAP rows and says so: the rest wait for a person
@@ -1373,10 +1393,14 @@ class _Lint:
 
     # ---- I23
     def i23(self):
+        checks = {}
+        for x in self.steps:
+            if x.get("action") == "verify-after-lift" and isinstance(x.get("subject"), str):
+                checks.setdefault(x["subject"], []).append(x)
         for s in self.steps:
             if s.get("action") != "lift":
                 continue
-            ver = [x for x in self.steps if x.get("action") == "verify-after-lift" and x.get("subject") == s.get("subject")]
+            ver = checks.get(s.get("subject"), []) if isinstance(s.get("subject"), str) else []
             if not ver:
                 self.miss("I23", _text(s.get("subject")), _sid("verify-after-lift", s.get("subject")),
                           [s["id"]] + sorted(self.desc(s["id"])),
@@ -1558,7 +1582,7 @@ class _Lint:
         for path, key, text in _strings(self.plan):
             if key is not None and key.endswith("sha256"):
                 continue
-            if any(_hidden(ch) for ch in text):
+            if _has_hidden(text):
                 self.add("I30 %s holds a control or format character" % _where(path))
             classes = REFUSED_IN_HOW if key == "how" else REFUSED
             hit = _danger(text, classes)
