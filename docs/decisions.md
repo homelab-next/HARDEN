@@ -105,3 +105,16 @@ Dated 2026-12-06.
 - **The known actions follow CLEAR's lifts (2026-12-07).** `block-egress` is no CLEAR action and leaves the list;
   `restrict-resource` (lift: `lift-restriction`) joins it. `quarantine-mail` and `quarantine-file` are temporary in
   CLEAR with no lift, so they stay unknown and get the cautious 7 days.
+
+## Confirming review 2 rulings (2026-12-07)
+
+- **The linter compares the whole plan.** With `--from A` the whole plan is held to the plain plan by generic deep
+  comparison (I31); the only differences allowed are the allow-list of design 7 (the `context` block; `how`, `window`,
+  `approver_holder`; items appended to `classes`, `because` and `labels_defaulted`; a shortened period with its
+  `period_why` and the decision's due; the fixed note), and only with a `context` block that accounts for each. No pack
+  of this slice raises a gate, adds a step, edge, decision or option, or changes an order, so none is accepted.
+- **A `context` block is never trusted alone.** Each pack field has its `used` line; `pack_sha256` is 64 hex; every
+  lint answer of a plan with a pack carries "pack text is not verified without the folder". `lint` takes no
+  `--context`.
+- **A wave is derived.** It is the longest chain of `edges[]` through decisions (I03). A decision's `due` is its row's
+  (I18). `standing.weakest` is exactly the weakest measure (I29). A `clear[]` entry says what its row says (I22).
