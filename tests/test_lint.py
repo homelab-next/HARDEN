@@ -826,6 +826,7 @@ def lifted_by_clear_x2(p):
         remove(p, "%s@%s" % (a, X2))
     decision(p, "decision:normalize:" + X2)["options"] = [
         {"answer": a, "means": "means " + a, "unblocks": []} for a in ("lifted-by-clear", "make-permanent", "keep")]
+    decision(p, "decision:normalize:" + X2)["question"] += " " + P.HOLD_SENTENCE
     p["handover"]["clear"][1].update(clear_lifts=True, clear_lift=ENABLE_X2, wait_for=["verify-rollout@" + M1])
     P.sync_handback(p)
 
@@ -2119,6 +2120,49 @@ class StandingRules(unittest.TestCase):
     def test_a_rules_status_other_than_the_plain_plans_is_refused(self):
         plan = P.mutated(P.WHOLE, lambda p: p["standing"].update(rules="skeleton"))
         self.assertTrue([x for x in run(plan, plain=P.WHOLE) if x.startswith("I31")])
+
+
+class Cautious(unittest.TestCase):
+    """F4, F5 and F6 of the confirming gate."""
+
+    def with_action(self, word, days):
+        def weird(c):
+            for st in c["steps"]:
+                if st["id"] == X2:
+                    st["action"] = word
+        clear = with_clear(weird)
+        plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                              row(X2, action=word, due_in_days=days, due=P.plus(days))(p)))
+        return _lines("I18", plan, clear_plan=clear)
+
+    def test_an_invented_action_word_has_the_cautious_period(self):
+        for word in ("odd", "weird-act", "Disable-Account"):
+            with self.subTest(word=word):
+                self.assertTrue(self.with_action(word, 14), word)
+                self.assertEqual(self.with_action(word, 7), [], word)
+
+    def test_a_known_action_keeps_its_period(self):
+        self.assertEqual(self.with_action("disable-account", 14), [])
+
+    def test_a_null_declaration_reads_critical(self):
+        for value in (None, "HIGH", 5, []):
+            with self.subTest(value=value):
+                clear = with_clear(lambda c: c.update(declaration=value))
+                plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"], severity="LOW"))
+                self.assertTrue([x for x in run(plan, clear_plan=clear) if x.startswith("I05") and "severity" in x])
+
+    def test_an_absent_declaration_is_low(self):
+        clear = with_clear(lambda c: c.pop("declaration"))
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        self.assertEqual([x for x in run(plan, clear_plan=clear) if "severity" in x], [])
+
+    def test_the_question_of_a_held_lift_says_how_long_the_hold_may_last(self):
+        n = "decision:normalize:" + X1
+        self.assertIn(P.HOLD_SENTENCE, decision(P.WHOLE, n)["question"])
+        plan = P.mutated(P.WHOLE, lambda p: decision(p, n).update(question="What becomes of it?"))
+        self.assertTrue(_lines("I22", plan, plain=P.WHOLE))
+        # a row CLEAR does not lift holds nothing, and its question needs no such sentence
+        self.assertEqual(_lines("I22", P.WHOLE), [])
 
 
 if __name__ == "__main__":

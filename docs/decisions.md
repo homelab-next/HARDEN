@@ -98,3 +98,6 @@ Dated 2026-12-06.
   its own flags, never from the plan's own claims.
 - **`standing.rules` is a status word (confirming gate, N3).** One of the six words of design 8, and the plain plan's
   value (I04, I31); "reviewed by the CISO" or another case is refused like any unknown word.
+- **The hold sentence, the known actions, a damaged declaration (confirming gate, F4 to F6).** The question of a held lift
+  holds the design's sentence (I22). An action word the design's list does not know has the shortest period, and a
+  `declaration` that is present and no object reads CRITICAL like a null severity (I18, I05).

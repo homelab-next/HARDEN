@@ -72,6 +72,8 @@ _REV_RANK = {"yes": 0, "partly": 1, "no": 2}
 # how long a temporary measure may stand without an owner's decision (design 3.4): by default, and per action
 PERIOD_DEFAULT = 14
 PERIODS = {"isolate-host": 7, "block-endpoint": 7}
+# the actions of CLEAR's temporary measures the rules know (design 3.4); any other word has the shortest period
+KNOWN_ACTIONS = ("isolate-host", "block-endpoint", "disable-account", "block-egress")
 SHORTEST_PERIOD = min([PERIOD_DEFAULT] + list(PERIODS.values()))  # a row whose labels are unknown (design 3.4)
 LIFT_NO_COVER = "no measure of this plan covers its target; nothing is verified before it"  # design 3.4
 _MIT = re.compile(r"^M\d{4}$")
@@ -91,6 +93,7 @@ CLEAR_MUST = ("CLEAR holds the lift of each listed step until every name in its 
               "cannot read, or a list it cannot hold whole, still holds the lift")
 EXECUTOR_CARRIES = ("The executor shows the incident lead, before the hold decision is answered, which names of "
                     "wait_for are recorded done in HARDEN's ledger; the plan carries no answer and no state")
+HOLD_SENTENCE = "The hold may last as long as the rollouts it waits for take."  # in the question of a held lift (3.3)
 WAIT_CAP = 20
 STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
              "then": "go back to the response"}
@@ -586,12 +589,16 @@ class _Lint:
     def clear_severity(self):
         """The hand-over's severity word as the design reads it; None with no input.
 
-        Absent (no declaration, or no `severity` key) is LOW. A key that is there and is null, or not a word of the list,
-        is a damaged value and reads as CRITICAL."""
+        Absent (no declaration, or no `severity` key) is LOW. A declaration or a `severity` that is there and is null, or
+        not a word of the list, is a damaged value and reads as CRITICAL."""
         if not isinstance(self.clear, dict):
             return None
-        decl = self.clear.get("declaration")
-        if not isinstance(decl, dict) or "severity" not in decl:
+        if "declaration" not in self.clear:
+            return "LOW"
+        decl = self.clear["declaration"]
+        if not isinstance(decl, dict):
+            return "CRITICAL"  # a declaration that is there and is no object is damaged, not absent
+        if "severity" not in decl:
             return "LOW"
         word = decl["severity"]
         return word if isinstance(word, str) and word in SEVERITIES else "CRITICAL"
@@ -1230,6 +1237,14 @@ class _Lint:
         steps = self.clear_all().get(cs) if isinstance(cs, str) else None
         return not steps or self.shared(steps)
 
+    def row_action(self, r):
+        """The action of a row: the input's own step where one is given and it is the only one, else the row's."""
+        if isinstance(self.clear, dict) and isinstance(r.get("clear_step"), str):
+            steps = self.clear_all().get(r["clear_step"])
+            if steps and not self.shared(steps) and isinstance(steps[0].get("action"), str):
+                return steps[0]["action"]
+        return r.get("action")
+
     def i18(self):
         rows = _dicts(self.plan.get("normalize"))
         as_of = self.plan.get("as_of")
@@ -1248,7 +1263,9 @@ class _Lint:
             if not isinstance(days, int) or isinstance(days, bool) or days < 1:
                 self.add("I18 the row %s has due_in_days under 1" % _q(sub))
             else:
-                cap = SHORTEST_PERIOD if self.unknown_row(r) else PERIODS.get(r.get("action"), PERIOD_DEFAULT)
+                action = self.row_action(r)
+                cap = SHORTEST_PERIOD if self.unknown_row(r) or action not in KNOWN_ACTIONS else PERIODS.get(
+                    action, PERIOD_DEFAULT)
                 if self.raising:
                     cap = max(1, cap // 2)
                 if days > cap:
@@ -1479,6 +1496,9 @@ class _Lint:
                          % (_q(r.get("subject")), _qs(cover) or "none"))
             want = self.wait_names([_sid("verify-rollout", m) for m in cover]) if r.get("clear_lifts") is True else []
             asked = asked or bool(want)
+            if want and HOLD_SENTENCE not in _text(self.dec.get(r.get("decision"), {}).get("question")):
+                self.add("I22 the question of %s does not say, in the design's sentence, how long the hold may last"
+                         % _q(r.get("decision")))
             mine = by_step.get(r.get("clear_step"), []) if isinstance(r.get("clear_step"), str) else []
             if not mine:
                 if want:

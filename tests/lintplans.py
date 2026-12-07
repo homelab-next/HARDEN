@@ -20,6 +20,8 @@ CLEAR_MUST = ("CLEAR holds the lift of each listed step until every name in its 
               "cannot read, or a list it cannot hold whole, still holds the lift")
 EXECUTOR_CARRIES = ("The executor shows the incident lead, before the hold decision is answered, which names of "
                     "wait_for are recorded done in HARDEN's ledger; the plan carries no answer and no state")
+# the sentence the question of a held lift must hold (design 3.3)
+HOLD_SENTENCE = "The hold may last as long as the rollouts it waits for take."
 WAIT_CAP = 20
 
 
@@ -177,7 +179,7 @@ def _temporary(x, owner, target, covering, clear_lifts):
                     classes=("look",)))
     options = ["lifted-by-clear", "make-permanent", "keep"] if clear_lifts else ["make-permanent", "replace", "lift",
                                                                                  "keep"]
-    de.append(_decision(dec, owner, "What becomes of " + x + "?", options, informed_by=["confirm-in-force@" + x],
+    de.append(_decision(dec, owner, "What becomes of " + x + "?" + (" " + HOLD_SENTENCE if clear_lifts else ""), options, informed_by=["confirm-in-force@" + x],
                         default="keep", blocks=["adopt@" + x]))
     for o in de[0]["options"]:
         if o["answer"] == "lift":

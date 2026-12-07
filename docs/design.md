@@ -412,7 +412,14 @@ replaces it"), and then `replace` is not offered.
 verified. So the row of a temporary measure that CLEAR lifts is asked to wait: its entry in `handover.clear[]` has
 `wait_for`; it is empty where CLEAR does not lift the measure. The question of `decision:normalize:X` says to ask the
 response plan to hold its lift (named by `clear_lift`, or by "the lift step of CLEAR" where that is `null`; never by the
-ID itself, 6.1) until those names are done, and that the hold may last as long as the rollouts it waits for take.
+ID itself, 6.1) until those names are done, and that the hold may last as long as the rollouts it waits for take. **The sentence is exact** (confirming gate, F6): where the row's `wait_for` is not empty, the question of `decision:normalize:X` holds this sentence, which I22 requires:
+
+<!-- lint-text: hold-sentence -->
+```
+The hold may last as long as the rollouts it waits for take.
+```
+
+It is never cut off, whatever else the question shortens (the lists of names go before it).
 
 **The names of a `wait_for`, and their cap.** Every name is a *verb at a target*, `[a-z][a-z0-9-]{0,40}@[A-Za-z0-9._:-]{1,60}`
 (which CLEAR's reader accepts; a name with no `@` is never written), and a list has **at most 20 names**:
@@ -498,9 +505,20 @@ an emergency workaround is the more dangerous to forget; it only adds caution, H
 
 **The period of a row whose labels are unknown is the shortest** (owner ruling, 2026-12-07, F4). A row whose step is not
 in the input (a temporary ID with no step), or whose ID is shared by different steps, or whose action the rules do not
-list, is the most cautious: its period is `min` of every period in `rules/normalize.toml` (the default and each
+list (any word not in the list of known actions below, however it is spelt), is the most cautious: its period is `min` of every period in `rules/normalize.toml` (the default and each
 action's: 7 today), halved for `HIGH` and above (3), never the default 14. `period_why` says why ("7 days: the shortest
 period of the rules, because what this row is cannot be told"). I18 states it again.
+
+The actions the rules know (CLEAR's temporary measures; each has the default period unless `rules/normalize.toml`
+`days` sets a shorter one), one per line:
+
+<!-- lint-words: known-actions -->
+```
+isolate-host
+block-endpoint
+disable-account
+block-egress
+```
 
 **Text of options and of breaks** (owner ruling, 2026-12-07, F6). The `lift` option of `decision:normalize:X` says
 "lifted after the measures that cover its target are verified" only where `candidates` is not empty. With `candidates
@@ -1063,7 +1081,7 @@ Exact names, for the side that writes the plan and reads the input. Each line is
    date. A date is real from 2000 to 2999 (CLEAR's and `--as-of` alike; anything else is no date).
 3. **Unknown or shared rows (I18).** A row with no step in the input, a shared step ID or an empty `target` gets
    `min(default, every action's period)` days (7), halved at `HIGH` (3); `period_why` says why.
-4. **Severity (I05).** `declaration.severity` present and `null` or not a word reads `CRITICAL`; only an absent key is `LOW`.
+4. **Severity (I05).** A `declaration` that is there and is no object, or a `declaration.severity` that is there and is `null` or not a word, reads `CRITICAL`; only an absent `declaration` or an absent `severity` key is `LOW`.
 5. **Option and breaks text (I06, I20).** With `candidates = []` the `lift` option's `means` holds `no measure of this
    plan covers its target; nothing is verified before it`; an empty `breaks` of a row or a changing step is `(not stated)`.
 6. **The plain plan (I31, I04).** The caller always builds the plain plan (the plan made from the same input and flags
@@ -1111,3 +1129,6 @@ Written for the fixes of the confirming review of the final gate; the planner si
 3. **`how`, `window`, `approver_holder` are pack fields** (7): with no `context` block they are absent or `null`.
 4. **The words of `standing` (I04).** `standing.rules` and `standing.weakest` are status words (8), and `standing.rules`
    is the plain plan's.
+5. **The known actions and the hold sentence.** I18 gives the shortest period to an action that is not in the design's
+   list of 3.4 (the input's own step is the one asked, not the row's claim); I22 requires the hold sentence of 3.3 in the
+   question of every row whose `wait_for` is not empty. `rules/normalize.toml` holds the same list of actions.

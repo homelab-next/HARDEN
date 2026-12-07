@@ -93,6 +93,11 @@ class Words(unittest.TestCase):
         self.assertEqual([lint.CLEAR_MUST], _design_block("clear-must", "lint-text"))
         self.assertEqual([lint.EXECUTOR_CARRIES], _design_block("executor-carries", "lint-text"))
         self.assertEqual(lint.WAIT_CAP, 20)
+        self.assertEqual([lint.HOLD_SENTENCE], _design_block("hold-sentence", "lint-text"))
+
+    def test_the_actions_of_the_rules_are_the_designs_exactly(self):
+        self.assertEqual(list(lint.KNOWN_ACTIONS), _design_block("known-actions", "lint-words"))
+        self.assertLessEqual(set(lint.PERIODS), set(lint.KNOWN_ACTIONS))
 
     def test_the_design_has_no_list_the_linter_lacks(self):
         text = DESIGN.read_text(encoding="utf-8")
