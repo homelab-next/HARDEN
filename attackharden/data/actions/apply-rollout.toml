@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Apply rollout"
+kind = "halt"
+phase = "rollout"
+classes = ["change", "rollout"]
+effect = "changes"
+reversible = "partly"
+do = "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so."
+verify = "Every asset in scope has the change, and none outside the scope was touched."
+rollback = "Return what was changed to the recorded state, in the reverse order."
+breaks = "What the measure restricts is no longer available to everything in scope."

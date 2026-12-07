@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Record owner"
+kind = "normalize"
+phase = "record"
+classes = ["record"]
+effect = "read-only"
+reversible = "yes"
+do = "Record who owns the temporary measure, whether it was made permanent, kept or lifted by the response, and the date it is next looked at."
+verify = "The record names the owner, the answer given, and the next date."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

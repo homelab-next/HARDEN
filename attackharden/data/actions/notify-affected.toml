@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Notify affected"
+kind = "halt"
+phase = "prepare"
+classes = ["notice"]
+effect = "read-only"
+reversible = "yes"
+do = "Tell those who will lose something what changes and when, and agree a window with them."
+verify = "Each affected group has been told and the window is agreed in writing."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

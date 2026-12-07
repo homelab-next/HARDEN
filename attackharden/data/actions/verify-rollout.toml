@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Verify rollout"
+kind = "halt"
+phase = "verify"
+classes = ["verify", "final"]
+effect = "read-only"
+reversible = "yes"
+do = "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works."
+verify = "The change holds everywhere in scope, and nothing that was listed as depending on it has failed."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

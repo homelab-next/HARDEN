@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Lift"
+kind = "normalize"
+phase = "normalize"
+classes = ["change", "lift"]
+effect = "changes"
+reversible = "partly"
+do = "Take the temporary measure away, as the decision on it said, after the measures that cover its target are verified."
+verify = "The temporary measure is gone and the people who held it have said so."
+rollback = "Put the temporary measure back as it was."
+breaks = "What the measure held back is open again until the covering measures hold."

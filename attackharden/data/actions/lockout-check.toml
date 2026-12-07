@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Lockout check"
+kind = "halt"
+phase = "prepare"
+classes = ["lockout-check"]
+effect = "read-only"
+reversible = "yes"
+do = "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made."
+verify = "The emergency access signs in and reaches what the responders need, by a path outside the change."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

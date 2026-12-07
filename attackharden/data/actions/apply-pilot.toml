@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Apply pilot"
+kind = "halt"
+phase = "pilot"
+classes = ["change", "pilot"]
+effect = "changes"
+reversible = "partly"
+do = "Make the change on the pilot group only, as the decision on its content said."
+verify = "The pilot group has the change and the group outside it is unchanged."
+rollback = "Return the pilot group to the recorded state."
+breaks = "What the measure restricts is no longer available to the pilot group."

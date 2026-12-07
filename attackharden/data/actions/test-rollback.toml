@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Test rollback"
+kind = "halt"
+phase = "pilot"
+classes = ["change", "rollback-test"]
+effect = "changes"
+reversible = "yes"
+do = "Carry out the rollback on the pilot group and check that the recorded state is back, then make the change again."
+verify = "The pilot group was returned to the recorded state and the change was made again with nothing lost."
+rollback = "Return the pilot group to the recorded state."
+breaks = "The pilot group is briefly without the change, and then again with it."

@@ -1,0 +1,225 @@
+# The ordering rules H01 to H22 of the design (3.2). H23 and H24 are the engine's and the context reader's.
+# first and then name a class of actions, an action, a decision (decision:<kind>), or one of the words any and changing.
+# relate is how the two steps are matched: same subject, covers (the target of a temporary measure is in the scope of the
+# measure), overlap (two scopes with a common entry) or plan (the whole plan). when lists conditions that must all hold.
+author = "model:assistant"
+
+[[rule]]
+id = "H01"
+kind = "gate"
+first = "decision:input"
+then = "changing"
+relate = "plan"
+when = []
+why = "H01: A person confirms the input before any step that changes anything."
+risk = "Acting on a misread, altered or unconfirmed hand-over."
+
+[[rule]]
+id = "H02"
+kind = "gate"
+first = "decision:scope"
+then = "changing"
+relate = "plan"
+when = ["measure"]
+why = "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+risk = "Hardening a machine the attacker still holds warns them and is undone."
+
+[[rule]]
+id = "H03"
+kind = "gate"
+first = "decision:content"
+then = "changing"
+relate = "same"
+when = ["below-min-status"]
+why = "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+risk = "General text carried out as if it were a setting."
+
+[[rule]]
+id = "H04"
+kind = "before"
+first = "inventory"
+then = "changing"
+relate = "same"
+when = []
+why = "H04: The affected assets and what depends on them are listed before any change of the measure."
+risk = "Changing what nobody listed, and a dependant nobody knew."
+
+[[rule]]
+id = "H05"
+kind = "before"
+first = "baseline"
+then = "changing"
+relate = "same"
+when = []
+why = "H05: The present state is recorded before the first change of the measure."
+risk = "Nothing to roll back to, and no proof of what changed."
+
+[[rule]]
+id = "H06"
+kind = "before"
+first = "notice"
+then = "pilot"
+relate = "same"
+when = []
+why = "H06: Those who lose something are told and a window is agreed before the pilot."
+risk = "An outage nobody expected."
+
+[[rule]]
+id = "H07"
+kind = "before"
+first = "lockout-check"
+then = "pilot"
+relate = "same"
+when = ["lockout"]
+why = "H07: A measure that can lock people out has its lock-out check before its pilot."
+risk = "Administrators locked out by their own hardening."
+
+[[rule]]
+id = "H08"
+kind = "before"
+first = "verify-pilot"
+then = "rollout"
+relate = "same"
+when = []
+why = "H08: The rollout waits for the verification of the pilot."
+risk = "Breaking everything at once."
+
+[[rule]]
+id = "H09"
+kind = "gate"
+first = "decision:irreversible"
+then = "pilot"
+relate = "same"
+when = ["not-reversible"]
+why = "H09: Where the change cannot be undone, a person decides on that before the pilot."
+risk = "A change that cannot be undone under pressure."
+
+[[rule]]
+id = "H10"
+kind = "before"
+first = "change"
+then = "verify"
+relate = "same"
+when = []
+why = "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+risk = "In place assumed, not shown."
+
+[[rule]]
+id = "H11"
+kind = "before"
+first = "final"
+then = "pilot"
+relate = "overlap"
+when = ["lockout"]
+why = "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+risk = "Two changes on one sign-in path, and a breakage nobody can attribute."
+
+[[rule]]
+id = "H12"
+kind = "before"
+first = "final"
+then = "record"
+relate = "same"
+when = []
+why = "H12: A verified measure is recorded with an owner and a review date after its final verification."
+risk = "Drift, and a setting nobody owns."
+
+[[rule]]
+id = "H13"
+kind = "before"
+first = "look"
+then = "decision:normalize"
+relate = "same"
+when = []
+why = "H13: Every temporary measure has a look at whether it is in force before the decision on it."
+risk = "A held block nobody owns."
+
+[[rule]]
+id = "H14"
+kind = "before"
+first = "decision:input"
+then = "decision:normalize"
+relate = "plan"
+when = []
+why = "H14: The decisions on temporary measures wait for nothing but the confirmed input and their own look."
+risk = "The owner question waiting weeks behind a rollout."
+
+[[rule]]
+id = "H15"
+kind = "before"
+first = "decision:normalize"
+then = "lift"
+relate = "same"
+when = ["answer-lift"]
+why = "H15: A temporary measure stays in force until a person answers; a lift is a step of its own and never a side effect."
+risk = "A protection removed silently."
+
+[[rule]]
+id = "H16"
+kind = "before"
+first = "final"
+then = "lift"
+relate = "covers"
+when = ["answer-lift"]
+why = "H16: A temporary measure is lifted only after the final verification of every planned measure that covers its target."
+risk = "The route open again between the lift and the fix."
+
+[[rule]]
+id = "H17"
+kind = "gate"
+first = "decision:normalize"
+then = "lift"
+relate = "same"
+when = ["not-clear-lifts"]
+why = "H17: Where the response plan lifts the measure, this plan plans no lift and says which step does."
+risk = "Two plans lifting one block."
+
+[[rule]]
+id = "H18"
+kind = "before"
+first = "lift"
+then = "verify-after-lift"
+relate = "same"
+when = []
+why = "H18: A lift is followed by a verification that what it broke works and that the covering measures hold."
+risk = "A lift that reopened something unnoticed."
+
+[[rule]]
+id = "H19"
+kind = "before"
+first = "adopt"
+then = "record-owner"
+relate = "same"
+when = ["answer-adopt"]
+why = "H19: A temporary measure made permanent is recorded with an owner and a review date."
+risk = "A temporary block that became permanent by being forgotten."
+
+[[rule]]
+id = "H20"
+kind = "gate"
+first = "decision:input"
+then = "changing"
+relate = "plan"
+when = ["if-confirmed"]
+why = "H20: A mitigation of a technique only suspected is listed and never planned; the plan is made again when it is confirmed."
+risk = "Changes made on a guess."
+
+[[rule]]
+id = "H21"
+kind = "before"
+first = "decision:unhandled"
+then = "handover"
+relate = "plan"
+when = []
+why = "H21: A mitigation the hand-over names is never dropped: it is planned or listed as not planned, with the reason."
+risk = "A named weakness vanishing between two libraries."
+
+[[rule]]
+id = "H22"
+kind = "before"
+first = "record"
+then = "handover"
+relate = "plan"
+when = []
+why = "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+risk = "Closure before the checks."

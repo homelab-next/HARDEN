@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Record baseline"
+kind = "halt"
+phase = "prepare"
+classes = ["baseline"]
+effect = "read-only"
+reversible = "yes"
+do = "Record the present state of what the measure will change, so that there is something to return to and something to compare with."
+verify = "The recorded state is kept where the people who carry out the rollback can reach it."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

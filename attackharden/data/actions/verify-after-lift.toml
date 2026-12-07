@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Verify after lift"
+kind = "normalize"
+phase = "verify"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+do = "Check that what the measure had broken works again and that the measures covering its target still hold."
+verify = "What was broken works, and each covering measure still holds on the target."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

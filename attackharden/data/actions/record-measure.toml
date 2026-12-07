@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Record measure"
+kind = "halt"
+phase = "record"
+classes = ["record"]
+effect = "read-only"
+reversible = "yes"
+do = "Record the verified measure with a named owner and the date it is next reviewed."
+verify = "The record names an owner who has accepted it, and a review date."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

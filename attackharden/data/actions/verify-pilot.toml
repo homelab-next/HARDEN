@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Verify pilot"
+kind = "halt"
+phase = "pilot"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+do = "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works."
+verify = "The change holds on the pilot group, and the people who depend on it can still do their work."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

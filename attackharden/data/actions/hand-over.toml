@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Hand over"
+kind = "coordinate"
+phase = "handover"
+classes = ["handover"]
+effect = "read-only"
+reversible = "yes"
+do = "Give the finished plan, what was done and what is left, to the person who checks the result, and say what to test again."
+verify = "The person who checks has the plan, the records and the list of what is left."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Confirm in force"
+kind = "normalize"
+phase = "normalize"
+classes = ["look"]
+effect = "read-only"
+reversible = "yes"
+do = "Look at whether the temporary measure of the response is still in force, and say what it is holding back."
+verify = "What is seen is written down: in force, not in force, or not known."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

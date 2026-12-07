@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Inventory"
+kind = "halt"
+phase = "prepare"
+classes = ["inventory"]
+effect = "read-only"
+reversible = "yes"
+do = "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed."
+verify = "Each affected asset and its dependants are on the list, and the system owner has read it."
+rollback = "Nothing to undo: nothing is changed."
+breaks = "Nothing: nothing is changed."

@@ -1,0 +1,13 @@
+# How long a temporary measure may stand without an owner's decision (design 3.4; NIST SP 800-61r3: a temporary
+# workaround to be removed within two weeks), and which actions of the response plan lift one.
+author = "model:assistant"
+
+# days after the date of the plan
+default_days = 14
+# the actions of the response plan that lift a temporary measure (its class lift)
+clear_lift_actions = ["lift-isolation", "enable-account", "lift-restriction"]
+
+# a shorter period for an action of the response plan, where one is set
+[days]
+isolate-host = 7
+block-endpoint = 7

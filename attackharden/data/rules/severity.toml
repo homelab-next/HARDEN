@@ -1,0 +1,10 @@
+# The severity words are those of the response plan, weakest first. Severity only adds caution: a stronger word never
+# has a lower gate or a longer period than a weaker one, and no word changes an order. An unknown word reads as the
+# strongest, and an absent one as the default.
+author = "model:assistant"
+
+words = ["LOW", "MODERATE", "HIGH", "CRITICAL"]
+default = "LOW"
+unknown = "CRITICAL"
+# the words that put two people on every changing step and halve every period
+raises = ["HIGH", "CRITICAL"]

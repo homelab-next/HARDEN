@@ -1,0 +1,11 @@
+author = "model:assistant"
+title = "Adopt"
+kind = "normalize"
+phase = "normalize"
+classes = ["change", "adopt"]
+effect = "changes"
+reversible = "partly"
+do = "Make the temporary measure a permanent one with an owner, as the decision on it said."
+verify = "The measure is written as a permanent one, and its owner has accepted it."
+rollback = "Return it to a temporary measure with a date to decide again."
+breaks = "Nothing more than the temporary measure already did."
