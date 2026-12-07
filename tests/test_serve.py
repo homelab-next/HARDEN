@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest import mock
 
-from attackharden import lint, plan, serve
+from attackharden import intake, lint, plan, serve
 
 from .planning import LIBRARY, RULES, SCREEN, fresh, graph, problems, sealed
 
@@ -307,6 +307,16 @@ class Honest(unittest.TestCase):
                 self.assertEqual(code, 3, lines[:3])
                 self.assertTrue(any(r["target"].startswith("x-") or r["target"] == text for r in made["incomplete"]))
                 self.assertNotIn(text, json.dumps(made).replace(text.replace("`", ""), "", 0) if " " in text else "")
+
+    def test_lint_with_an_input_does_not_take_a_measure_planned_by_hand_from_the_plan(self):
+        raw = json.dumps(sealed(fresh())).encode()
+        self.assertNotIn("M1040", {r.get("mitigation") for r in fresh()["handover"]["harden"]})
+        made = plan.build(intake.read(json.loads(raw), LIBRARY, RULES, SCREEN, as_of="2026-03-10"), LIBRARY, RULES,
+                          as_of="2026-03-10", min_status="drafted", mitigations=("M1040",))
+        self.assertIn("M1040", {m["mitigation"] for m in made["measures"]})
+        _, verdict, lines = serve.lint_plan(made, raw, LIBRARY, RULES, SCREEN, as_of="2026-03-10")
+        self.assertEqual(verdict, "refused", lines[:3])
+        self.assertFalse([l for l in lines if "no plain plan" in l], lines)     # the plain plan was made, from the input alone
 
     def test_the_lines_of_a_refusal_are_in_the_same_order_whatever_the_order_of_the_input(self):
         import random

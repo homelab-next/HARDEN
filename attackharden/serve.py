@@ -119,13 +119,6 @@ def lint_plan(document, raw, library, rules, screen, *, as_of=None, min_status="
     if isinstance(document, dict) and raw is not None:
         kept = dict(as_of=as_of, min_status=min_status)
         plain = _serve(raw, library, rules, screen, mitigations=(), **kept)[0]
-        measures = document.get("measures")
-        if plain is not None and isinstance(measures, list):       # a measure planned by hand has no row in the input
-            have = {m.get("mitigation") for m in plain["measures"]}
-            by_hand = sorted({m["mitigation"] for m in measures if isinstance(m, dict) and isinstance(m.get("mitigation"), str)
-                              and m["mitigation"] in library.ids() and m["mitigation"] not in have})
-            if by_hand:
-                plain = _serve(raw, library, rules, screen, mitigations=by_hand, **kept)[0]
     return check(document, parsed, library, plain=plain)
 
 
