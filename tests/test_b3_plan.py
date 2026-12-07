@@ -137,6 +137,19 @@ class Scope(unittest.TestCase):
             if c["clear_lifts"]:
                 self.assertIn("scope-unhandled@plan", c["wait_for"])
 
+    def test_a_where_item_that_is_not_text_is_dropped_before_the_caps_are_counted(self):
+        hosts = [f"device:h{i:05d}" for i in range(5000)]
+        for odd in (None, 7, True, ["x"], {"a": 1}):
+            with self.subTest(odd=odd):
+                made, _, code = self.cut([{"mitigation": "M1018", "where": hosts + [odd]}])
+                self.assertEqual(code, 0)
+                self.assertEqual(next(m for m in made["measures"] if m["mitigation"] == "M1018")["where"], hosts)
+                self.assertFalse([r for r in made["incomplete"] if "scope" in r["lacks"]])
+                found = [d for d in made["defaults"] if d["what"] == "where-non-text"]
+                self.assertEqual(len(found), 1)
+                self.assertIn("M1018", found[0]["used"])
+                self.assertIn("1 item(s) dropped", found[0]["used"])
+
     def test_which_hosts_survive_does_not_depend_on_the_input_order(self):
         hosts = [f"device:h{i:05d}" for i in range(5100)]
         one, _, _ = self.cut([{"mitigation": "M1018", "where": hosts}])

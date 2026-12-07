@@ -155,6 +155,7 @@ class _Reader:
     def __init__(self, library, rules, screen):
         self.library, self.rules, self.screen = library, rules, screen
         self.notes, self.defaults, self.incomplete, self.not_planned = set(), {}, set(), {}
+        self.non_text = {}
         self.cut, self.flags, self.forms = set(), {}, {}
 
     # what is said
@@ -182,6 +183,12 @@ class _Reader:
 
     def named(self):
         """The defaults of what the reader changed, one for each kind, naming the fields (a few, then a count)."""
+        if self.non_text:
+            measures = sorted(self.non_text)
+            shown = ", ".join(measures[:5]) + (f" and {len(measures) - 5} more" if len(measures) > 5 else "")
+            self.default("where-non-text", f"{shown}: {sum(self.non_text.values())} item(s) dropped from a where",
+                         "a where item that is not text is not a host, and is dropped before the scope caps are counted",
+                         "the hand-over with only text in its where")
         for kind, (used, why, closes) in FLAGGED.items():
             fields = sorted(self.flags.get(kind, ()))
             if fields:
@@ -306,7 +313,13 @@ class _Reader:
                     continue                     # one that is only suspected is still listed, under its own words
             into = merged.setdefault(number, {"techniques": set(), "where": set(), "findings": set(), "weakness": set()})
             into["techniques"].update(self.items(row.get("techniques"), TECHNIQUE, f"{name}[{number}].techniques"))
-            into["where"].update(self.items(row.get("where"), TARGET, f"{name}[{number}].where", None))
+            where = row.get("where")
+            if isinstance(where, list):
+                text = [w for w in where if isinstance(w, str)]
+                if len(text) != len(where):         # not a host: dropped before anything is counted (design 1.3 rule 6)
+                    self.non_text[number] = self.non_text.get(number, 0) + len(where) - len(text)
+                where = text
+            into["where"].update(self.items(where, TARGET, f"{name}[{number}].where", None))
             into["findings"].update(self.items(row.get("findings"), FINDING, f"{name}[{number}].findings"))
             weakness, _ = self.prose(row.get("weakness"), WEAKNESS_CAP, f"{name}[{number}].weakness")
             if weakness:
