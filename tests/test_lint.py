@@ -1084,7 +1084,7 @@ class HonestOutput(unittest.TestCase):
 
     def test_a_context_block(self):
         block = {"pack_sha256": "e" * 64, "fit": "partly-fitted", "used": ["binding"], "defaults": [],
-                 "refused": [{"item": "x", "why": "it would relax a gate"}], "unused": ["context.toml: read from H2"],
+                 "refused": ["x: it would relax a gate"], "unused": ["context.toml: read from H2"],
                  "notes": []}
         plan = P.mutated(P.WHOLE, lambda p: p.update(context=block))
         self.assertEqual(_lines("I01", plan), [])
@@ -2089,8 +2089,6 @@ class Texts(unittest.TestCase):
             for s in p["steps"]:
                 if s["approver"] == "identity-admin":
                     s["approver_holder"] = "Dana in IT"
-            s = step(p, "apply-pilot@" + M1)
-            s["classes"] = s["classes"] + ["maintenance"]
         self.assertEqual(self.refused(packed), [])
 
     def test_a_pack_may_not_change_a_text_beside_the_fields_it_adds(self):
@@ -2331,6 +2329,133 @@ class Cautious(unittest.TestCase):
         self.assertTrue(_lines("I22", plan, plain=P.WHOLE))
         # a row CLEAR does not lift holds nothing, and its question needs no such sentence
         self.assertEqual(_lines("I22", P.WHOLE), [])
+
+
+class FixRound(unittest.TestCase):
+    """M1, L1, L2, L3, S1 of the third confirming review."""
+
+    def refused(self, change, base=P.WHOLE, **more):
+        plan = P.mutated(base, change)
+        return [x for x in run(plan, plain=base, **more) if x.startswith("I31")]
+
+    def test_m1_a_pack_adds_nothing_to_the_annotation_lists(self):
+        """No pack adds an item to classes, because or labels_defaulted: any change to them, order included, is
+        refused, with a context block and without one."""
+        base = P.mutated(P.WHOLE, lambda p: (step(p, "apply-pilot@" + M1).update(because=["rule one", "rule two"]),
+                                             p["normalize"][0].update(labels_defaulted=["approver", "second"])))
+        for with_block in (False, True):
+            def packed(change, with_block=with_block):
+                def run_(p):
+                    if with_block:
+                        p["context"] = dict(PACK, used=["x"])
+                    change(p)
+                return self.refused(run_, base=base)
+            s = step(base, "apply-pilot@" + M1)
+            edits = {
+                "because + x": lambda p: step(p, "apply-pilot@" + M1)["because"].append("x"),
+                "because + a duplicate": lambda p: step(p, "apply-pilot@" + M1)["because"].append("rule one"),
+                "because reordered": lambda p: step(p, "apply-pilot@" + M1)["because"].reverse(),
+                "step classes + a duplicate": lambda p: step(p, "apply-pilot@" + M1)["classes"].append(s["classes"][0]),
+                "step classes + a class": lambda p: step(p, "apply-pilot@" + M1)["classes"].append("maintenance"),
+                "step classes reordered": lambda p: step(p, "apply-pilot@" + M1)["classes"].reverse(),
+                "measure classes + a class": lambda p: p["measures"][0]["classes"].append("maintenance"),
+                "labels_defaulted + x": lambda p: p["normalize"][0]["labels_defaulted"].append("x"),
+            }
+            for what, change in edits.items():
+                if what.endswith("reordered") and len(
+                        {"because": s["because"], "step classes": s["classes"]}[what.split(" reordered")[0]]) < 2:
+                    continue
+                with self.subTest(what=what, block=with_block):
+                    self.assertTrue(packed(change), what)
+
+    def test_l1_the_context_lists_hold_one_line_of_text_each(self):
+        for key in ("used", "defaults", "refused", "unused", "notes"):
+            for bad in (None, 3, ["x"], {"a": 1}, True):
+                with self.subTest(key=key, bad=bad):
+                    plan = P.mutated(P.WHOLE, lambda p: p.update(context=dict(PACK, **{key: [bad]})))
+                    self.assertTrue([x for x in run(plan) if x.startswith("I01")], (key, bad))
+        plan = P.mutated(P.WHOLE, lambda p: p.update(context=dict(PACK, notes=["one line"], used=["a", "b"])))
+        self.assertEqual([x for x in run(plan) if x.startswith("I01")], [])
+
+    def test_l2_a_list_where_text_is_expected_is_a_refusal_not_a_crash(self):
+        for bad in (["M1013"], {"a": 1}, 7, None):
+            with self.subTest(bad=bad):
+                plan = P.mutated(P.WHOLE, lambda p: p["not_planned"].append(
+                    {"mitigation": bad, "why": "w", "nearest": []}) if p["not_planned"] else
+                    p["not_planned"].append({"mitigation": bad, "why": "w", "nearest": []}))
+                lines = run(plan)
+                self.assertTrue([x for x in lines if x.startswith("I")], lines)
+                self.assertNotEqual(lint.verdict(lines), "clean")
+                self.assertFalse([x for x in lines if "Traceback" in x])
+
+    def test_l2_every_leaf_of_a_plan_and_an_input_may_hold_any_type(self):
+        """Fuzz: each leaf in turn takes a value of another type. The linter never raises, every line starts with an
+        invariant's number, and a plan so changed is never clean."""
+        odd = (None, 1.5, True, ["M1013"], {"a": 1})
+
+        def leaves(doc, here=()):
+            if isinstance(doc, dict):
+                for k, v in doc.items():
+                    yield from leaves(v, here + (k,))
+            elif isinstance(doc, list):
+                for i, v in enumerate(doc):
+                    yield from leaves(v, here + (i,))
+            else:
+                yield here
+
+        def put(doc, path, value):
+            for k in path[:-1]:
+                doc = doc[k]
+            doc[path[-1]] = value
+
+        def get(doc, path):
+            for k in path:
+                doc = doc[k]
+            return doc
+        for base in (P.WHOLE,):
+            for path in leaves(base):
+                if path == ("sha256",):
+                    continue
+                was = get(base, path)
+                for value in odd:
+                    if type(value) is type(was) and (value == was or isinstance(value, str)):
+                        continue
+                    plan = copy.deepcopy(base)
+                    put(plan, path, value)
+                    P.seal(plan)
+                    lines = run(plan, plain=base)
+                    self.assertTrue(all(re.match(r"I\d\d ", x) for x in lines), (path, value, lines))
+                    self.assertNotEqual(lint.verdict(lines), "clean", (path, value))
+
+    def test_l2_a_fault_in_building_the_checks_is_a_refusal_line(self):
+        with unittest.mock.patch.object(lint._Lint, "__init__", side_effect=TypeError("x")):
+            lines = lint.problems(copy.deepcopy(P.WHOLE))
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("I01 "), lines)
+        self.assertEqual(lint.verdict(lines), "refused")
+
+    def test_l3_the_planned_measures_are_the_inputs_with_an_input_given(self):
+        """A measure the input's hand-over does not name is not trusted because the plan lists it, even where the plain
+        plan the caller gives lists it too (a hand-planned measure steers nothing)."""
+        clear = with_clear(lambda c: c["handover"].update(harden=[r for r in c["handover"]["harden"]
+                                                                  if r["mitigation"] != M2]))
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        lines = run(plan, clear_plan=clear, plain=plan)
+        self.assertTrue([x for x in lines if x.startswith("I31") and M2 in x], lines)
+        self.assertNotEqual(lint.verdict(lines), "clean")
+        self.assertEqual(run(P.WHOLE, plain=P.WHOLE), [])
+
+    def test_s1_a_non_text_where_item_is_dropped_before_counting(self):
+        """Design 1.3: a `where` item that is not text is dropped before the caps count anything. 5,000 hosts and a
+        null are 5,000 hosts: no cut. 5,001 hosts and a number are cut by one."""
+        for odd in (None, 7, ["device:h1"], {"a": 1}, True):
+            with self.subTest(odd=odd):
+                every = ["network:dmz"] + hosts(4999)
+                clear = with_clear(lambda c: c["handover"]["harden"][1].update(where=every + [odd]))
+                plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                                      p["measures"][1].update(where=list(every)),
+                                                      P.recandidate(p), wait(X1, ["verify-rollout@" + M1])(p)))
+                self.assertEqual(run(plan, clear_plan=clear), [])
 
 
 if __name__ == "__main__":

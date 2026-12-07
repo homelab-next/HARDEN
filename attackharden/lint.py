@@ -141,8 +141,8 @@ _STEP = {"id": "s", "action": "s", "subject": "s", "kind": "s", "phase": "s", "w
          "status": "s", "classes": ("L", "s"), "window": "n", "approver_holder": "n"}
 _STEP_OPTIONAL = frozenset({"window", "approver_holder"})
 # the block a private pack adds (design 7)
-_CONTEXT = {"pack_sha256": "n", "fit": "s", "used": ("L", "*"), "defaults": ("L", "*"), "refused": ("L", "*"),
-            "unused": ("L", "*"), "notes": ("L", "*")}
+_CONTEXT = {"pack_sha256": "n", "fit": "s", "used": ("L", "s"), "defaults": ("L", "s"), "refused": ("L", "s"),
+            "unused": ("L", "s"), "notes": ("L", "s")}
 _SHAPE = {
     "schema": "s", "library": "s", "version": "s", "sha256": "s", "as_of": "n", "min_status": "s",
     "input": ("D", {"clear_plan_sha256": "n", "clear_plan_hash_ok": "b", "clear_version": "n", "record_id": "n",
@@ -561,11 +561,6 @@ def _dig(doc, *path):
     return doc
 
 
-# the lists a pack may append items to (design 7); a list of any other path is the plain plan's, item for item
-_APPENDED = frozenset({("steps", "classes"), ("steps", "because"), ("measures", "classes"),
-                       ("normalize", "labels_defaulted")})
-
-
 def _deep(old, new, path, out):
     """Every difference between two JSON values, by generic recursion: out gets (path, what), a path being the keys and
     indexes from the top. A key present in one and not the other, a list longer or shorter, a value of another type or
@@ -579,17 +574,6 @@ def _deep(old, new, path, out):
             else:
                 _deep(old[k], new[k], path + (k,), out)
     elif isinstance(old, list) and isinstance(new, list):
-        if len(path) == 3 and isinstance(path[1], int) and (path[0], path[2]) in _APPENDED:
-            left = [json.dumps(x, sort_keys=True) for x in old]
-            for i, x in enumerate(new):
-                key = json.dumps(x, sort_keys=True)
-                if key in left:
-                    left.remove(key)
-                else:
-                    out.append((path + (i,), "added"))
-            if left:
-                out.append((path, "an item gone"))
-            return
         for i in range(max(len(old), len(new))):
             if i >= len(old):
                 out.append((path + (i,), "added"))
@@ -1937,6 +1921,12 @@ class _Lint:
             if isinstance(self.clear, dict) or "context" in self.plan:
                 self.add("I31 no plain plan was given to compare with, so the plan cannot be shown to hold nothing back")
             return
+        if isinstance(self.clear, dict):
+            # the planned measures are the input's: a measure the plan lists that the input's hand-over does not name is
+            # a claim of the plan's own, however the plain plan was made (design 1.2)
+            named = set(self._clear_rows("harden"))
+            for m in sorted(set(self.measures) - named, key=str):
+                self.add("I31 the measure %s is planned and the input's hand-over does not name it" % _q(m))
         found = []
         _deep(old, self.plan, (), found)
         packed = isinstance(self.plan.get("context"), dict)
@@ -1981,11 +1971,6 @@ class _Lint:
                     free.add(path)
             elif top == "steps" and len(path) == 3 and path[2] in ("gate", "second") and self.flagged(old, path):
                 free.add(path)
-            elif top in ("steps", "measures", "normalize") and len(path) == 4 and isinstance(path[3], int) \
-                    and (top, path[2]) in (("steps", "classes"), ("steps", "because"), ("measures", "classes"),
-                                           ("normalize", "labels_defaulted")) and kind == "added":
-                if isinstance(_dig(self.plan, top, path[1], path[2], path[3]), str):
-                    free.add(path)
             elif top == "normalize" and len(path) == 3 and path[1] in shortened \
                     and path[2] in ("due_in_days", "due", "period_why", "overdue"):
                 free.add(path)
@@ -2023,6 +2008,10 @@ class _Lint:
                                      for k in ("how", "window", "approver_holder")) or shortened):
             # a block with no pack behind it (a folder that held nothing usable) is the plain plan with a note
             self.add("I31 context.pack_sha256 is not 64 lower-case hex digits, and the plan holds what a pack adds")
+        for key in ("used", "defaults", "refused", "unused", "notes"):
+            for i, line in enumerate(_list(block.get(key))):
+                if isinstance(line, str) and (not line.strip() or len(line) > 2000 or not line.isprintable()):
+                    self.add("I31 context.%s[%d] is not one printable line" % (key, i))
         if block.get("fit") not in ("generic", "partly-fitted", "fitted"):
             self.add("I31 context.fit is not generic, partly-fitted or fitted")
         seen = {"how": {}, "window": {}, "approver_holder": {}}
@@ -2068,7 +2057,11 @@ def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None, 
     if not isinstance(plan, dict):
         return ["I01 the plan is not an object"]
     out = []
-    lint = _Lint(plan, clear_plan, mitigations, classes, plain, out, statuses, authenticated, rules_sha256)
+    try:
+        lint = _Lint(plan, clear_plan, mitigations, classes, plain, out, statuses, authenticated, rules_sha256)
+    except Exception as fault:  # a value of a type nobody expected is a refusal, never a crash
+        return ["I01 the plan could not be read (%s): a field holds a value of a type the design does not give it"
+                % _q(type(fault).__name__)]
     for check in _CHECKS:
         try:
             check(lint)

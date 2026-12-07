@@ -29,9 +29,9 @@ SEED = int(os.environ.get("HARDEN_FUZZ_SEED", "1"))
 PER_SHAPE = 10 ** 9 if FULL else 1
 # the fixture pack of the planner's own tests: how, window, holders and a shorter period
 PACK = REPO / "tests" / "fixtures" / "context" / "good"
-# what a pack may add (design 7): paths, with every list index written #
+# what a pack may add (design 7): paths, with every list index written #; `classes`, `because` and `labels_defaulted`
+# are not on it (no pack adds to them), so every change of them, order included, is swept as refused
 ALLOWED = (r"/context(/.*)?", r"/sha256", r"/steps/#/(how|window|approver_holder)",
-           r"/steps/#/(classes|because)(/#)?", r"/measures/#/classes(/#)?", r"/normalize/#/labels_defaulted(/#)?",
            r"/normalize/#/(due_in_days|due|period_why|overdue)", r"/decisions/#/due")
 _ALLOWED = [re.compile(x + "$") for x in ALLOWED]
 

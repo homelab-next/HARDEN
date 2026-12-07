@@ -110,7 +110,7 @@ Dated 2026-12-06.
 
 - **The linter compares the whole plan.** With `--from A` the whole plan is held to the plain plan by generic deep
   comparison (I31); the only differences allowed are the allow-list of design 7 (the `context` block; `how`, `window`,
-  `approver_holder`; items appended to `classes`, `because` and `labels_defaulted`; a shortened period with its
+  `approver_holder`; a shortened period with its
   `period_why` and the decision's due; the fixed note), and only with a `context` block that accounts for each. No pack
   of this slice raises a gate, adds a step, edge, decision or option, or changes an order, so none is accepted.
 - **A `context` block is never trusted alone.** Each pack field has its `used` line; `pack_sha256` is 64 hex; every
@@ -118,3 +118,16 @@ Dated 2026-12-06.
   `--context`.
 - **A wave is derived.** It is the longest chain of `edges[]` through decisions (I03). A decision's `due` is its row's
   (I18). `standing.weakest` is exactly the weakest measure (I29). A `clear[]` entry says what its row says (I22).
+
+## Confirming review 3 rulings (2026-12-07)
+
+- **A pack adds nothing to `classes`, `because` or `labels_defaulted` (M1).** Allow-list item 4 of design 7 is gone, and
+  the linter compares those lists item for item, in order, with or without a `context` block. If a later slice needs an
+  appended item, it adds the path to the design first, with a `used` line per item and an item that is an ID of its kind.
+- **The `context` lists hold text only (L1)**: `used`, `defaults`, `refused`, `unused` and `notes`, each item one line.
+- **The linter never crashes on a wrong type (L2).** A failure of any check, or of reading the plan, is a refusal line
+  that names an invariant; a test feeds every leaf of a plan a value of another type.
+- **The planned measures are the input's (L3).** With `--from`, a measure the input does not name is refused (I31); no
+  `lint --mitigation` flag is added, and the plain plan the caller supplies is never the source of a measure.
+- **A non-text `where` item is dropped before counting, and noted (S1)**, by the planner and the linter alike (design 1.3
+  rule 6). This replaces the earlier reading that counted it in its `x-` form.

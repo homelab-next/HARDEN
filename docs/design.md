@@ -193,7 +193,14 @@ Bounds are **counts**; no clock is read anywhere. `TEMPORARY_CAP = 1000`, `WHERE
      lift of theirs is held by a verification;
    - where 4 (the total) took a host away, one more row `{target: "scope", decision: "decision:scope", lacks:
      "scope: N hosts left out by the cap over all measures", also: []}`, `N` the sum of the shortage of 4.
-6. The linter computes this itself from the input (I21), checks the kept hosts exactly, and reads each as `Missing`
+6. **A `where` item that is not text** (null, a number, a boolean, a list, an object) is **dropped before anything is
+   counted**: it is no host, it takes no place under `WHERE_CAP` or `TOTAL_WHERE_CAP`, and it never decides a cut. Text
+   items are what 1 to 5 count (an empty text, a zero-width one, a case variant and a leading space are text and are
+   counted). The plan notes each measure that had any: a `defaults[]` row `what = "where-non-text"` naming the measure
+   in `used`, with the count of items dropped (`why`: they are not hosts; `closes`: the hand-over with only text in its
+   `where`). The linter reads the scope the same way, counting only the text items of the input, so 5,000 hosts and one
+   non-text item are 5,000 hosts (no cut), and the plan and the linter agree on every cut.
+7. The linter computes this itself from the input (I21), checks the kept hosts exactly, and reads each as `Missing`
    (served incomplete, exit 3) when it is listed with the decision, refused when it is not.
 
 Performance bounds are regression targets of the tests, never a clock in the code: the worst case (1,000 temporary
@@ -634,7 +641,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 
 | I | Holds | Rule |
 |---|---|---|
-| I01 | Shape: every key of section 4 with its type; IDs unique; no float; every text one printable line within its cap | |
+| I01 | Shape: every key of section 4 with its type; IDs unique; no float; every text one printable line within its cap. A value of the wrong type anywhere (a list where text is expected, a number in a list of text, an object for a list) is a refusal line that names an invariant, never a crash: a check that fails for any reason is itself a refusal line, and so is a failure to read the plan at all. The `context` lists (`used`, `defaults`, `refused`, `unused`, `notes`) hold text only, each item one printable line | |
 | I02 | `sha256` is the hash of the document without it | |
 | I03 | The graph is closed and acyclic; `after[]` and `edges[]` say the same; **the `wave` of every step is exactly the length of the longest chain of `edges[]` before it, decisions counted as nodes, from 0** (so a rollout never has wave 0, a negative wave or a wave that is not its place; the Markdown lists the steps by wave) | |
 | I04 | Every label is a known word; every approver, decider and `second` a role; a step's `second` is never its own approver (two people are two roles); `standing.rules` and `standing.weakest` are each one of the six status words of 8 (a spelling, a case or a phrase of another kind is refused) | |
@@ -664,7 +671,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I28 | Each `incomplete[]` row has its `decision:unhandled:` decision, default "do not proceed", before every step named in what waits and before the hand-over; every `Missing` of this run is listed there, its `lacks` word being the row's `lacks`, the start of it (up to a `:`), or one of its `also` | |
 | I29 | `standing.weakest` is exactly the weakest `status` among the measures, in the order of the six words of 8 (`skeleton`, `external`, `rejected`, `drafted`, `reviewed`, `tested`: an `external` floor over `skeleton` measures is refused); `input.clear_plan_sha256` is the hash of the input given (`null`, with `clear_plan_hash_ok = false`, where the input has no UTF-8 form); `input.as_of` is the plan's date (never CLEAR's) and `input.clear_as_of` the input's own date or `null` (a real date from 2000 to 2999 only); a plan with `as_of = null` lists the default `no-date` | |
 | I30 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question) a command shape | |
-| I31 | **Checked for every plan made from an input** (the linter is given `plain`, the plan made from that input and the caller's flags without a pack; a plan made with no pack is its own plain plan, so the check is never skipped for want of a `context` block; with no input, only a plan with no `context` block is accepted). **The whole plan document is compared with the plain plan by generic recursive deep comparison** (every key of every object, every item of every list, type and value; nothing is compared by field name, so no field is left out), **and every difference is refused unless its path is on the allow-list of 7 ("What a pack may add"), and then only in a plan that holds a `context` block that accounts for it (7)**. The path of the plan's own `sha256` alone is exempt (I02 checks it). So `handover.*` (`clear`, `assess`, `hunt`, `hardening_handback`), `input.*`, `content_sha256`, `rules_sha256`, `version`, `attack_version`, `library`, `min_status`, `as_of`, `standing.*`, `wave`, `blocks`, `informed_by`, `after`, `unblocks`, `edges[]` (`rule` and `why` too), decisions and options (none is added, none removed, no wording changed), `due` values, `defaults[]`, `incomplete[]` and every text are the plain plan's. A section the linter cannot rebuild from the input is held to the plain plan the same way, and an unrecognised change is refused, never trusted. Without a plain plan to compare with, a plan made from an input is refused | H24 |
+| I31 | **Checked for every plan made from an input** (the linter is given `plain`, the plan made from that input and the caller's flags without a pack; a plan made with no pack is its own plain plan, so the check is never skipped for want of a `context` block; with no input, only a plan with no `context` block is accepted). **The whole plan document is compared with the plain plan by generic recursive deep comparison** (every key of every object, every item of every list, type and value; nothing is compared by field name, so no field is left out), **and every difference is refused unless its path is on the allow-list of 7 ("What a pack may add"), and then only in a plan that holds a `context` block that accounts for it (7)**. The path of the plan's own `sha256` alone is exempt (I02 checks it). So `handover.*` (`clear`, `assess`, `hunt`, `hardening_handback`), `input.*`, `content_sha256`, `rules_sha256`, `version`, `attack_version`, `library`, `min_status`, `as_of`, `standing.*`, `wave`, `blocks`, `informed_by`, `after`, `unblocks`, `edges[]` (`rule` and `why` too), decisions and options (none is added, none removed, no wording changed), `due` values, `defaults[]`, `incomplete[]` and every text are the plain plan's. **The planned measures are derived from the input, never from the plan:** with an input given, a measure the plan lists that the input's `handover.harden` does not name is refused (a measure planned by hand beside the input is not trusted because the plan or the plain plan lists it; it is a difference), whatever plain plan the caller supplies. A section the linter cannot rebuild from the input is held to the plain plan the same way, and an unrecognised change is refused, never trusted. Without a plain plan to compare with, a plan made from an input is refused | H24 |
 | I32 | No status above `drafted` rests on a record nobody authenticated: a plan that says `reviewed` or `tested` of a measure (`measures[].status`, a step's `status`), of the rules (`standing.rules`) or in `standing.weakest` is refused unless the linter's caller names that subject (`rules` or the mitigation ID) as authenticated; there is no such subject in this slice (section 8) | H24 |
 | I33 | `handover.hardening_handback` is present exactly where some `clear[]` row has a `wait_for`, and is `{clear_plan_sha256 = input.clear_plan_sha256, rows = the sorted clear_step of those rows, clear_must, executor_carries}` with the two sentences of 3.3 exactly; the input given (`--from`) carries no `hardening` block (it is the plan of record's input, not CLEAR's plan made with a hand-back) | H16, H17 |
 
@@ -876,15 +883,15 @@ and refuses every difference that is not on this list. The allow-list, and only 
 3. for the `apply-pilot` and `apply-rollout` steps of a measure whose `how` the screen flagged (6): `gate` raised to
    `two-person` and `second` set where the plain plan has none (the line "how of M (flagged by the screen: its steps
    take two people)" stands in `context.used`);
-4. items appended to these named lists, and to no other list: `classes` and `because` of a step, `classes` of a measure,
-   `labels_defaulted` of a `normalize[]` row (the items already there stay);
-5. a shortened period of a `normalize[]` row: its `due_in_days`, `due`, `overdue` and `period_why` together, with the
+4. a shortened period of a `normalize[]` row: its `due_in_days`, `due`, `overdue` and `period_why` together, with the
    `due` of the decision that names the row;
-6. labelled notes: the lines of `context.notes` (the planner writes "private: this plan holds text from your private
+5. labelled notes: the lines of `context.notes` (the planner writes "private: this plan holds text from your private
    folder; keep it out of any public place", and a line for each file it left out); each is one printable line, screened
    (I30), and the fixed lint line below covers them: the linter holds no vocabulary of them.
 
-Nothing else: no step, edge, decision or option is added or removed; no `gate`, `second`, `action_effect`, `reversible`,
+Nothing else. A pack adds nothing to `classes` (of a step or a measure), `because` or `labels_defaulted`: with a
+`context` block or without one, any change to those lists, an item added, dropped, repeated or moved, is refused, because
+the linter compares each item for item, in order. No step, edge, decision or option is added or removed; no `gate`, `second`, `action_effect`, `reversible`,
 `only_if`, `after`, `wave`, `blocks`, `informed_by` or `unblocks` changes beside item 3 (no pack of this slice makes such
 a change, so the linter accepts none; a lock-out check that a protected target would add where the classes table does
 not already count the measure is one of them: with the shipped table every measure that changes something has its
@@ -895,7 +902,7 @@ check, so a protected target changes only a `used` line; a later slice that adds
 **A `context` block is the account of a pack** (R2). The linter cannot see the folder, so it cannot verify the text of a
 pack; what it holds is that nothing is free of a line that says it was used, so a block with nothing in it frees nothing:
 
-- `pack_sha256` is 64 lower-case hex digits wherever the plan holds anything a pack adds (item 2 to 5 above, or a
+- `pack_sha256` is 64 lower-case hex digits wherever the plan holds anything a pack adds (item 2 to 4 above, or a
   `used` line); it is `null` only for a folder that held nothing usable, and then the plan is the plain plan whole
   (the block and a note are all that differ); `fit` is `generic`, `partly-fitted` or `fitted`;
 - every `how` of a step has the line `how of M` (its measure; the flagged line above also counts) in `context.used`, every `window` has `window of M`, every
