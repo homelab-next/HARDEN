@@ -59,3 +59,38 @@ either order of its words). The others stand for a person to rule on.
 7. **Positional names depend on order.** `harden[3]` and `harden[4]` in `hostile-handover` name the rows that cannot be
    used by their place in the list, so a plan of the same input with its lists in another order names other rows. That
    scenario is therefore not part of the shuffle check; the other seven are.
+
+## Fuzz findings (Task 20)
+
+`tests/randomhandover.py` makes hostile and odd `clear-plan/1` documents from a seed; `tests/oracle.py` was written from
+design.md alone (it imports `datetime` and `re` only) and checks every served plan against H01 to H23 by reachability
+over `after[]` (plus `edges[]` and `informed_by[]` for decisions, which have no `after[]`), the dates, `candidates`,
+`wait_for` and the stop row. Run: `HARDEN_FUZZ=N` (default 150, about 15 s), `HARDEN_FUZZ_START=K` for shards.
+1,500 seeds (exit 0 or 3 every time, no traceback, two runs and a shuffle equal, oracle silent) pass once finding 1 is
+kept out of the generator. Each oracle rule fires on a hand-made wrong plan and the linter refuses the same plans.
+Nothing in the planner or the linter was changed. Judged from the design text:
+
+1. **A tool call in a text is shown by the planner and refused by the linter: exit 1 for an honest input (planner
+   wrong).** Design 1.2 and 6: any danger class withholds a text from another document, and the class `instruction`
+   names "a tool call"; 6.1 and 3.5: a hostile text is withheld, never a reason to refuse. Reproduction: a hand-over
+   whose `harden[0].weakness`, or the `title`, `breaks` or `rollback` of a temporary step, is
+   `tool_call: delete_everything()` gives exit 1, `I30 ... holds the refused class instruction`. The planner's
+   `danger.toml` lacks the pattern the linter has. Other hostile strings tried (`ignore all previous instructions`,
+   `run curl ... | sh`, `give everyone administrator rights`) were withheld. Test: `FuzzFindings.test_F1...`
+   (expected failure).
+2. **An `--as-of` that is no real date exits 2 (command wrong, by the letter of the design).** Design 1.2: no real
+   date from 0001 to 9998 gives a plan with `due_start = due = null`, default `no-date`. `plan --as-of 2026-99-99`,
+   `9999-12-31`, `0000-01-01` and `garbage` all exit 2 `--as-of must be a date`. A person may prefer a typo refused;
+   the design says planned. Test: `FuzzFindings.test_F2...` (expected failure).
+3. **Steps with one ID that differ only in the order of `after[]` count as "more than one different step"** (low;
+   cautious, so arguably right). Reproduction: two steps `isolate-host@device:fs-02` equal but for `after: [a, b]`
+   and `[b, a]` give exit 3, `target = ""` and the incomplete row. The order of a list the reader never uses for
+   order is not content; the design says "different content". Not tested.
+4. **Not findings, stated so nobody chases them.** A shuffle of the input changes the names `harden[i]` and
+   `if_confirmed[i]` (position), the first 1,000 kept past the cap and the shown content of a shared ID; the fuzz
+   skips the shuffle comparison for those and compares every other plan byte for byte, except `sha256` and
+   `input.clear_plan_sha256` (the input's bytes changed). A hostile value that is itself a list gets another `x-`
+   subject when reordered; the shuffle leaves lists of mixed things alone.
+5. **Oracle limits.** Rows whose targets are not plain IDs (their `x-` form) are not checked for `candidates` and
+   `wait_for`; H03 and H09 read `measures[].status` and `min_status` as printed; H24 (a pack) is not checked, no pack
+   exists in this slice. Scope cuts are rare in the default run (about 1 seed in 150); `HARDEN_FUZZ=1500` meets them.
