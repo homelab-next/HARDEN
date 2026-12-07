@@ -532,7 +532,9 @@ def _read(reader, document, given, as_of_asked):
         reader.no_date(as_of_asked)
     declared = document.get("declaration")
     word = declared.get("severity") if isinstance(declared, dict) else None
-    if declared is None or (isinstance(declared, dict) and "severity" not in declared):
+    # only an absent declaration, or an object with no severity, is the default; a declaration that is there and is no
+    # object (null, text, a number) is damaged and reads as the most cautious
+    if "declaration" not in document or (isinstance(declared, dict) and "severity" not in declared):
         severity = rules.severity_default
         reader.default("severity", f"the default, {severity}", "the response plan declares no severity", "declaration.severity")
     elif isinstance(word, str) and word in SEVERITIES:

@@ -8,6 +8,10 @@ default_why = "the rules' default, NIST SP 800-61r3: a temporary workaround remo
 # the actions of the response plan that lift a temporary measure (its class lift)
 clear_lift_actions = ["lift-isolation", "enable-account", "lift-restriction"]
 
+# the temporary actions of the response plan (CLEAR's own: the measures a lift undoes); an action word that is not
+# listed here, however it is spelt, has the shortest period of these rules (design 3.4)
+known_actions = ["isolate-host", "block-endpoint", "disable-account"]
+
 # a shorter period for an action of the response plan, where one is set
 [days]
 isolate-host = 7

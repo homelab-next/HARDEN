@@ -36,8 +36,10 @@ class Rows(unittest.TestCase):
 
     def test_the_period_is_the_rules_and_the_due_date_follows_it(self):
         for found in self.plan["normalize"]:
-            days = RULES.days(found["action"], "LOW")
-            self.assertEqual(found["due_in_days"], days)
+            if found["action"] in RULES.known_actions:
+                self.assertEqual(found["due_in_days"], RULES.days(found["action"], "LOW"))
+            else:          # an action word the rules do not list has the shortest period (design 3.4)
+                self.assertEqual(found["due_in_days"], RULES.shortest("LOW")[0])
         self.assertEqual(row(self.plan, "disable-account@user:m.ortiz")["due_in_days"], 14)
         self.assertEqual(row(self.plan, "disable-account@user:m.ortiz")["due"], "2026-03-24")
         self.assertEqual(row(self.plan, "isolate-host@device:fs-02")["due"], "2026-03-17")
@@ -58,8 +60,8 @@ class Rows(unittest.TestCase):
         found = build(sealed(document), as_of="2026-03-20", read_as_of="2026-03-20")
         late = [r["subject"] for r in found["normalize"] if r["overdue"]]
         self.assertEqual(late, ["block-endpoint@endpoint:updates.example.net", "isolate-host@device:fs-02",
-                                "isolate-host@device:ws-0142"])
-        self.assertEqual([r["subject"] for r in found["normalize"][:3]], late)
+                                "isolate-host@device:ws-0142", "quarantine-mail@incident"])    # the last has an action the rules do not list: 7 days
+        self.assertEqual([r["subject"] for r in found["normalize"][:4]], late)
         self.assertEqual(row(found, "isolate-host@device:fs-02")["due"], "2026-03-17")
         later = build(sealed(document), as_of="2026-03-30")
         self.assertTrue(all(r["overdue"] for r in later["normalize"]))

@@ -204,15 +204,18 @@ class Rules:
     # periods, roles, severity
 
     def _normalize(self, folder):
-        data, _ = _table(folder, "normalize.toml", ("author", "default_days", "default_why", "clear_lift_actions", "days", "why"), "rules")
+        data, _ = _table(folder, "normalize.toml", ("author", "default_days", "default_why", "clear_lift_actions", "known_actions", "days", "why"), "rules")
         base = data.get("default_days")
         if not (isinstance(base, int) and not isinstance(base, bool) and 1 <= base <= 365):
             raise Rejected("rules: normalize.toml: default_days must be a number of days from 1 to 365")
         lifts = data.get("clear_lift_actions")
         if not (isinstance(lifts, list) and all(isinstance(a, str) and WORD.fullmatch(a) for a in lifts)):
             raise Rejected("rules: normalize.toml: clear_lift_actions must be a list of action names")
+        known = data.get("known_actions")
+        if not (isinstance(known, list) and all(isinstance(a, str) and WORD.fullmatch(a) for a in known)):
+            raise Rejected("rules: normalize.toml: known_actions must be a list of action names")
         days = data.get("days", {})
-        if not isinstance(days, dict) or any(not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= base
+        if not isinstance(days, dict) or not set(days) <= set(known) or any(not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= base
                                              for v in days.values()):
             raise Rejected("rules: normalize.toml: a period must be from 1 day to the default")
         why = data.get("why", {})
@@ -223,6 +226,7 @@ class Rules:
                 not (isinstance(v, str) and v.strip() and one_line(v, ACTION_CAP) == (v, False)) for v in why.values()):
             raise Rejected("rules: normalize.toml: each shorter period must have a why of one line")
         self.default_days, self.clear_lift_actions, self._days = base, frozenset(lifts), dict(days)
+        self.known_actions = frozenset(known)
         self._why, self._default_why = dict(why), default_why
 
     def _words(self, folder):

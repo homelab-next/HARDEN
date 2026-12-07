@@ -121,7 +121,8 @@ class _Graph:
 def _severity_of_input(clear_plan):
     declaration = clear_plan.get("declaration") if isinstance(clear_plan, dict) else None
     word = declaration.get("severity") if isinstance(declaration, dict) else None
-    if word is None or "severity" not in (declaration or {}):
+    if not isinstance(clear_plan, dict) or "declaration" not in clear_plan or (
+            isinstance(declaration, dict) and "severity" not in declaration):
         return "LOW"
     if isinstance(word, str) and word in SEVERITIES:
         return word

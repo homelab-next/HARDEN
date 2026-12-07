@@ -46,7 +46,7 @@ before = [
 
 [normalize."restrict-resource@resource:ex-acct-4410"]
 owner = "cloud-admin"
-due = "2026-12-20"
+due = "2026-12-13"
 
 [normalize."block-endpoint@endpoint:198.51.100.23"]
 owner = "network-admin"

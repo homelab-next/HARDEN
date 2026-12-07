@@ -354,11 +354,43 @@ def _wait_for(candidates, cut):
     return sorted(set(names + (["scope-unhandled@plan"] if cut else [])))
 
 
+QUESTION_CAP = 600
+HOLD_SENTENCE = "The hold may last as long as the rollouts it waits for take."
+
+
+def normalize_question(candidates, wait_for, lifts, named=True):
+    """The question of `decision:normalize:X` (design 3.3). Where `wait_for` is not empty it ends with HOLD_SENTENCE.
+    A question over QUESTION_CAP characters is shortened by its lists of names, never in the middle of a name: the
+    list of covering measures first, then the list of names to wait for, each cut after a whole name and ended by an
+    ellipsis. The sentence is never cut."""
+    def made(covering, waiting):
+        text = QUESTIONS["normalize"]
+        text += (" Measures of this plan that cover its target: " + ", ".join(covering) + "."
+                 if candidates else " No measure of this plan replaces it.")
+        if lifts:
+            step = "its lift (named in clear_lift)" if named else "its lift (the lift step of CLEAR)"
+            text += (f" The response plan lifts it: ask the response plan to hold {step} until " + ", ".join(waiting)
+                     + " are done. " + HOLD_SENTENCE if wait_for else " The response plan lifts it.")
+        return text
+
+    covering, waiting = list(candidates), list(wait_for)
+    for kept in range(len(covering), -1, -1):
+        covering = [*candidates[:kept], "…"] if kept < len(candidates) else list(candidates)
+        if len(made(covering, waiting)) <= QUESTION_CAP:
+            return made(covering, waiting)
+    for kept in range(len(wait_for), -1, -1):
+        waiting = [*wait_for[:kept], "…"] if kept < len(wait_for) else list(wait_for)
+        if len(made(covering, waiting)) <= QUESTION_CAP:
+            break
+    return made(covering, waiting)
+
+
 def _normalize(nodes, rules, row, planned, scopes, cut, root, scope, severity, start, today):
     """(the normalize row, what the response plan is asked to wait for if it lifts the measure)."""
     subject, target = row["subject"], row["target"]
     owner = row["approver"]
-    unknown = not row["target"] or not row["action"]   # no step, a shared ID or an empty target: what it is cannot be told
+    # no step, a shared ID, an empty target or an action word the rules do not list: what it is cannot be told
+    unknown = not row["target"] or not row["action"] or row["action"] not in rules.known_actions
     days, period_why = rules.shortest(severity) if unknown else rules.period(row["action"], severity)
     due = _text(start + days) if start is not None else None
     overdue = bool(due is not None and today is not None and today > start + days)
@@ -377,18 +409,12 @@ def _normalize(nodes, rules, row, planned, scopes, cut, root, scope, severity, s
     done = f"record-owner@{subject}"
     unblocks = {"make-permanent": [adopt, verified, done], "replace": [f"lift@{subject}"], "lift": [f"lift@{subject}"],
                 "keep": [done], "lifted-by-clear": [done]}
-    question = QUESTIONS["normalize"]
-    question += (" Measures of this plan that cover its target: " + ", ".join(candidates) + "."
-                 if candidates else " No measure of this plan replaces it.")
     wait_for = _wait_for(candidates, bool(cut)) if lifts else []
-    if lifts:
-        step = "its lift (named in clear_lift)" if row["clear_lift"] else "its lift (the lift step of CLEAR)"
-        question += (f" The response plan lifts it: ask the response plan to hold {step} until " + ", ".join(wait_for)
-                     + " are done." if wait_for else " The response plan lifts it.")
+    question = normalize_question(candidates, wait_for, lifts, bool(row["clear_lift"]))
     means = {**MEANS, "lift": MEANS["lift"] if candidates else NO_COVER}
     options = [{"answer": a, "means": means[a], "unblocks": sorted(unblocks[a])} for a in options_for]
     nodes.decision("normalize", subject, owner, default=KEEP, informed_by=[look], options=options,
-                   question=line(question, 600), due=due)
+                   question=question, due=due)
     nodes.step("record-owner", subject, who=owner, status_word="skeleton")
     nodes.rule(root, look, "H14")
     nodes.rule(look, decision, "H13")
