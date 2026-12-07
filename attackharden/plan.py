@@ -328,6 +328,7 @@ def _normalize(nodes, rules, row, planned, root, scope, severity, start, today):
                           only_if={"decision": decision, "answers": ["lift", "replace"]}, **flags)
         after = nodes.step("verify-after-lift", subject, who=owner, status_word="skeleton")
         nodes.rule(decision, lift, "H15")
+        nodes.rule(decision, lift, "H17")             # this plan lifts it only because the response plan does not
         nodes.rule(lift, after, "H18")
         nodes.rule(after, done, "H19")
         if scope:

@@ -61,3 +61,36 @@ def ids(document):
 
 def copy_of(value):
     return copy.deepcopy(value)
+
+
+def written(reversible="yes", mitigation="M1032", technique="T1021.001"):
+    """A library and the rules over a copy of the data folder in which `mitigation` has a written, sound measure for
+    every platform it lists (status `drafted`). Removed at the end of the process."""
+    import shutil
+    from .support import tmp
+    data = tmp() / "data"
+    shutil.copytree(DATA, data)
+    skeleton = json.loads((DATA / "attack" / f"{mitigation}.json").read_text(encoding="utf-8"))
+    parts = ['author = "person:a"', 'summary = "Require a second proof of identity at sign-in."',
+             'classes = ["auth-path"]', 'effect = "changes"', "", "[[stops]]", f'technique = "{technique}"',
+             'part = "Use of a stolen password alone."', ""]
+    for name in skeleton["platforms"]:
+        parts += [f'[platform."{name.lower()}"]', 'measure = "Require a second proof of identity at sign-in."',
+                  'prereq = "A list of the accounts."', 'breaks = "Accounts that cannot give a second proof."',
+                  f'reversible = "{reversible}"']
+        if reversible != "no":
+            parts.append('rollback = "Return the sign-in requirement to what the baseline recorded."')
+        parts += ['verify = "A sign-in with one proof is refused on a pilot account."',
+                  'residual = "Accounts not on the list still sign in as before."', ""]
+    parts += ["[[source]]", 'name = "An invented public guide"', 'licence = "CC0-1.0"', ""]
+    (data / "measures").mkdir(exist_ok=True)
+    (data / "measures" / f"{mitigation}.toml").write_text("\n".join(parts), encoding="utf-8")
+    return Library(data), rules.load(data)
+
+
+def with_harden(rows, document=None):
+    """The response plan with its `harden` rows replaced by (mitigation, [where]) pairs, sealed."""
+    document = fresh() if document is None else document
+    document["handover"]["harden"] = [{"mitigation": m, "name": "x", "techniques": ["T1021.001"], "where": list(w),
+                                       "weakness": "a weakness", "findings": []} for m, w in rows]
+    return sealed(document)
