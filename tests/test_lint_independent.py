@@ -70,6 +70,11 @@ class Words(unittest.TestCase):
             self.assertIn(row["reversible"], lint.REVERSIBLE, path.name)
         self.assertEqual(found, dict(lint.ACTIONS))
 
+    def test_periods(self):
+        data = _toml(DATA / "rules" / "normalize.toml")
+        self.assertEqual(lint.PERIOD_DEFAULT, data["default_days"])
+        self.assertEqual(lint.PERIODS, data["days"])
+
     def test_the_rest_is_the_designs(self):
         self.assertEqual(lint.GATES, ("none", "approve", "two-person"))
         self.assertEqual(lint.EFFECTS, ("read-only", "changes", "destructive"))

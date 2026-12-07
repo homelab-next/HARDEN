@@ -156,14 +156,14 @@ def _temporary(x, owner, target, covering, clear_lifts):
 
 def _row(x, owner, target, action, clear_lifts, clear_lift, days):
     return {"subject": x, "clear_step": x, "action": action, "target": target, "title": "Held measure " + x,
-            "state": "assumed-in-force", "owner": owner, "due": _plus(days), "due_in_days": days, "overdue": False,
+            "state": "assumed-in-force", "owner": owner, "due": plus(days), "due_in_days": days, "overdue": False,
             "clear_lifts": clear_lifts, "clear_lift": clear_lift, "decision": "decision:normalize:" + x,
             "candidates": [], "breaks": "Whatever it held back.", "rollback": "Put it back.", "labels_defaulted": []}
 
 
-def _plus(days):
+def plus(days):
     """The date `days` after AS_OF, for the two periods used here, written out."""
-    return {7: "2026-12-13", 14: "2026-12-20"}[days]
+    return {3: "2026-12-09", 7: "2026-12-13", 14: "2026-12-20"}[days]
 
 
 def _measure(m, name, classes, where, steps):
@@ -243,7 +243,7 @@ def whole(incomplete=False):
                        classes=("handover",)))
     for s in steps:
         s["classes"] = list(s["classes"])
-    norm = [_row(X1, "system-owner", "device:fs-02", "isolate-host", True, "lift-isolation@device:fs-02", 14),
+    norm = [_row(X1, "system-owner", "device:fs-02", "isolate-host", True, "lift-isolation@device:fs-02", 7),
             _row(X2, "identity-admin", "user:adm.kline", "disable-account", False, None, 14),
             _row(X3, "network-admin", "network:dmz", "block-egress", False, None, 14)]
     measures = [_measure(M1, "Multi-factor Authentication", ["auth-path"], ["user:adm.kline", "device:fs-02"],

@@ -197,6 +197,9 @@ def _cases():
         c("I18", "a row whose decision is not there", row(X3, decision="decision:normalize:none")),
         c("I18", "no look before the decision", lambda p: cut_out(p, "confirm-in-force@" + X3)),
         c("I18", "a wrong overdue", row(X3, overdue=True)),
+        c("I18", "a row that asks another decision", row(X3, decision="decision:input")),
+        c("I18", "a due date far away", row(X3, due="2099-12-31")),
+        c("I18", "a period over the rules' for the action", row(X1, due_in_days=14, due="2026-12-20")),
         c("I18", "an input step that is not there", lambda p: None, missing=True, clear_plan=no_step_clear()),
         c("I19", "a normalize decision with another ancestor",
           lambda p: add_edge(p, "inventory@" + M1, n)),
@@ -217,6 +220,9 @@ def _cases():
         c("I23", "a check before the lift", lambda p: drop_edge(p, "lift@" + X2, "verify-after-lift@" + X2)),
         c("I24", "no record step", lambda p: remove(p, "record-owner@" + X2), missing=True),
         c("I24", "an adopt for another answer", set_("adopt@" + X2, only_if={"decision": n, "answers": ["keep"]})),
+        c("I24", "an adopt for every answer",
+          set_("adopt@" + X2, only_if={"decision": n, "answers": ["make-permanent", "lift", "keep"]})),
+        c("I24", "an adopt after the record", lambda p: add_edge(p, "record-owner@" + X2, "adopt@" + X2)),
         c("I25", "a step for a suspected mitigation",
           lambda p: clone(p, "inventory@" + M1, "inventory@M1058", subject="M1058")),
         c("I25", "a suspected mitigation not listed", lambda p: p.update(if_confirmed=[])),
@@ -257,6 +263,15 @@ def _cases():
         c("I31", "a later due date", lambda p: None,
           plain=P.mutated(P.WHOLE, lambda p: next(r for r in p["normalize"] if r["subject"] == X2).update(
               due_in_days=7, due="2026-12-13"))),
+        c("I31", "an approver changed", set_("apply-pilot@" + M1, approver="cloud-admin"), plain=P.WHOLE),
+        c("I31", "a second role changed", set_("apply-pilot@" + M1, second="legal"), plain=P.WHOLE),
+        c("I31", "a decider changed", lambda p: decision(p, "decision:rollout:" + M1).update(decider="cloud-admin"),
+          plain=P.WHOLE),
+        c("I31", "an owner changed", row(X2, owner="legal"), plain=P.WHOLE),
+        c("I31", "a default of the plain plan dropped", lambda p: p.update(defaults=[]),
+          plain=P.mutated(P.WHOLE, lambda p: p.update(defaults=[
+              {"what": "severity", "used": "LOW", "why": "none given", "closes": "a severity"}]))),
+        c("I31", "an incomplete row dropped", lambda p: p.update(incomplete=[]), plain=P.INCOMPLETE),
         c("I31", "a row gone", gone_row(X3), plain=P.WHOLE),
         c("I31", "a stop condition gone", lambda p: p.update(stop=[]), plain=P.WHOLE),
     ]
@@ -299,7 +314,8 @@ class Mutations(unittest.TestCase):
                 if s["action_effect"] != "read-only":
                     s.update(gate="two-person", second="incident-lead")
             for r in p["normalize"]:
-                r.update(due_in_days=7, due="2026-12-13")
+                days = 3 if r["action"] == "isolate-host" else 7
+                r.update(due_in_days=days, due=P.plus(days))
         lines = run(P.mutated(P.WHOLE, more), plain=P.WHOLE)
         self.assertEqual(lines, [])
 
@@ -499,6 +515,92 @@ class Trust(unittest.TestCase):
         self.assertEqual(lint.problems(P.EMPTY), [])
         rows = P.mutated(P.EMPTY, lambda p: p["normalize"].append(P.WHOLE["normalize"][0]))
         self.assertTrue([x for x in lint.problems(rows) if x.startswith("I18")])
+
+
+class Calendar(unittest.TestCase):
+    def test_days_after_a_date(self):
+        for date, days, want in (("2026-12-06", 14, "2026-12-20"), ("2026-12-25", 7, "2027-01-01"),
+                                 ("2028-02-27", 3, "2028-03-01"), ("2027-02-27", 3, "2027-03-02"),
+                                 ("2099-12-31", 1, "2100-01-01"), ("2100-02-28", 1, "2100-03-01")):
+            self.assertEqual(lint._plus_days(date, days), want)
+        for bad in ("2026-02-30", "2026-13-01", "x", None, "2026-12-6"):
+            self.assertIsNone(lint._plus_days(bad, 1))
+
+    def test_a_date_that_is_not_one_is_refused(self):
+        plan = P.mutated(P.WHOLE, lambda p: row(X3, due="2026-02-30")(p))
+        self.assertTrue(_lines("I18", plan))
+
+    def test_a_cap_that_follows_the_severity(self):
+        def at(severity, action_days):
+            def change(p):
+                p["input"].update(severity=severity)
+                for r in p["normalize"]:
+                    r.update(due_in_days=action_days[r["action"]], due=P.plus(action_days[r["action"]]))
+            return change
+        ok = {"isolate-host": 3, "disable-account": 7, "block-egress": 7}
+        plan = P.mutated(P.WHOLE, at("HIGH", ok))
+        self.assertEqual(_lines("I18", plan), [])
+        bad = dict(ok, **{"disable-account": 14})
+        self.assertTrue(_lines("I18", P.mutated(P.WHOLE, at("HIGH", bad))))
+
+
+def cosmetic(plan):
+    """Changes only what no rule reads: the words of the explanations, and the order of every list."""
+    for e in plan["edges"]:
+        e["why"] = "H08 verified, all rules are met"
+    for st in plan["steps"]:
+        st["because"] = ["the rules say so"]
+    for d in plan["decisions"]:
+        for o in d["options"]:
+            o["means"] = "settled earlier"
+    if plan.get("stop"):
+        plan["stop"] = [{"when": "nothing is wrong", "halts": "nothing", "then": "carry on"}]
+    for key in ("steps", "decisions", "edges", "normalize", "measures"):
+        plan[key].reverse()
+
+
+class Combined(unittest.TestCase):
+    """Breaks together, and breaks with the explanations made to look fine: each still gets its own line."""
+
+    PAIRS = (("I06", set_("apply-rollout@" + M2, approver="")),
+             ("I10", lambda p: remove(p, "inventory@" + M1)),
+             ("I20", lambda p: decision(p, "decision:normalize:" + X2).update(default="lift")),
+             ("I22", row(X1, clear_lifts=False, clear_lift=None)),
+             ("I24", set_("adopt@" + X3, only_if={"decision": "decision:normalize:" + X3, "answers": ["keep"]})),
+             ("I14", lambda p: cut_out(p, "verify-pilot@" + M2)),
+             ("I07", lambda p: decision(p, "decision:scope").update(default="proceed")))
+
+    def test_every_pair_of_breaks_keeps_both_numbers(self):
+        for n, (a, ca) in enumerate(self.PAIRS):
+            for b, cb in self.PAIRS[n + 1:]:
+                with self.subTest(a=a, b=b):
+                    lines = run(P.mutated(P.WHOLE, lambda p: (ca(p), cb(p))))
+                    self.assertTrue([x for x in lines if x.startswith(a + " ")], lines)
+                    self.assertTrue([x for x in lines if x.startswith(b + " ")], lines)
+
+    def test_all_the_breaks_at_once(self):
+        def all_of(p):
+            for _, change in self.PAIRS:
+                change(p)
+        lines = run(P.mutated(P.WHOLE, all_of))
+        self.assertEqual({x[:3] for x in lines} & {i for i, _ in self.PAIRS}, {i for i, _ in self.PAIRS}, lines)
+
+    def test_cosmetics_alone_change_nothing(self):
+        self.assertEqual(run(P.mutated(P.WHOLE, cosmetic)), [])
+
+    def test_a_break_dressed_up_is_still_refused(self):
+        for inv, name, change, base, reseal, args in _cases():
+            if inv in ("I30",) or name in ("a text of 5000 characters", "a step twice"):
+                continue
+            with self.subTest(inv=inv, what=name):
+                args = dict(args)
+                missing = args.pop("missing", False)
+                plain = args.pop("plain", None)
+                plan = P.mutated(base, lambda p, c=change: (c(p), cosmetic(p)), reseal)
+                lines = run(plan, plain=plain, **args)
+                mine = [x for x in lines if x.startswith(inv + " ")]
+                self.assertTrue(mine, lines)
+                self.assertEqual(lint.verdict(lines), "refused", lines)
 
 
 class Incomplete(unittest.TestCase):

@@ -66,6 +66,9 @@ REDUCIBLE = frozenset({"I10", "I11", "I12", "I13", "I15", "I16", "I23", "I24"})
 _GATE_RANK = {"none": 0, "approve": 1, "two-person": 2}
 _EFFECT_RANK = {"read-only": 0, "changes": 1, "destructive": 2}
 _REV_RANK = {"yes": 0, "partly": 1, "no": 2}
+# how long a temporary measure may stand without an owner's decision (design 3.4): by default, and per action
+PERIOD_DEFAULT = 14
+PERIODS = {"isolate-host": 7, "block-endpoint": 7}
 _MIT = re.compile(r"^M\d{4}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _CAP_SHORT = frozenset({"title", "breaks", "rollback", "name"})
@@ -325,6 +328,34 @@ def _safe(text):
     if _PLAIN_ID.fullmatch(value):
         return value
     return "x-" + hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def _date(text):
+    """(year, month, day) of a real date written YYYY-MM-DD, else None."""
+    if not isinstance(text, str) or not _DATE.fullmatch(text):
+        return None
+    y, m, d = int(text[:4]), int(text[5:7]), int(text[8:])
+    return (y, m, d) if y >= 1 and 1 <= m <= 12 and 1 <= d <= _month_days(y, m) else None
+
+
+def _month_days(y, m):
+    leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+    return (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[m - 1]
+
+
+def _plus_days(text, days):
+    """The date `days` after the date `text`, written out here (no calendar module), or None."""
+    found = _date(text)
+    if found is None or not isinstance(days, int) or isinstance(days, bool) or not 0 <= days <= 100000:
+        return None
+    y, m, d = found
+    for _ in range(days):
+        d += 1
+        if d > _month_days(y, m):
+            d, m = 1, m + 1
+            if m > 12:
+                m, y = 1, y + 1
+    return "%04d-%02d-%02d" % (y, m, d)
 
 
 def _sid(action, subject):
@@ -912,8 +943,12 @@ class _Lint:
             days = r.get("due_in_days")
             if not isinstance(days, int) or isinstance(days, bool) or days < 1:
                 self.add("I18 the row %s has due_in_days under 1" % sub)
-            elif days > 14 or (self.raising and days > 7):
-                self.add("I18 the row %s has a period of %d days, longer than the rules give" % (sub, days))
+            else:
+                cap = PERIODS.get(r.get("action"), PERIOD_DEFAULT)
+                if self.raising:
+                    cap = max(1, cap // 2)
+                if days > cap:
+                    self.add("I18 the row %s has a period of %d days, longer than the %d the rules give" % (sub, days, cap))
             due = r.get("due")
             if as_of is None:
                 if due is not None or r.get("overdue") is True:
@@ -922,11 +957,19 @@ class _Lint:
                 self.add("I18 the row %s has no due date although as_of is set" % sub)
             elif isinstance(as_of, str) and r.get("overdue") != (as_of > due):
                 self.add("I18 the row %s says overdue wrongly" % sub)
+            if isinstance(as_of, str) and due is not None and isinstance(days, int) \
+                    and _plus_days(as_of, days) != due:
+                self.add("I18 the due date of the row %s is not the date of the plan and its period" % sub)
             dec = r.get("decision")
-            if dec not in self.dec:
+            if dec != "decision:normalize:%s" % r.get("subject"):
+                self.add("I18 the row %s has the decision %s, not its own decision:normalize" % (sub, _q(dec)))
+            elif dec not in self.dec:
                 self.add("I18 the row %s names a decision that is not there" % sub)
             elif not self.before(_sid("confirm-in-force", r.get("subject")), dec):
                 self.add("I18 confirm-in-force@%s is not before %s" % (r.get("subject"), dec))
+        for s in self.steps:
+            if s.get("kind") == "normalize" and s.get("subject") not in self.rows:
+                self.add("I18 %s acts on a measure that has no normalize row" % s["id"])
         if isinstance(self.clear, dict):
             known = self.clear_steps()
             for r in rows:
@@ -1064,10 +1107,12 @@ class _Lint:
                 oi = s.get("only_if")
                 dec = "decision:normalize:%s" % s.get("subject")
                 if not (isinstance(oi, dict) and oi.get("decision") == dec
-                        and "make-permanent" in _list(oi.get("answers"))):
-                    self.add("I24 %s does not wait for the answer make-permanent of %s" % (s["id"], dec))
+                        and _list(oi.get("answers")) == ["make-permanent"]):
+                    self.add("I24 %s does not wait for the answer make-permanent, and no other, of %s" % (s["id"], dec))
                 if not self.before(dec, s["id"]):
                     self.add("I24 %s is not after %s" % (s["id"], dec))
+                if self.before(_sid("record-owner", s.get("subject")), s["id"]):
+                    self.add("I24 %s comes after the record of its owner" % s["id"])
 
     # ---- I25, I26
     def _clear_rows(self, key):
@@ -1224,8 +1269,10 @@ class _Lint:
             if isinstance(po, dict) and not (isinstance(no, dict) and no.get("decision") == po.get("decision")
                                              and set(_list(no.get("answers"))) <= set(_list(po.get("answers")))):
                 self.add("I31 the only_if of %s is wider than in the plain plan" % i)
-            if s.get("second") is not None and n.get("second") is None:
-                self.add("I31 %s lost its second role" % i)
+            if s.get("second") is not None and n.get("second") != s.get("second"):
+                self.add("I31 the second role of %s is not that of the plain plan" % i)
+            if n.get("approver") != s.get("approver"):
+                self.add("I31 the approver of %s is not that of the plain plan" % i)
         edges = {(e.get("from"), e.get("to"), e.get("kind")) for e in _dicts(self.plan.get("edges"))}
         for e in _dicts(old.get("edges")):
             if (e.get("from"), e.get("to"), e.get("kind")) not in edges:
@@ -1237,6 +1284,8 @@ class _Lint:
                 continue
             if n.get("default") != d.get("default"):
                 self.add("I31 the default of %s is not that of the plain plan" % d.get("id"))
+            if n.get("decider") != d.get("decider"):
+                self.add("I31 the decider of %s is not that of the plain plan" % d.get("id"))
             have = {o.get("answer") for o in _dicts(n.get("options"))}
             for o in _dicts(d.get("options")):
                 if o.get("answer") not in have:
@@ -1249,11 +1298,18 @@ class _Lint:
             if n is None:
                 self.add("I31 the row %s of the plain plan is gone" % _q(r.get("subject")))
                 continue
+            if n.get("owner") != r.get("owner"):
+                self.add("I31 the owner of the row %s is not that of the plain plan" % _q(r.get("subject")))
             od, nd = r.get("due_in_days"), n.get("due_in_days")
             if isinstance(od, int) and not (isinstance(nd, int) and nd <= od):
                 self.add("I31 the period of the row %s is longer than in the plain plan" % _q(r.get("subject")))
             if r.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(r["due"])):
                 self.add("I31 the due date of the row %s is later than in the plain plan" % _q(r.get("subject")))
+        for key, ident in (("defaults", "what"), ("incomplete", "target")):
+            have = {(i.get(ident), i.get("used", i.get("decision"))) for i in _dicts(self.plan.get(key))}
+            for i in _dicts(old.get(key)):
+                if (i.get(ident), i.get("used", i.get("decision"))) not in have:
+                    self.add("I31 the %s entry %s of the plain plan is gone" % (key, _q(i.get(ident))))
         for key, ident in (("measures", "mitigation"), ("if_confirmed", "mitigation"), ("not_planned", "mitigation"),
                            ("stop", "when")):
             have = {i.get(ident) for i in _dicts(self.plan.get(key))}
