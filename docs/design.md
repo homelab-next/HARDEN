@@ -752,13 +752,14 @@ that holds one; the linter refuses one that is shown, in any text (I30). Same ma
 
 ### 6.3 The other classes: the same rule
 
-Every class of the screen has its list here, and **only** these lists. The linter refuses a shown text that holds a
+Every class of the screen has its list here. **The planner must withhold at least these lists and may withhold more** (the planner-only extras in `rules/danger.toml`, `[[extra]]`, exist and are accepted by the linter when the planner has withheld them; an extra may only withhold, never make the linter refuse, and it applies wherever the planner's reader screens, a pack's `how` included). The linter refuses a shown text that holds a
 pattern of the classes it refuses (I30: every class but `command-shape`; `command-shape` also in `do`, `title` and a
 question) and nothing else but a control or format character; it accepts a text the reader withheld
 (`[withheld: <class>]`, replaced by a space before matching). The planner's reader, the pack's reader (7) and
-`rules/danger.toml` hold exactly these lists for each class, in this order (`grants-access` is its block and then the
-`grants-everyone` block of 6.2), matched as 6.1 matches. No pattern may be added to one side alone: the linter's lists are
-tested against these blocks, and the planner's data against the linter's lists. A text the planner withholds is
+`rules/danger.toml` hold these lists for each class, in this order (`grants-access` is its block and then the
+`grants-everyone` block of 6.2), matched as 6.1 matches, and may hold more. No pattern of the linter is missing from the
+planner's: the linter's lists are tested against these blocks, and the planner's data against the linter's lists (the
+planner's extras are the only rows the planner's data holds beyond them). A text the planner withholds is
 therefore never refused by the linter, and a dangerous text it fails to withhold is refused there, never served.
 **Every text that reaches the plan is screened by these lists after it is complete**: a weakness is screened again after
 its sentences are joined, and a pack's `how`, `window` and holder are screened as the reader screens (an item that
@@ -1087,7 +1088,7 @@ Exact names, for the side that writes the plan and reads the input. Each line is
 6. **The plain plan (I31, I04).** The caller always builds the plain plan (the plan made from the same input and flags
    without a pack; with no pack, the plan itself) and passes it as `plain` to the linter, whatever the plan says of a
    `context` block. A step's `second` is never its `approver`.
-7. **One screen (I30, 6.1 to 6.3).** `rules/danger.toml` holds exactly the lists of 6.1 to 6.3, class by class, in order;
+7. **One screen (I30, 6.1 to 6.3).** `rules/danger.toml` holds at least the lists of 6.1 to 6.3, class by class, in order (planner-only extras may follow);
    the joined weakness and every pack text are screened by them after joining; a pack item that fails is left out and
    named under `context.refused`, never a reason to refuse the plan.
 8. **Lines (design 5.1).** Whatever the linter's lines say reaches the CLI, MCP and Markdown as one line each, never

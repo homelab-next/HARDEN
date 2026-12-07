@@ -32,7 +32,7 @@ Dated 2026-12-06.
 ## Review B3 rulings (2026-12-07)
 
 - **One screen for command shapes (B3-1).** The linter's command-shape patterns are the single list (design 6.1); the
-  planner's reader and `rules/danger.toml` hold exactly them. A text that holds one is withheld, never a reason to
+  planner's reader and `rules/danger.toml` hold at least them (planner-only extras only withhold more). A text that holds one is withheld, never a reason to
   refuse the plan; the linter accepts a withheld text and refuses only a shape that is shown. The planner never writes
   an input ID into a question.
 - **Giving everyone administrator rights is a weakening phrase (design 6.2),** in either order of its words.
@@ -75,7 +75,7 @@ Dated 2026-12-06.
   the approver of a step is never its second person (I04, I31).
 - **The whole screen is one list in the design (final gate, H2).** Design 6.1 to 6.3 state every class's patterns as
   fenced blocks; the linter's lists equal them, and the planner's reader, the pack's reader and `rules/danger.toml` hold
-  exactly them. The linter refuses only what they match; what the reader withholds it accepts. A joined weakness and a
+  at least them, and the planner may withhold more (design 6.3). The linter refuses only what they match; what the reader withholds it accepts. A joined weakness and a
   pack item are screened by the same lists, and an item that fails is left out of the pack, never a reason to refuse
   the plan.
 - **A lint line never carries the plan's text (final gate, M1).** Values are shown by the design's vocabulary, a number
@@ -100,4 +100,5 @@ Dated 2026-12-06.
   value (I04, I31); "reviewed by the CISO" or another case is refused like any unknown word.
 - **The hold sentence, the known actions, a damaged declaration (confirming gate, F4 to F6).** The question of a held lift
   holds the design's sentence (I22). An action word the design's list does not know has the shortest period, and a
-  `declaration` that is present and no object reads CRITICAL like a null severity (I18, I05).
+  `declaration` that is present and no object reads CRITICAL like a null severity (I18, I05). The planner's screen may
+  withhold more than the design's lists (6.3).
