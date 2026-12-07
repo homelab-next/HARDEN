@@ -9,6 +9,7 @@ import json
 from . import contract
 
 CAP = 300
+READER = ("text-cut", "not-a-text", "hashed-id")
 
 
 def _t(value):
@@ -42,7 +43,8 @@ def markdown(plan):
         out += ["# INCOMPLETE PLAN", "",
                 "This plan is not whole. Each item below is missing something, and the decision named stands before what "
                 "waits for it, and before the hand-over. Nothing that waits is to be taken until a person has answered.", ""]
-        out += [f"- {_c(r['target'])}: {_c(r['lacks'])} (decide at {_c(r['decision'])})" for r in plan["incomplete"]]
+        out += [f"- {_c(r['target'])}: {_c(r['lacks'])}" + (f"; also {_list(r['also'])}" if r.get("also") else "")
+                + f" (decide at {_c(r['decision'])})" for r in plan["incomplete"]]
         out.append("")
     weakest = plan["standing"]["weakest"]
     out += ["# Hardening plan", "",
@@ -53,9 +55,15 @@ def markdown(plan):
             f"minimum status of content: {_c(plan['min_status'])}",
             f"- response plan: {_c(info['clear_plan_sha256'] or 'none')}; hash checked: {info['clear_plan_hash_ok']}; "
             f"record confirmed: {info['record_confirmed']}; severity {_c(info['severity'])}", ""]
-    if plan["defaults"]:
+    changed = [d for d in plan["defaults"] if d["what"] in READER]
+    if changed:
+        out += ["## What the reader changed", "",
+                "Each is a text or an ID of the response plan that was cut, was no text, or is shown as a hash.", ""]
+        out += [f"- {_c(d['what'])}: {_c(d['used'])} ({_c(d['why'])})" for d in changed]
+        out.append("")
+    if len(changed) < len(plan["defaults"]):
         out += ["## Defaults used", ""]
-        out += [f"- {_c(d['what'])}: {_c(d['used'])} ({_c(d['why'])})" for d in plan["defaults"]]
+        out += [f"- {_c(d['what'])}: {_c(d['used'])} ({_c(d['why'])})" for d in plan["defaults"] if d["what"] not in READER]
         out.append("")
     if plan["normalize"]:
         waits = {c["clear_step"]: c["wait_for"] for c in plan["handover"]["clear"]}
@@ -72,8 +80,14 @@ def markdown(plan):
                 lift = "nothing lifts it but this plan"
             if r["clear_lifts"] and waits.get(r["subject"]):
                 lift += f"; ask the response plan to hold its lift until {_list(waits[r['subject']])} are done"
+            offered = bool(r["candidates"]) and not r["clear_lifts"]       # `replace` is an option only then
+            cover = (f"Candidates to replace it: {_list(r['candidates'])}" if offered
+                     else f"Covering measures: {_list(r['candidates'])}")
+            said = [f"labels not stated (defaulted): {_list(r['labels_defaulted'])}"] if r["labels_defaulted"] else []
+            held = [k for k in ("title", "breaks", "rollback") if str(r[k]).startswith("[withheld:")]
+            said += [f"withheld: {_list(held)}"] if held else []
             out.append(f"- {_c(r['subject'])}: owner `{r['owner']}`, {due}{late}; {lift}; decision {_c(r['decision'])}; "
-                       f"default: keep in force. Candidates to replace it: {_list(r['candidates'])}")
+                       f"default: keep in force. {cover}" + "".join(f"; {x}" for x in said))
             out.append(f"  - title (data): {_c(r['title'])}; breaks (data): {_c(r['breaks'])}; rollback (data): {_c(r['rollback'])}")
         out.append("")
     if plan["measures"]:
@@ -94,7 +108,7 @@ def markdown(plan):
     for d in plan["decisions"]:
         out.append(f"- {_c(d['id'])} ({d['decider']}): {_c(d['question'])} Default: {_c(d['default'])}.")
         for o in d["options"]:
-            out.append(f"  - {_c(o['answer'])}: {_c(o['means'])} Opens: {_list(o['unblocks'])}")
+            out.append(f"  - {_c(o['answer'])}: {_c(o['means'])} Directly after: {_list(o['unblocks'])}")
     out += ["", "## Steps, in order of wave", ""]
     for s in plan["steps"]:
         after = f"; after {_list(s['after'])}" if s["after"] else ""
@@ -102,8 +116,9 @@ def markdown(plan):
         second = f" and `{s['second']}`" if s["second"] else ""
         out.append(f"- wave {s['wave']}: {_c(s['id'])} {_c(s['title'])} ({s['action_effect']}, reversible {s['reversible']}); "
                    f"gate `{s['gate']}`: `{s['approver']}`{second}{after}{only}")
+        out.append(f"  - do: {_c(s['do'])}")
         if s["action_effect"] != "read-only":
-            out += [f"  - do: {_c(s['do'])}", f"  - breaks: {_c(s['breaks'])}", f"  - rollback: {_c(s['rollback'])}",
+            out += [f"  - breaks: {_c(s['breaks'])}", f"  - rollback: {_c(s['rollback'])}",
                     f"  - verify: {_c(s['verify']['text'])}"]
     out += ["", "## Stop when", ""]
     out += [f"- {_c(c['when'])}: halts {_c(c['halts'])}; then {_c(c['then'])}" for c in plan["stop"]]

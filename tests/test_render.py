@@ -41,6 +41,48 @@ class Spans(unittest.TestCase):
             self.assertIn(f"`{s['id']}` `{s['title']}`", shown)
 
 
+class TheRowAndTheSteps(unittest.TestCase):
+    def test_every_step_shows_what_it_does_the_read_only_ones_too(self):
+        found = planned()
+        shown = render.markdown(found)
+        lock = next(s for s in found["steps"] if s["action"] == "lockout-check")
+        self.assertEqual(lock["action_effect"], "read-only")
+        for s in found["steps"]:
+            self.assertIn(f"  - do: `{s['do']}`", shown, s["id"])
+
+    def test_a_decision_lists_what_comes_directly_after_and_not_what_it_holds(self):
+        shown = render.markdown(planned())
+        self.assertNotIn("Opens:", shown)
+        self.assertIn("Directly after:", shown)
+
+    def test_candidates_are_printed_only_where_replace_is_offered(self):
+        found = planned()
+        shown = render.markdown(found)
+        for r in found["normalize"]:
+            line = next(l for l in shown.splitlines() if l.startswith(f"- `{r['subject']}`"))
+            offered = bool(r["candidates"]) and not r["clear_lifts"]
+            self.assertEqual("Candidates to replace it:" in line, offered, r["subject"])
+            self.assertEqual("Covering measures:" in line, not offered, r["subject"])
+
+    def test_a_defaulted_label_and_a_withheld_text_are_shown_on_the_row(self):
+        def edit(d):
+            s = temporary_step(d)
+            s.update(title="Block access to update.sh", breaks=["a", "b"])
+            del s["approver"]
+        found = planned(edit)
+        shown = render.markdown(found)
+        r = next(r for r in found["normalize"] if r["subject"] == temporary_step(fresh())["id"])
+        line = next(l for l in shown.splitlines() if l.startswith(f"- `{r['subject']}`"))
+        self.assertIn("labels not stated (defaulted): `approver`, `breaks`", line)
+        self.assertIn("withheld: `title`", line)
+
+    def test_what_the_reader_changed_is_said(self):
+        found = planned(lambda d: temporary_step(d).update(title="word " * 100))
+        shown = render.markdown(found)
+        self.assertIn("## What the reader changed", shown)
+        self.assertIn("text-cut", shown)
+
+
 class WhatAPersonPasses(unittest.TestCase):
     def test_a_changing_step_shows_what_it_does_breaks_rolls_back_and_how_it_is_verified(self):
         found = planned()
