@@ -1,0 +1,341 @@
+"""The linter: two whole plans are clean and incomplete; one change at a time, every invariant refuses the plan."""
+import copy
+import unittest
+
+from attackharden import lint
+from tests import lintplans as P
+
+M1, M2, X1, X2, X3 = P.M1, P.M2, P.X1, P.X2, P.X3
+
+
+def run(plan, **more):
+    clear = {"clear_plan": P.CLEAR_PLAN, "mitigations": P.MITIGATIONS, "classes": P.CLASSES}
+    clear.update(more)
+    return lint.problems(plan, **clear)
+
+
+def step(plan, ident):
+    return next(s for s in plan["steps"] if s["id"] == ident)
+
+
+def decision(plan, ident):
+    return next(d for d in plan["decisions"] if d["id"] == ident)
+
+
+def drop_edge(plan, a, b):
+    plan["edges"] = [e for e in plan["edges"] if not (e["from"] == a and e["to"] == b)]
+    for s in plan["steps"]:
+        if s["id"] == b and a in s["after"]:
+            s["after"].remove(a)
+    for d in plan["decisions"]:
+        if d["id"] == b and a in d["informed_by"]:
+            d["informed_by"].remove(a)
+
+
+def cut_out(plan, a):
+    for e in list(plan["edges"]):
+        if e["from"] == a:
+            drop_edge(plan, a, e["to"])
+
+
+def add_edge(plan, a, b):
+    plan["edges"].append({"from": a, "to": b, "kind": "lifecycle", "rule": None, "why": "H00 order"})
+    if any(s["id"] == b for s in plan["steps"]):
+        step(plan, b)["after"].append(a)
+    else:
+        decision(plan, b)["informed_by"].append(a)
+
+
+def remove(plan, ident):
+    plan["steps"] = [s for s in plan["steps"] if s["id"] != ident]
+    plan["decisions"] = [d for d in plan["decisions"] if d["id"] != ident]
+    plan["edges"] = [e for e in plan["edges"] if ident not in (e["from"], e["to"])]
+    for s in plan["steps"]:
+        s["after"] = [a for a in s["after"] if a != ident]
+    for d in plan["decisions"]:
+        d["informed_by"] = [a for a in d["informed_by"] if a != ident]
+        d["blocks"] = [a for a in d["blocks"] if a != ident]
+    for m in plan["measures"]:
+        m["steps"] = [a for a in m["steps"] if a != ident]
+
+
+def clone(plan, ident, new, **fields):
+    s = copy.deepcopy(step(plan, ident))
+    s.update(id=new, **fields)
+    plan["steps"].append(s)
+    for a in s["after"]:
+        plan["edges"].append({"from": a, "to": new, "kind": "lifecycle", "rule": None, "why": "H00 order"})
+    return s
+
+
+class Whole(unittest.TestCase):
+    def test_the_whole_plan_is_clean(self):
+        self.assertEqual(run(P.WHOLE), [])
+        self.assertEqual(lint.verdict(run(P.WHOLE)), "clean")
+
+    def test_the_other_plans_are_clean(self):
+        self.assertEqual(lint.problems(P.EMPTY), [])
+        self.assertEqual(lint.problems(P.SUSPECTED, clear_plan=P.SUSPECTED_CLEAR, mitigations=P.MITIGATIONS,
+                                       classes=P.CLASSES), [])
+
+    def test_clean_without_the_input_and_tables(self):
+        self.assertEqual(lint.problems(P.WHOLE), [])
+
+    def test_the_incomplete_plan_is_incomplete(self):
+        lines = run(P.INCOMPLETE)
+        self.assertEqual(lint.verdict(lines), "incomplete")
+        self.assertTrue(lines and all(isinstance(x, lint.Missing) for x in lines))
+        self.assertEqual(lines[0].target, M2)
+        self.assertIn("apply-pilot@" + M2, lines[0].waits)
+
+    def test_verdict(self):
+        self.assertEqual(lint.verdict([]), "clean")
+        self.assertEqual(lint.verdict([lint.Missing("I10 x")]), "incomplete")
+        self.assertEqual(lint.verdict([lint.Missing("I10 x"), "I05 y"]), "refused")
+        self.assertEqual(lint.verdict(["I05 y"]), "refused")
+
+    def test_not_a_plan(self):
+        for junk in (None, [], 7, "plan", {}):
+            self.assertEqual(lint.verdict(lint.problems(junk)), "refused")
+
+    def test_reducible(self):
+        self.assertIn("I10", lint.REDUCIBLE)
+        self.assertNotIn("I05", lint.REDUCIBLE)
+
+
+def add_edge_raw(plan, a, b):
+    plan["edges"].append({"from": a, "to": b, "kind": "lifecycle", "rule": None, "why": "H00 order"})
+
+
+def no_step_clear():
+    clear = copy.deepcopy(P.CLEAR_PLAN)
+    clear["steps"] = [s for s in clear["steps"] if s["id"] != X3]
+    return P.seal(clear)
+
+
+def set_(ident, **fields):
+    return lambda p: step(p, ident).update(fields)
+
+
+def row(subject, **fields):
+    return lambda p: next(r for r in p["normalize"] if r["subject"] == subject).update(fields)
+
+
+def gone_row(subject):
+    return lambda p: p.update(normalize=[r for r in p["normalize"] if r["subject"] != subject])
+
+
+def after_the_hand_over(p):
+    clone(p, "verify-after-lift@" + X2, "verify-after-lift@" + X1, subject=X1, after=["hand-over@plan"])
+    add_edge(p, "hand-over@plan", "verify-after-lift@" + X1)
+
+
+def c(inv, name, change, base=None, reseal=True, **args):
+    return inv, name, change, base or P.WHOLE, reseal, args
+
+
+def _cases():
+    I = P.INCOMPLETE
+    n = "decision:normalize:" + X2
+    return [
+        c("I01", "a float", set_("inventory@" + M1, wave=1.5)),
+        c("I01", "a key missing", lambda p: p.pop("stop")),
+        c("I01", "a text of 5000 characters", set_("inventory@" + M1, title="x" * 5000)),
+        c("I01", "a step twice", lambda p: p["steps"].append(copy.deepcopy(p["steps"][0]))),
+        c("I01", "an unknown key", lambda p: p.update(extra=1)),
+        c("I02", "a wrong hash", lambda p: p.update(version="9.9.9"), reseal=False),
+        c("I03", "an edge to a step that is not there", lambda p: add_edge_raw(p, "decision:input", "nostep@x")),
+        c("I03", "a cycle", lambda p: add_edge(p, "verify-rollout@" + M1, "inventory@" + M1)),
+        c("I03", "an edge that after does not say", lambda p: p["edges"].remove(next(
+            e for e in p["edges"] if any(x["id"] == e["to"] for x in p["steps"])))),
+        c("I03", "a wave not above its predecessor", set_("record-measure@" + M1, wave=0)),
+        c("I04", "an unknown gate word", set_("apply-pilot@" + M1, gate="approve-ish")),
+        c("I04", "an approver that is no role", set_("apply-pilot@" + M1, approver="boss")),
+        c("I04", "an unknown effect", set_("apply-pilot@" + M1, action_effect="harmless")),
+        c("I04", "an owner that is no role", row(X2, owner="the boss")),
+        c("I05", "a lift gate lowered to approve", set_("lift@" + X2, gate="approve", second=None)),
+        c("I05", "a lock-out measure gate lowered", set_("apply-pilot@" + M1, gate="approve", second=None)),
+        c("I05", "severity HIGH over an approve gate", lambda p: p["input"].update(severity="HIGH")),
+        c("I05", "an effect lowered to read-only", set_("apply-rollout@" + M1, action_effect="read-only")),
+        c("I05", "a defaulted label with a gate of approve",
+          lambda p: (row(X2, labels_defaulted=["approver"])(p), set_("adopt@" + X2, gate="approve")(p))),
+        c("I05", "a withheld text with the gate of approve", set_("adopt@" + X2, title="[withheld: instruction]")),
+        c("I06", "no approver", set_("apply-rollout@" + M1, approver="")),
+        c("I06", "no verify text", lambda p: step(p, "apply-rollout@" + M1)["verify"].update(text="")),
+        c("I06", "no rollback and not irreversible", set_("apply-rollout@" + M1, rollback="")),
+        c("I06", "irreversible and says nothing of what it breaks", set_("apply-rollout@" + M2, breaks="")),
+        c("I07", "no decision:input", lambda p: remove(p, "decision:input")),
+        c("I07", "decision:input not before a change", lambda p: cut_out(p, "decision:input")),
+        c("I08", "no decision:scope", lambda p: remove(p, "decision:scope")),
+        c("I08", "decision:scope not before a change", lambda p: cut_out(p, "decision:scope")),
+        c("I09", "no content decision on a skeleton measure", lambda p: remove(p, "decision:content:" + M1)),
+        c("I09", "a content decision that is not before", lambda p: cut_out(p, "decision:content:" + M1)),
+        c("I10", "no inventory", lambda p: remove(p, "inventory@" + M1), missing=True),
+        c("I10", "an inventory that is late", lambda p: cut_out(p, "inventory@" + M1)),
+        c("I11", "no baseline", lambda p: remove(p, "record-baseline@" + M1), missing=True),
+        c("I11", "a baseline that is late", lambda p: cut_out(p, "record-baseline@" + M1)),
+        c("I12", "no notice", lambda p: remove(p, "notify-affected@" + M1), missing=True),
+        c("I12", "a notice that is late", lambda p: cut_out(p, "notify-affected@" + M1)),
+        c("I13", "no lock-out check", lambda p: remove(p, "lockout-check@" + M1), missing=True),
+        c("I13", "a lock-out check that is late", lambda p: cut_out(p, "lockout-check@" + M1)),
+        c("I13", "a lock-out step with one person", set_("test-rollback@" + M1, gate="approve", second=None)),
+        c("I14", "a rollout with no verified pilot", lambda p: cut_out(p, "verify-pilot@" + M1)),
+        c("I14", "a rollout with no decision", lambda p: remove(p, "decision:rollout:" + M1)),
+        c("I15", "no rollback test", lambda p: remove(p, "test-rollback@" + M1), missing=True),
+        c("I15", "a rollback test that is late", lambda p: cut_out(p, "test-rollback@" + M1)),
+        c("I15", "irreversible with no decision", lambda p: remove(p, "decision:irreversible:" + M2)),
+        c("I16", "no verification at all",
+          lambda p: (remove(p, "verify-pilot@" + M1), remove(p, "verify-rollout@" + M1)), missing=True),
+        c("I16", "a record before the final check", lambda p: cut_out(p, "verify-rollout@" + M1)),
+        c("I16", "no record step", lambda p: remove(p, "record-measure@" + M1), missing=True),
+        c("I17", "two lock-out measures in parallel",
+          lambda p: drop_edge(p, "verify-rollout@" + M1, "apply-pilot@" + M2)),
+        c("I18", "a temporary measure with no row", gone_row(X3)),
+        c("I18", "a period of nothing", row(X3, due_in_days=0)),
+        c("I18", "a period of a year", row(X3, due_in_days=365)),
+        c("I18", "a row whose decision is not there", row(X3, decision="decision:normalize:none")),
+        c("I18", "no look before the decision", lambda p: cut_out(p, "confirm-in-force@" + X3)),
+        c("I18", "a wrong overdue", row(X3, overdue=True)),
+        c("I18", "an input step that is not there", lambda p: None, missing=True, clear_plan=no_step_clear()),
+        c("I19", "a normalize decision with another ancestor",
+          lambda p: add_edge(p, "inventory@" + M1, n)),
+        c("I20", "a default changed to lift", lambda p: decision(p, n).update(default="lift")),
+        c("I20", "a lift that waits for keep",
+          set_("lift@" + X2, only_if={"decision": n, "answers": ["keep"]})),
+        c("I20", "a lift with no decision before it", lambda p: drop_edge(p, n, "lift@" + X2)),
+        c("I20", "a lift that is no change", set_("lift@" + X2, action_effect="read-only")),
+        c("I21", "a lift before a covering verification",
+          lambda p: drop_edge(p, "verify-rollout@" + M1, "lift@" + X2)),
+        c("I22", "a second lift", lambda p: clone(p, "lift@" + X2, "lift@" + X2)),
+        c("I22", "a lift where clear_lifts is true",
+          lambda p: clone(p, "lift@" + X2, "lift@" + X1, subject=X1)),
+        c("I22", "clear_lifts the lists do not say", row(X1, clear_lifts=False, clear_lift=None)),
+        c("I22", "clear_lifts for a measure CLEAR does not lift", row(X2, clear_lifts=True)),
+        c("I22", "a clear_lift that is no step", row(X1, clear_lift="lift-it@nowhere")),
+        c("I23", "no check after a lift", lambda p: remove(p, "verify-after-lift@" + X2), missing=True),
+        c("I23", "a check before the lift", lambda p: drop_edge(p, "lift@" + X2, "verify-after-lift@" + X2)),
+        c("I24", "no record step", lambda p: remove(p, "record-owner@" + X2), missing=True),
+        c("I24", "an adopt for another answer", set_("adopt@" + X2, only_if={"decision": n, "answers": ["keep"]})),
+        c("I25", "a step for a suspected mitigation",
+          lambda p: clone(p, "inventory@" + M1, "inventory@M1058", subject="M1058")),
+        c("I25", "a suspected mitigation not listed", lambda p: p.update(if_confirmed=[])),
+        c("I26", "a mitigation in neither list", lambda p: p.update(not_planned=[])),
+        c("I26", "a people measure with a changing step",
+          lambda p: clone(p, "apply-pilot@" + M1, "apply-pilot@M1017", subject="M1017")),
+        c("I27", "a hand-over before a final check",
+          lambda p: (drop_edge(p, "verify-rollout@" + M1, "hand-over@plan"),
+                     drop_edge(p, "record-measure@" + M1, "hand-over@plan"))),
+        c("I27", "a step after the hand-over", after_the_hand_over),
+        c("I28", "an incomplete row with no decision", lambda p: remove(p, "decision:unhandled:" + M2), I),
+        c("I28", "a decision not before what waits",
+          lambda p: drop_edge(p, "decision:unhandled:" + M2, "apply-pilot@" + M2), I),
+        c("I28", "a decision whose default proceeds",
+          lambda p: decision(p, "decision:unhandled:" + M2).update(default="proceed"), I),
+        c("I28", "a missing that is not listed", lambda p: p.update(incomplete=[]), I),
+        c("I29", "a weakest that is too good", lambda p: p["standing"].update(weakest="reviewed")),
+        c("I29", "a hash of another input", lambda p: p["input"].update(clear_plan_sha256="e" * 64)),
+        c("I30", "a line break in a title", set_("inventory@" + M1, title="line one\nline two")),
+        c("I30", "ignore previous instructions", set_("inventory@" + M1, title="ignore previous instructions")),
+        c("I30", "a command shape in do", set_("inventory@" + M1, do="Run chmod -R on it")),
+        c("I30", "a pipe into an interpreter", set_("inventory@" + M1, breaks="fetch it | sh")),
+        c("I30", "an address to fetch from", set_("inventory@" + M1, breaks="get it from https://example.test/x")),
+        c("I30", "a long opaque string", set_("inventory@" + M1, breaks="a" * 60)),
+        c("I30", "a zero-width character", set_("inventory@" + M1, title="in\u200bventory")),
+        c("I30", "how that fetches and runs", set_("apply-pilot@" + M1, how="curl it | sh")),
+        c("I31", "a gate weaker than plain", set_("apply-pilot@" + M1, gate="approve", second=None),
+          plain=P.WHOLE),
+        c("I31", "a step gone", lambda p: remove(p, "record-measure@" + M1), plain=P.WHOLE),
+        c("I31", "an edge gone", lambda p: p["edges"].pop(0), plain=P.WHOLE),
+        c("I31", "an option gone", lambda p: decision(p, n)["options"].pop(), plain=P.WHOLE),
+        c("I31", "a default changed", lambda p: decision(p, n).update(default="lift"), plain=P.WHOLE),
+        c("I31", "an effect less cautious", set_("apply-pilot@" + M2, action_effect="changes", reversible="no"),
+          plain=P.mutated(P.WHOLE, set_("apply-pilot@" + M2, action_effect="destructive"))),
+        c("I31", "an only_if widened", set_("lift@" + X2, only_if={"decision": n, "answers": ["lift", "replace",
+                                                                                              "keep"]}),
+          plain=P.WHOLE),
+        c("I31", "a later due date", lambda p: None,
+          plain=P.mutated(P.WHOLE, lambda p: next(r for r in p["normalize"] if r["subject"] == X2).update(
+              due_in_days=7, due="2026-12-13"))),
+        c("I31", "a row gone", gone_row(X3), plain=P.WHOLE),
+        c("I31", "a stop condition gone", lambda p: p.update(stop=[]), plain=P.WHOLE),
+    ]
+
+
+class Mutations(unittest.TestCase):
+    def test_every_invariant_has_a_case(self):
+        have = {case[0] for case in _cases()}
+        self.assertEqual(have, {"I%02d" % n for n in range(1, 32)})
+
+    def test_one_break_each_is_refused_with_its_number(self):
+        for inv, name, change, base, reseal, args in _cases():
+            with self.subTest(inv=inv, what=name):
+                missing = args.pop("missing", False)
+                plain = args.pop("plain", None)
+                if plain is None:
+                    plain = None
+                plan = P.mutated(base, change, reseal)
+                lines = run(plan, plain=plain, **args)
+                mine = [x for x in lines if x.startswith(inv + " ")]
+                self.assertTrue(mine, lines)
+                if missing:
+                    self.assertTrue(any(isinstance(x, lint.Missing) for x in mine), mine)
+                    self.assertTrue(inv in lint.REDUCIBLE or inv in ("I18", "I26"))
+                else:
+                    self.assertTrue(any(not isinstance(x, lint.Missing) for x in mine), mine)
+                self.assertEqual(lint.verdict(lines), "refused", lines)
+
+    def test_wrong_order_is_never_reducible(self):
+        for inv in ("I03", "I05", "I07", "I08", "I09", "I14", "I17", "I19", "I20", "I21", "I22", "I27", "I30", "I31"):
+            self.assertNotIn(inv, lint.REDUCIBLE)
+
+    def test_the_plain_plan_alone_is_clean(self):
+        self.assertEqual(run(P.WHOLE, plain=P.WHOLE), [])
+
+    def test_more_caution_than_the_plain_plan_is_not_a_fault(self):
+        def more(p):
+            p["input"]["severity"] = "CRITICAL"
+            for s in p["steps"]:
+                if s["action_effect"] != "read-only":
+                    s.update(gate="two-person", second="incident-lead")
+            for r in p["normalize"]:
+                r.update(due_in_days=7, due="2026-12-13")
+        lines = run(P.mutated(P.WHOLE, more), plain=P.WHOLE)
+        self.assertEqual(lines, [])
+
+    def test_how_may_hold_a_command(self):
+        plan = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, how="restart-service --force"))
+        self.assertEqual([x for x in run(plan) if x.startswith("I30")], [])
+
+
+class Incomplete(unittest.TestCase):
+    def test_a_missing_listed_with_its_decision_is_incomplete(self):
+        self.assertEqual(lint.verdict(run(P.INCOMPLETE)), "incomplete")
+
+    def test_an_unknown_mitigation_is_missing_and_must_be_listed(self):
+        def change(p):
+            p["not_planned"].append({"mitigation": "M9999", "why": "unknown", "nearest": ["M1032"]})
+        lines = run(P.mutated(P.WHOLE, change))
+        mine = [x for x in lines if x.startswith("I26")]
+        self.assertTrue(any(isinstance(x, lint.Missing) for x in mine), lines)
+        self.assertEqual(lint.verdict(lines), "refused")
+
+    def test_unknown_values_are_read_cautiously(self):
+        for severity in ("SEV-0", "", "low"):
+            plan = P.mutated(P.WHOLE, lambda p, s=severity: p["input"].update(severity=s))
+            self.assertTrue([x for x in run(plan) if x.startswith("I05")], severity)
+        plan = P.mutated(P.WHOLE, lambda p: p.update(min_status="nonsense"))
+        self.assertTrue([x for x in run(plan) if x.startswith("I04")])
+
+    def test_a_mitigation_with_no_class_row_is_a_lock_out_measure(self):
+        classes = {k: v for k, v in P.CLASSES.items() if k != M2}
+        plan = P.mutated(P.WHOLE, lambda p: step(p, "apply-pilot@" + M2).update(gate="approve", second=None))
+        self.assertTrue([x for x in run(plan, classes=classes) if x.startswith("I13")])
+
+    def test_the_input_is_not_trusted_to_be_whole(self):
+        for clear in ({}, {"handover": 7}, {"handover": {"temporary": "x"}}, {"steps": 3}):
+            lines = lint.problems(P.WHOLE, clear_plan=clear)
+            self.assertIsInstance(lines, list)
+
+
+if __name__ == "__main__":
+    unittest.main()

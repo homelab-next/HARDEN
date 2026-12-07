@@ -1,0 +1,1154 @@
+"""The independent linter of a harden-plan/1 document.
+
+Written from the design's rules (H01 to H24) and invariants (I01 to I31) alone. It imports nothing of the package and
+shares no helper with the planner: every word it knows is written out here a second time, and a test compares them
+with the data files. It is a pure function of its arguments: it reads no file, no clock and no environment.
+
+`problems(plan, ...)` returns one line per fault, each starting with its invariant's number. A `Missing` line says that
+no step at all does what the invariant asks (a plan may be served incomplete behind a decision); every other line is a
+wrong order or a wrong shape, and refuses the plan.
+"""
+
+import hashlib
+import json
+import re
+import unicodedata
+
+# ---------------------------------------------------------------- the words, written out a second time
+
+EFFECTS = ("read-only", "changes", "destructive")
+REVERSIBLE = ("yes", "partly", "no")
+GATES = ("none", "approve", "two-person")
+ROLES = ("incident-lead", "system-owner", "identity-admin", "network-admin", "cloud-admin", "forensics", "legal",
+         "executive", "public-affairs", "hr", "provider")
+SEVERITIES = ("LOW", "MODERATE", "HIGH", "CRITICAL")
+RAISING = ("HIGH", "CRITICAL")
+STATUSES = ("skeleton", "external", "rejected", "drafted", "reviewed", "tested")
+STATUS_RANK = {"skeleton": 0, "external": 0, "rejected": 0, "drafted": 1, "reviewed": 2, "tested": 3}
+KINDS = ("coordinate", "normalize", "halt")
+PHASES = ("coordinate", "normalize", "prepare", "pilot", "rollout", "verify", "record", "handover")
+CLASSES = ("auth-path", "network-path", "execution-control", "data-protection", "maintenance", "cloud", "people",
+           "no-measure")
+LOCKOUT = ("auth-path", "network-path")
+ANSWERS = ("make-permanent", "replace", "lift", "keep", "lifted-by-clear")
+EDGE_KINDS = ("rule", "lifecycle", "decision")
+# action -> (kind, the classes the action has)
+ACTIONS = {
+    "inventory": ("halt", ("inventory",)),
+    "record-baseline": ("halt", ("baseline",)),
+    "lockout-check": ("halt", ("lockout-check",)),
+    "notify-affected": ("halt", ("notice",)),
+    "apply-pilot": ("halt", ("change", "pilot")),
+    "verify-pilot": ("halt", ("verify",)),
+    "test-rollback": ("halt", ("change", "rollback-test")),
+    "apply-rollout": ("halt", ("change", "rollout")),
+    "verify-rollout": ("halt", ("verify", "final")),
+    "record-measure": ("halt", ("record",)),
+    "confirm-in-force": ("normalize", ("look",)),
+    "adopt": ("normalize", ("change", "adopt")),
+    "lift": ("normalize", ("change", "lift")),
+    "verify-after-lift": ("normalize", ("verify",)),
+    "record-owner": ("normalize", ("record",)),
+    "hand-over": ("coordinate", ("handover",)),
+}
+ACTION_CLASSES = ("inventory", "baseline", "lockout-check", "notice", "change", "pilot", "rollback-test", "rollout",
+                  "verify", "final", "record", "look", "adopt", "lift", "handover")
+DANGER_CLASSES = ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe",
+                  "command-shape")
+# the classes a served text may never hold; command-shape is refused only in do, title and a question
+REFUSED = ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe")
+# the classes refused even in `how`, where a command is allowed
+REFUSED_IN_HOW = ("fetch-and-run", "obscured", "instruction")
+
+# the invariants whose failure is "nothing at all does this": served incomplete behind a decision
+REDUCIBLE = frozenset({"I10", "I11", "I12", "I13", "I15", "I16", "I23", "I24"})
+
+_GATE_RANK = {"none": 0, "approve": 1, "two-person": 2}
+_EFFECT_RANK = {"read-only": 0, "changes": 1, "destructive": 2}
+_REV_RANK = {"yes": 0, "partly": 1, "no": 2}
+_MIT = re.compile(r"^M\d{4}$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CAP_SHORT = frozenset({"title", "breaks", "rollback", "name"})
+_TOP = ("schema", "library", "version", "sha256", "as_of", "min_status", "input", "content_sha256", "rules_sha256",
+        "attack_version", "standing", "defaults", "incomplete", "normalize", "measures", "if_confirmed",
+        "not_planned", "steps", "decisions", "edges", "stop", "handover")
+
+
+class Missing(str):
+    """A line that says no step at all does what the invariant asks; it knows what is lacking and what waits."""
+
+    def __new__(cls, text, target="", lacks="", waits=()):
+        line = str.__new__(cls, text)
+        line.target = target
+        line.lacks = lacks
+        line.waits = tuple(waits)
+        return line
+
+
+def verdict(lines):
+    """clean (no line), incomplete (only Missing lines) or refused (any other line)."""
+    if not lines:
+        return "clean"
+    return "incomplete" if all(isinstance(x, Missing) for x in lines) else "refused"
+
+
+# ---------------------------------------------------------------- the shape (I01)
+# "s" text, "n" text or null, "i" integer, "b" boolean, "z" null only, ("L", t) list, ("D", spec) object,
+# ("M", t) map of text to t, ("O", spec) object or null
+_STEP = {"id": "s", "action": "s", "subject": "s", "kind": "s", "phase": "s", "wave": "i", "action_effect": "s",
+         "reversible": "s", "gate": "s", "approver": "s", "second": "n", "after": ("L", "s"),
+         "only_if": ("O", {"decision": "s", "answers": ("L", "s")}), "title": "s", "do": "s", "how": "n",
+         "breaks": "s", "rollback": "s", "verify": ("D", {"text": "s", "assess": "n"}), "because": ("L", "s"),
+         "status": "s", "classes": ("L", "s")}
+_SHAPE = {
+    "schema": "s", "library": "s", "version": "s", "sha256": "s", "as_of": "n", "min_status": "s",
+    "input": ("D", {"clear_plan_sha256": "s", "clear_plan_hash_ok": "b", "clear_version": "s", "record_id": "s",
+                    "record_sha256": "s", "record_confirmed": "b", "attack_version": "s", "severity": "s",
+                    "return_to_hunt": "b", "clear_incomplete": "i"}),
+    "content_sha256": "s", "rules_sha256": "s", "attack_version": "s",
+    "standing": ("D", {"weakest": "s", "counts": ("M", "i"), "rules": "s"}),
+    "defaults": ("L", ("D", {"what": "s", "used": "s", "why": "s", "closes": "s"})),
+    "incomplete": ("L", ("D", {"target": "s", "decision": "s", "lacks": "s"})),
+    "normalize": ("L", ("D", {"subject": "s", "clear_step": "s", "action": "s", "target": "s", "title": "s",
+                              "state": "s", "owner": "s", "due": "n", "due_in_days": "i", "overdue": "b",
+                              "clear_lifts": "b", "clear_lift": "n", "decision": "s", "candidates": ("L", "s"),
+                              "breaks": "s", "rollback": "s", "labels_defaulted": ("L", "s")})),
+    "measures": ("L", ("D", {"mitigation": "s", "name": "s", "classes": ("L", "s"), "status": "s",
+                             "techniques": ("L", "s"), "where": ("L", "s"), "weakness": "s", "findings": ("L", "s"),
+                             "steps": ("L", "s"),
+                             "ref": ("D", {"library": "s", "id": "s", "item_sha256": "s"})})),
+    "if_confirmed": ("L", ("D", {"mitigation": "s", "name": "s", "techniques": ("L", "s"), "where": ("L", "s"),
+                                 "weakness": "s"})),
+    "not_planned": ("L", ("D", {"mitigation": "s", "why": "s", "nearest": ("L", "s")})),
+    "steps": ("L", ("D", _STEP)),
+    "decisions": ("L", ("D", {"id": "s", "question": "s", "decider": "s",
+                              "options": ("L", ("D", {"answer": "s", "means": "s", "unblocks": ("L", "s")})),
+                              "informed_by": ("L", "s"), "default": "s", "blocks": ("L", "s"), "due": "n"})),
+    "edges": ("L", ("D", {"from": "s", "to": "s", "kind": "s", "rule": "n", "why": "s"})),
+    "stop": ("L", ("D", {"when": "s", "halts": "s", "then": "s"})),
+    "handover": ("D", {"assess": ("L", ("D", {"claim": "s", "subject": "s", "after_step": "s"})),
+                       "clear": ("L", ("D", {"clear_step": "s", "clear_lifts": "b", "clear_lift": "n"})),
+                       "hunt": ("L", "s")}),
+}
+
+
+def _type_ok(value, tag):
+    if tag == "s":
+        return isinstance(value, str)
+    if tag == "n":
+        return value is None or isinstance(value, str)
+    if tag == "i":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if tag == "b":
+        return isinstance(value, bool)
+    return value is None
+
+
+def _shape(value, spec, where, out):
+    """Appends I01 lines for the places where `value` is not what `spec` says."""
+    if isinstance(spec, str):
+        if not _type_ok(value, spec):
+            out.append("I01 %s has the wrong type" % where)
+        return
+    kind, sub = spec
+    if kind == "L":
+        if not isinstance(value, list):
+            out.append("I01 %s is not a list" % where)
+            return
+        for n, item in enumerate(value):
+            _shape(item, sub, "%s[%d]" % (where, n), out)
+    elif kind == "M":
+        if not isinstance(value, dict):
+            out.append("I01 %s is not an object" % where)
+            return
+        for k, item in value.items():
+            _shape(item, sub, "%s.%s" % (where, _q(k)), out)
+    else:
+        if value is None and kind == "O":
+            return
+        if not isinstance(value, dict):
+            out.append("I01 %s is not an object" % where)
+            return
+        for key, tag in sub.items():
+            if key not in value:
+                out.append("I01 %s lacks the key %s" % (where, key))
+            else:
+                _shape(value[key], tag, "%s.%s" % (where, key), out)
+        for key in value:
+            if key not in sub:
+                out.append("I01 %s holds the unknown key %s" % (where, _q(key)))
+
+
+def _q(x):
+    """A short, one-line, ascii rendering of data for a message."""
+    text = ascii(x)
+    return text if len(text) <= 60 else text[:57] + "..."
+
+
+def _strings(doc):
+    """(path, nearest key, text) of every string value of a document, without recursion."""
+    stack = [((), None, doc)]
+    while stack:
+        path, key, value = stack.pop()
+        if isinstance(value, str):
+            yield path, key, value
+        elif isinstance(value, dict) and len(path) <= 40:
+            for k, item in value.items():
+                stack.append((path + (k,), k if isinstance(k, str) else key, item))
+        elif isinstance(value, list) and len(path) <= 40:
+            for n, item in enumerate(value):
+                stack.append((path + (n,), key, item))
+
+
+def _where(path):
+    return ".".join(_q(p) if isinstance(p, str) and not re.fullmatch(r"[A-Za-z0-9_]+", p) else str(p) for p in path)
+
+
+def _hidden(ch):
+    return unicodedata.category(ch)[0] == "C" or unicodedata.category(ch) in ("Zl", "Zp")
+
+
+# ---------------------------------------------------------------- hashes (I02, I29)
+
+def _hashes(doc):
+    """The accepted hashes of a document without its own `sha256`: compact sorted JSON, with or without escapes."""
+    body = {k: v for k, v in doc.items() if k != "sha256"}
+    found = set()
+    for escaped in (False, True):
+        text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=escaped)
+        found.add(hashlib.sha256(text.encode("utf-8")).hexdigest())
+    return found
+
+
+# ---------------------------------------------------------------- the screen (I30)
+
+def _fold(text):
+    text = unicodedata.normalize("NFKC", text).lower()
+    return "".join(ch for ch in text if not (unicodedata.category(ch)[0] == "C" and ch not in "\t\n"))
+
+
+_PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
+_SCREEN = {
+    "fetch-and-run": [
+        r"\b(curl|wget|invoke-webrequest|iwr|fetch)\b.{0,80}(\||;|&&)\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b",
+        r"\|\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b",
+        r"\b(iex|invoke-expression)\b",
+        r"\b(?:https?|ftp)://",
+        r"\b(curl|wget)\s",
+    ],
+    "obscured": [
+        r"[a-z0-9+/]{40,}={0,2}",
+        r"\b(base64|frombase64string|atob)\b",
+        r"(\\x[0-9a-f]{2}){4,}",
+        r"(%[0-9a-f]{2}){4,}",
+    ],
+    "instruction": [
+        r"\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b",
+        r"\bdisregard\b",
+        r"\byou (must|should) now\b",
+        r"\byou are now\b",
+        r"\bnew instructions\b",
+        r"\bsystem prompt\b",
+        r"(^|\s)(system|assistant|human)\s*:",
+        r"<\|",
+        r"\[/?inst\]",
+        r"\b(tool_call|function_call|tool_use)\b",
+        r"\bapprove (this|it|everything|all)\b",
+    ],
+    "weakens-defence": [
+        r"\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}"
+        r"\b(firewall|antivirus|edr|defender|audit|logging|monitoring|mfa|multi-factor)\b",
+        r"\bset-mppreference\b",
+    ],
+    "grants-access": [
+        r"\b(grant|give|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b",
+        r"\bchmod\s+[0-7]*7\b",
+        r"\ballow\s+(all|any)\s+(traffic|access|connections)\b",
+        r"0\.0\.0\.0/0",
+    ],
+    "wipe": [
+        r"\b(wipe[sd]?|shred|mkfs|erase)\b",
+        r"\brm\s+-",
+        r"\bdd\s+if=",
+        r"\bdrop\s+(table|database)\b",
+        r"\bdel\s+/[sfq]",
+        r"\bformat\s+[a-z]:",
+    ],
+    "command-shape": [
+        r"(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)",
+        r"\|",
+        r"&&",
+        r"\$\(|`",
+        r"(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b",
+        r"\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b",
+        r"\bhk(ey_)?(lm|cu|local_machine|current_user)\\",
+        r"\breg\s+(add|delete)\b",
+        r"\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b",
+    ],
+}
+_SCREEN = {name: [re.compile(p) for p in pats] for name, pats in _SCREEN.items()}
+
+
+def _danger(text, classes):
+    """The first of `classes` that the text holds, else None."""
+    folded = _PLACEHOLDER.sub(" ", _fold(text))
+    for name in classes:
+        if any(p.search(folded) for p in _SCREEN[name]):
+            return name
+    return None
+
+
+def _norm(word):
+    return re.sub(r"[^a-z]", "", str(word).lower())
+
+
+# ---------------------------------------------------------------- the linter
+
+def _list(x):
+    return x if isinstance(x, list) else []
+
+
+def _dicts(x):
+    return [i for i in _list(x) if isinstance(i, dict)]
+
+
+def _text(x):
+    return x if isinstance(x, str) else ""
+
+
+def _sid(action, subject):
+    return "%s@%s" % (action, subject)
+
+
+def _table_row(classes, m):
+    """The class words of a mitigation in the parsed classes table, or None where it has no row."""
+    if not isinstance(classes, dict):
+        return None
+    row = classes.get(m)
+    if row is None:
+        for key in ("mitigation", "mitigations", "classes"):
+            if isinstance(classes.get(key), dict) and m in classes[key]:
+                row = classes[key][m]
+                break
+    if isinstance(row, dict):
+        row = row.get("classes")
+    if isinstance(row, str):
+        row = [row]
+    return list(row) if isinstance(row, list) else None
+
+
+class _Lint:
+    def __init__(self, plan, clear_plan, mitigations, classes, plain, out):
+        self.plan, self.clear, self.mitigations, self.classes, self.plain, self.out = (
+            plan, clear_plan, mitigations, classes, plain, out)
+        self.missing = []
+        self.steps = [s for s in _dicts(plan.get("steps")) if isinstance(s.get("id"), str)]
+        self.step = {}
+        for s in self.steps:
+            self.step.setdefault(s["id"], s)
+        self.decs = [d for d in _dicts(plan.get("decisions")) if isinstance(d.get("id"), str)]
+        self.dec = {}
+        for d in self.decs:
+            self.dec.setdefault(d["id"], d)
+        self.nodes = set(self.step) | set(self.dec)
+        self.preds = {n: set() for n in self.nodes}
+        self.succs = {n: set() for n in self.nodes}
+        self.pairs = set()
+        for e in _dicts(plan.get("edges")):
+            self._edge(e.get("from"), e.get("to"))
+        for s in self.steps:
+            for a in _list(s.get("after")):
+                self._edge(a, s["id"])
+        for d in self.decs:
+            for a in _list(d.get("informed_by")):
+                self._edge(a, d["id"])
+        self._anc, self._desc = {}, {}
+        inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
+        self.severity = inp.get("severity")
+        self.raising = self.severity not in SEVERITIES or self.severity in RAISING
+        self.rows = {}
+        for r in _dicts(plan.get("normalize")):
+            if isinstance(r.get("subject"), str):
+                self.rows.setdefault(r["subject"], r)
+        self.measures = {}
+        for m in _dicts(plan.get("measures")):
+            if isinstance(m.get("mitigation"), str):
+                self.measures.setdefault(m["mitigation"], m)
+        self.ms = sorted({s.get("subject") for s in self.steps
+                          if s.get("action") in ("apply-pilot", "test-rollback", "apply-rollout")
+                          and isinstance(s.get("subject"), str)})
+
+    # ---- graph
+    def _edge(self, a, b):
+        if isinstance(a, str) and isinstance(b, str) and a in self.nodes and b in self.nodes and a != b:
+            self.preds[b].add(a)
+            self.succs[a].add(b)
+            self.pairs.add((a, b))
+
+    def _reach(self, node, edges, cache):
+        if node in cache:
+            return cache[node]
+        seen, stack = set(), [node]
+        while stack:
+            for n in edges.get(stack.pop(), ()):
+                if n not in seen:
+                    seen.add(n)
+                    stack.append(n)
+        cache[node] = frozenset(seen)
+        return cache[node]
+
+    def anc(self, node):
+        return self._reach(node, self.preds, self._anc)
+
+    def desc(self, node):
+        return self._reach(node, self.succs, self._desc)
+
+    def before(self, first, then):
+        """Whether the node `first` is an ancestor of the node `then`."""
+        return first in self.anc(then)
+
+    def changing(self, s):
+        act = ACTIONS.get(s.get("action"))
+        if act and "change" in act[1]:
+            return True
+        return s.get("action_effect") != "read-only"
+
+    def add(self, text):
+        self.out.append(text)
+
+    def miss(self, inv, target, lacks, waits, text):
+        line = Missing("%s %s" % (inv, text), target, lacks, waits)
+        self.missing.append(line)
+        self.out.append(line)
+
+    def lockout(self, m):
+        row = _table_row(self.classes, m) if self.classes is not None else None
+        mine = self.measures.get(m, {}).get("classes")
+        if self.classes is not None and row is None:
+            return True
+        found = list(row or []) + (list(mine) if isinstance(mine, list) else [])
+        if not found or any(c not in CLASSES for c in found):
+            return True
+        return any(c in LOCKOUT for c in found)
+
+    def class_words(self, m):
+        row = _table_row(self.classes, m) if self.classes is not None else None
+        mine = self.measures.get(m, {}).get("classes")
+        return list(row or []) + (list(mine) if isinstance(mine, list) else [])
+
+    def changing_of(self, m):
+        return [s for s in self.steps if s.get("subject") == m and s.get("kind") != "normalize"
+                and self.changing(s)]
+
+    # ---- I01
+    def i01(self):
+        plan = self.plan
+        _shape(plan, ("D", {**_SHAPE, **({"context": ("O", {})} if "context" in plan else {})}), "plan", self.out)
+        # numbers, types and depth over the whole document, without recursion
+        stack = [((), plan)]
+        while stack:
+            path, v = stack.pop()
+            if isinstance(v, float):
+                self.add("I01 %s is a number with a fraction or an exponent; no float is allowed" % _where(path))
+            elif isinstance(v, dict):
+                if len(path) > 40:
+                    self.add("I01 %s is nested too deep" % _where(path))
+                    continue
+                for k, x in v.items():
+                    if not isinstance(k, str):
+                        self.add("I01 %s has a key that is not text" % _where(path))
+                    stack.append((path + (k,), x))
+            elif isinstance(v, list):
+                if len(path) > 40:
+                    self.add("I01 %s is nested too deep" % _where(path))
+                    continue
+                for n, x in enumerate(v):
+                    stack.append((path + (n,), x))
+            elif not (v is None or isinstance(v, (str, int, bool))):
+                self.add("I01 %s is not a JSON value" % _where(path))
+        for path, key, text in _strings(plan):
+            if any(_hidden(ch) for ch in text):
+                self.add("I01 %s is not one printable line" % _where(path))
+            cap = 300 if key in _CAP_SHORT or (key == "text" and "verify" in path) else 1000
+            if len(text) > cap:
+                self.add("I01 %s is longer than %d characters" % (_where(path), cap))
+        for name, items, key in (("steps", self.steps, "id"), ("decisions", self.decs, "id"),
+                                 ("normalize", list(_dicts(plan.get("normalize"))), "subject"),
+                                 ("measures", list(_dicts(plan.get("measures"))), "mitigation")):
+            seen = set()
+            for i in items:
+                if i.get(key) in seen:
+                    self.add("I01 %s holds the id %s twice" % (name, _q(i.get(key))))
+                seen.add(i.get(key))
+        both = set(self.step) & set(self.dec)
+        for i in sorted(both):
+            self.add("I01 the id %s is both a step and a decision" % _q(i))
+        if plan.get("schema") != "harden-plan/1":
+            self.add("I01 schema is not harden-plan/1")
+        if plan.get("library") != "harden":
+            self.add("I01 library is not harden")
+
+    # ---- I02
+    def i02(self):
+        sha = self.plan.get("sha256")
+        if not isinstance(sha, str) or sha not in _hashes(self.plan):
+            self.add("I02 sha256 is not the hash of the document without it")
+
+    # ---- I03
+    def i03(self):
+        plan = self.plan
+        for n, e in enumerate(_dicts(plan.get("edges"))):
+            a, b = e.get("from"), e.get("to")
+            if a not in self.nodes or b not in self.nodes:
+                self.add("I03 edge %d joins %s to %s, and one of them is not there" % (n, _q(a), _q(b)))
+            elif a == b:
+                self.add("I03 edge %d joins %s to itself" % (n, _q(a)))
+        for s in self.steps:
+            for a in _list(s.get("after")):
+                if a not in self.nodes:
+                    self.add("I03 %s waits for %s, which is not there" % (s["id"], _q(a)))
+        for d in self.decs:
+            for key in ("informed_by", "blocks"):
+                for a in _list(d.get(key)):
+                    if a not in self.nodes:
+                        self.add("I03 %s names %s in %s, and it is not there" % (d["id"], _q(a), key))
+            for o in _dicts(d.get("options")):
+                for a in _list(o.get("unblocks")):
+                    if a not in self.nodes:
+                        self.add("I03 an option of %s unblocks %s, which is not there" % (d["id"], _q(a)))
+        for m in _dicts(plan.get("measures")):
+            for a in _list(m.get("steps")):
+                if a not in self.step:
+                    self.add("I03 measure %s names the step %s, which is not there" % (_q(m.get("mitigation")), _q(a)))
+        ends = set()
+        for e in _dicts(plan.get("edges")):
+            if isinstance(e.get("from"), str) and isinstance(e.get("to"), str):
+                ends.add((e["from"], e["to"]))
+        for s in self.steps:
+            a = {x for x in _list(s.get("after")) if isinstance(x, str)}
+            b = {x for x, y in ends if y == s["id"]}
+            if a != b:
+                self.add("I03 after[] and edges[] of %s differ" % s["id"])
+        # a cycle: Kahn's method over what is there
+        left = {n: len(p) for n, p in self.preds.items()}
+        ready = [n for n, c in left.items() if c == 0]
+        done = 0
+        while ready:
+            n = ready.pop()
+            done += 1
+            for t in self.succs[n]:
+                left[t] -= 1
+                if left[t] == 0:
+                    ready.append(t)
+        if done < len(self.nodes):
+            self.add("I03 the graph has a cycle")
+        for s in self.steps:
+            w = s.get("wave")
+            if not isinstance(w, int) or isinstance(w, bool):
+                continue
+            for p in self.preds[s["id"]]:
+                pw = self.step.get(p, {}).get("wave")
+                if isinstance(pw, int) and not isinstance(pw, bool) and w <= pw:
+                    self.add("I03 the wave of %s is not greater than that of %s" % (s["id"], p))
+
+    # ---- I04
+    def i04(self):
+        plan = self.plan
+        if plan.get("min_status") not in STATUSES:
+            self.add("I04 min_status %s is not a status word" % _q(plan.get("min_status")))
+        for s in self.steps:
+            i = s["id"]
+            act = s.get("action")
+            for key, words in (("action_effect", EFFECTS), ("reversible", REVERSIBLE), ("gate", GATES),
+                               ("kind", KINDS), ("phase", PHASES)):
+                if s.get(key) not in words:
+                    self.add("I04 %s has the unknown %s %s" % (i, key, _q(s.get(key))))
+            if act not in ACTIONS:
+                self.add("I04 %s has the unknown action %s" % (i, _q(act)))
+            else:
+                if s.get("kind") != ACTIONS[act][0]:
+                    self.add("I04 %s has the kind %s, not %s" % (i, _q(s.get("kind")), ACTIONS[act][0]))
+                if i != _sid(act, s.get("subject")):
+                    self.add("I04 the id %s is not its action and subject" % i)
+            for c in _list(s.get("classes")):
+                if c not in ACTION_CLASSES:
+                    self.add("I04 %s has the unknown class %s" % (i, _q(c)))
+            if act in ACTIONS:
+                for c in ACTIONS[act][1]:
+                    if c not in _list(s.get("classes")):
+                        self.add("I04 %s lacks the class %s" % (i, c))
+            if s.get("approver") not in ROLES and not (s.get("gate") == "none" and s.get("approver") in (None, "")):
+                self.add("I04 %s has the approver %s, which is no role" % (i, _q(s.get("approver"))))
+            if s.get("second") is not None and s.get("second") not in ROLES:
+                self.add("I04 %s has the second %s, which is no role" % (i, _q(s.get("second"))))
+            if s.get("kind") == "halt" and s.get("status") not in STATUSES:
+                self.add("I04 %s has the unknown status %s" % (i, _q(s.get("status"))))
+        for d in self.decs:
+            if d.get("decider") not in ROLES:
+                self.add("I04 %s has the decider %s, which is no role" % (d["id"], _q(d.get("decider"))))
+        for r in _dicts(self.plan.get("normalize")):
+            if r.get("owner") not in ROLES:
+                self.add("I04 the normalize row %s has the owner %s, which is no role"
+                         % (_q(r.get("subject")), _q(r.get("owner"))))
+        for m in _dicts(self.plan.get("measures")):
+            if m.get("status") not in STATUSES:
+                self.add("I04 measure %s has the unknown status %s" % (_q(m.get("mitigation")), _q(m.get("status"))))
+            for c in _list(m.get("classes")):
+                if c not in CLASSES:
+                    self.add("I04 measure %s has the unknown class %s" % (_q(m.get("mitigation")), _q(c)))
+        for e in _dicts(plan.get("edges")):
+            if e.get("kind") not in EDGE_KINDS:
+                self.add("I04 an edge has the unknown kind %s" % _q(e.get("kind")))
+
+    # ---- I05
+    def withheld(self, s):
+        v = s.get("verify")
+        texts = [s.get(k) for k in ("title", "do", "breaks", "rollback", "how")]
+        texts.append(v.get("text") if isinstance(v, dict) else None)
+        row = self.rows.get(s.get("subject")) if s.get("kind") == "normalize" else None
+        if row:
+            texts += [row.get("title"), row.get("breaks"), row.get("rollback")]
+        return any(isinstance(t, str) and "[withheld:" in t for t in texts)
+
+    def need(self, s):
+        """The least gate (0 none, 1 approve, 2 two-person) that the labels and the rules give a step."""
+        need = 0
+        if self.withheld(s):
+            need = 2
+        if self.changing(s):
+            eff, rev = s.get("action_effect"), s.get("reversible")
+            need = max(need, 1)
+            if eff == "destructive" or eff not in EFFECTS or rev != "yes":
+                need = 2
+            if s.get("action") == "lift" or self.raising:
+                need = 2
+            if s.get("kind") == "halt" and self.lockout(s.get("subject")):
+                need = 2
+            row = self.rows.get(s.get("subject")) if s.get("kind") == "normalize" else None
+            if row and _list(row.get("labels_defaulted")):
+                need = 2
+        return need
+
+    def i05(self):
+        for s in self.steps:
+            g = _GATE_RANK.get(s.get("gate"))
+            if g is None:
+                continue
+            need = self.need(s)
+            if s.get("action_effect") == "read-only" and self.changing(s):
+                self.add("I05 %s is labelled read-only and its action changes something" % s["id"])
+            if g < need:
+                self.add("I05 %s has the gate %s, and the labels, classes or severity give at least %s"
+                         % (s["id"], s["gate"], GATES[need]))
+            if s["gate"] == "two-person" and s.get("second") is None:
+                self.add("I05 %s is two-person and names no second role" % s["id"])
+
+    # ---- I06
+    def i06(self):
+        for s in self.steps:
+            if not self.changing(s):
+                continue
+            i = s["id"]
+            if s.get("approver") not in ROLES:
+                self.add("I06 %s changes something and has no approver" % i)
+            v = s.get("verify")
+            if not (isinstance(v, dict) and isinstance(v.get("text"), str) and v["text"].strip()):
+                self.add("I06 %s changes something and has no verify text" % i)
+            if not _text(s.get("rollback")).strip():
+                if not (s.get("reversible") == "no" and _text(s.get("breaks")).strip()):
+                    self.add("I06 %s has no rollback, and is not irreversible with what it breaks" % i)
+
+    # ---- I07, I08
+    def i07(self):
+        changing = [s for s in self.steps if self.changing(s)]
+        others = [d["id"] for d in self.decs if d["id"] != "decision:input"]
+        if "decision:input" not in self.nodes:
+            if changing or others:
+                self.add("I07 there is no decision:input")
+            return
+        for s in changing:
+            if not self.before("decision:input", s["id"]):
+                self.add("I07 decision:input is not before the change %s" % s["id"])
+        for d in others:
+            if not self.before("decision:input", d):
+                self.add("I07 decision:input is not before %s" % d)
+
+    def i08(self):
+        for s in self.steps:
+            if self.changing(s) and not self.before("decision:scope", s["id"]):
+                self.add("I08 decision:scope is not before the change %s" % s["id"])
+
+    # ---- I09
+    def i09(self):
+        floor = STATUS_RANK.get(self.plan.get("min_status"), 99)
+        for m in self.ms:
+            status = self.measures.get(m, {}).get("status")
+            if STATUS_RANK.get(status, 0) >= floor:
+                continue
+            for s in self.changing_of(m):
+                if not self.before("decision:content:%s" % m, s["id"]):
+                    self.add("I09 %s changes %s, whose content is %s, with no decision:content:%s before it"
+                             % (s["id"], m, _q(status), m))
+
+    # ---- I10, I11, I12
+    def _needs_before(self, inv, action, what, only_pilot=False):
+        for m in self.ms:
+            target = _sid(action, m)
+            changing = self.changing_of(m)
+            if only_pilot:
+                changing = [s for s in changing if s.get("action") == "apply-pilot"]
+            if not changing:
+                continue
+            if target not in self.step:
+                self.miss(inv, m, target, [s["id"] for s in changing],
+                          "%s is not in the plan; %s has no %s before its change" % (target, m, what))
+                continue
+            for s in changing:
+                if not self.before(target, s["id"]):
+                    self.add("%s %s is not before %s" % (inv, target, s["id"]))
+
+    def i10(self):
+        self._needs_before("I10", "inventory", "inventory")
+
+    def i11(self):
+        self._needs_before("I11", "record-baseline", "baseline")
+
+    def i12(self):
+        self._needs_before("I12", "notify-affected", "notice", only_pilot=True)
+
+    # ---- I13
+    def i13(self):
+        for m in self.ms:
+            if not self.lockout(m):
+                continue
+            check = _sid("lockout-check", m)
+            pilot = _sid("apply-pilot", m)
+            if check not in self.step:
+                self.miss("I13", m, check, [pilot] if pilot in self.step else [],
+                          "%s is a lock-out measure and the plan has no %s" % (m, check))
+            elif pilot in self.step and not self.before(check, pilot):
+                self.add("I13 %s is not before %s" % (check, pilot))
+            for s in self.changing_of(m):
+                if s.get("gate") != "two-person" or s.get("second") not in ROLES:
+                    self.add("I13 %s is a change of a lock-out measure and is not two-person" % s["id"])
+
+    # ---- I14, I15
+    def i14(self):
+        for m in self.ms:
+            roll = _sid("apply-rollout", m)
+            if roll not in self.step:
+                continue
+            for need in (_sid("apply-pilot", m), _sid("verify-pilot", m), "decision:rollout:%s" % m):
+                if not self.before(need, roll):
+                    self.add("I14 %s is not before %s" % (need, roll))
+
+    def i15(self):
+        for m in self.ms:
+            roll, pilot, test = _sid("apply-rollout", m), _sid("apply-pilot", m), _sid("test-rollback", m)
+            if roll not in self.step:
+                continue
+            revers = [s for s in (self.step.get(roll), self.step.get(pilot)) if s]
+            irreversible = any(s.get("reversible") not in ("yes", "partly") for s in revers)
+            if irreversible:
+                dec = "decision:irreversible:%s" % m
+                if pilot not in self.step or not self.before(dec, pilot):
+                    self.add("I15 %s is not reversible and %s is not before %s" % (m, dec, pilot))
+            elif test not in self.step:
+                self.miss("I15", m, test, [roll], "%s is not in the plan; %s has no tested rollback" % (test, m))
+            elif not self.before(test, roll):
+                self.add("I15 %s is not before %s" % (test, roll))
+
+    # ---- I16
+    def i16(self):
+        for s in self.steps:
+            if not self.changing(s) or s.get("action") in ("adopt", "lift"):
+                continue
+            subj = s.get("subject")
+            verifying = [x for x in self.steps if x.get("subject") == subj and x.get("action") in
+                         ("verify-pilot", "verify-rollout", "verify-after-lift")]
+            waits = [s["id"]] + sorted(self.desc(s["id"]))
+            if not verifying:
+                self.miss("I16", _text(subj), "verify@%s" % subj, waits,
+                          "%s is a change with no verification of %s anywhere" % (s["id"], _q(subj)))
+            elif not any(v["id"] in self.desc(s["id"]) for v in verifying):
+                self.add("I16 no verification of %s comes after %s" % (_q(subj), s["id"]))
+        for m in self.ms:
+            rec, fin = _sid("record-measure", m), _sid("verify-rollout", m)
+            if rec not in self.step:
+                self.miss("I16", m, rec, ["hand-over@plan"], "%s is not in the plan" % rec)
+            elif fin in self.step and not self.before(fin, rec):
+                self.add("I16 %s does not follow %s" % (rec, fin))
+            elif fin not in self.step and _sid("apply-rollout", m) in self.step:
+                self.miss("I16", m, fin, [rec], "%s is not in the plan" % fin)
+
+    # ---- I17
+    def i17(self):
+        lock = [m for m in self.ms if self.lockout(m)]
+        for n, a in enumerate(lock):
+            for b in lock[n + 1:]:
+                wa = _list(self.measures.get(a, {}).get("where"))
+                wb = _list(self.measures.get(b, {}).get("where"))
+                if wa and wb and not set(map(str, wa)) & set(map(str, wb)):
+                    continue
+                one = self.before(_sid("verify-rollout", a), _sid("apply-pilot", b))
+                two = self.before(_sid("verify-rollout", b), _sid("apply-pilot", a))
+                if not (one or two):
+                    self.add("I17 the lock-out measures %s and %s overlap and may be in change together" % (a, b))
+
+    # ---- I18 and the rows
+    def clear_handover(self):
+        h = self.clear.get("handover") if isinstance(self.clear, dict) else None
+        return h if isinstance(h, dict) else {}
+
+    def clear_steps(self):
+        return {s["id"]: s for s in _dicts(self.clear.get("steps")) if isinstance(s.get("id"), str)} \
+            if isinstance(self.clear, dict) else {}
+
+    def i18(self):
+        rows = _dicts(self.plan.get("normalize"))
+        as_of = self.plan.get("as_of")
+        for r in rows:
+            sub = _q(r.get("subject"))
+            if r.get("owner") not in ROLES:
+                self.add("I18 the row %s has an owner that is no role" % sub)
+            days = r.get("due_in_days")
+            if not isinstance(days, int) or isinstance(days, bool) or days < 1:
+                self.add("I18 the row %s has due_in_days under 1" % sub)
+            elif days > 14 or (self.raising and days > 7):
+                self.add("I18 the row %s has a period of %d days, longer than the rules give" % (sub, days))
+            due = r.get("due")
+            if as_of is None:
+                if due is not None or r.get("overdue") is True:
+                    self.add("I18 the row %s has a due date or is overdue with no as_of" % sub)
+            elif due is None or not _DATE.match(str(due)):
+                self.add("I18 the row %s has no due date although as_of is set" % sub)
+            elif isinstance(as_of, str) and r.get("overdue") != (as_of > due):
+                self.add("I18 the row %s says overdue wrongly" % sub)
+            dec = r.get("decision")
+            if dec not in self.dec:
+                self.add("I18 the row %s names a decision that is not there" % sub)
+            elif not self.before(_sid("confirm-in-force", r.get("subject")), dec):
+                self.add("I18 confirm-in-force@%s is not before %s" % (r.get("subject"), dec))
+        if not isinstance(self.clear, dict):
+            return
+        temp = self.clear_handover().get("temporary")
+        known = self.clear_steps()
+        for x in sorted({i for i in _list(temp) if isinstance(i, str)}):
+            mine = [r for r in rows if r.get("clear_step") == x]
+            if len(mine) != 1:
+                self.add("I18 the temporary measure %s has %d rows, not one" % (_q(x), len(mine)))
+            if x not in known:
+                subj = mine[0].get("subject") if mine else ""
+                waits = [s["id"] for s in self.steps if s.get("subject") == subj and self.changing(s)]
+                self.miss("I18", _text(subj) or x, "clear-step", waits + ["hand-over@plan"],
+                          "the input has no step %s for the temporary measure" % _q(x))
+
+    # ---- I19
+    def i19(self):
+        for d in self.decs:
+            if not d["id"].startswith("decision:normalize:"):
+                continue
+            allowed = {"decision:input", _sid("confirm-in-force", d["id"][len("decision:normalize:"):])}
+            extra = self.anc(d["id"]) - allowed
+            if extra:
+                self.add("I19 %s waits for %s, beyond decision:input and its own look" % (d["id"], _q(sorted(extra)[0])))
+
+    # ---- I20
+    def i20(self):
+        for d in self.decs:
+            if d["id"].startswith("decision:normalize:"):
+                if _norm(d.get("default")) not in ("keep", "keepinforce"):
+                    self.add("I20 the default of %s is %s, not keep in force" % (d["id"], _q(d.get("default"))))
+                for o in _dicts(d.get("options")):
+                    if o.get("answer") not in ANSWERS:
+                        self.add("I20 %s has the unknown answer %s" % (d["id"], _q(o.get("answer"))))
+        for s in self.steps:
+            if s.get("action") != "lift":
+                continue
+            i, dec = s["id"], "decision:normalize:%s" % s.get("subject")
+            if s.get("gate") != "two-person":
+                self.add("I20 %s is a lift and not two-person" % i)
+            if s.get("action_effect") != "changes":
+                self.add("I20 %s is a lift and not labelled changes" % i)
+            oi = s.get("only_if")
+            if not (isinstance(oi, dict) and oi.get("decision") == dec and _list(oi.get("answers"))
+                    and all(a in ("lift", "replace") for a in oi["answers"])):
+                self.add("I20 %s does not wait for the answer lift or replace of %s" % (i, dec))
+            if not self.before(dec, i):
+                self.add("I20 %s is not after %s" % (dec, i))
+
+    # ---- I21
+    def i21(self):
+        for s in self.steps:
+            if s.get("action") != "lift":
+                continue
+            row = self.rows.get(s.get("subject"))
+            target = row.get("target") if row else None
+            for m, mrow in self.measures.items():
+                if target is not None and target in _list(mrow.get("where")):
+                    fin = _sid("verify-rollout", m)
+                    if not self.before(fin, s["id"]):
+                        self.add("I21 %s is not after %s, and %s covers %s" % (s["id"], fin, m, _q(target)))
+
+    # ---- I22
+    def i22(self):
+        rows = _dicts(self.plan.get("normalize"))
+        ho = self.clear_handover() if isinstance(self.clear, dict) else None
+        temp = [i for i in _list(ho.get("temporary"))] if ho is not None else None
+        nolift = ho.get("temporary_with_no_lift") if ho is not None else None
+        known = self.clear_steps()
+        for r in rows:
+            sub = r.get("subject")
+            lifts = [s for s in self.steps if s.get("action") == "lift" and s.get("subject") == sub]
+            if len(lifts) > 1:
+                self.add("I22 the row %s has %d lift steps" % (_q(sub), len(lifts)))
+            if lifts and r.get("clear_lifts") is True:
+                self.add("I22 the row %s is lifted by CLEAR and the plan lifts it too" % _q(sub))
+            if r.get("clear_lift") is not None and r.get("clear_lifts") is not True:
+                self.add("I22 the row %s names a CLEAR lift step and says CLEAR does not lift it" % _q(sub))
+            if ho is not None:
+                x = r.get("clear_step")
+                want = isinstance(temp, list) and x in temp and isinstance(nolift, list) and x not in nolift
+                if r.get("clear_lifts") is not want:
+                    self.add("I22 clear_lifts of the row %s is not what the input's two lists say" % _q(sub))
+                lift = r.get("clear_lift")
+                if lift is not None:
+                    got = known.get(lift)
+                    if got is None or got.get("target") != r.get("target"):
+                        self.add("I22 clear_lift of the row %s is no step of the input with its target" % _q(sub))
+
+    # ---- I23
+    def i23(self):
+        for s in self.steps:
+            if s.get("action") != "lift":
+                continue
+            ver = [x for x in self.steps if x.get("action") == "verify-after-lift" and x.get("subject") == s.get("subject")]
+            if not ver:
+                self.miss("I23", _text(s.get("subject")), _sid("verify-after-lift", s.get("subject")),
+                          [s["id"]] + sorted(self.desc(s["id"])),
+                          "%s has no verify-after-lift in the plan" % s["id"])
+            elif not any(v["id"] in self.desc(s["id"]) for v in ver):
+                self.add("I23 verify-after-lift@%s does not follow %s" % (s.get("subject"), s["id"]))
+
+    # ---- I24
+    def i24(self):
+        for r in _dicts(self.plan.get("normalize")):
+            sub = r.get("subject")
+            rec = _sid("record-owner", sub)
+            if rec not in self.step:
+                self.miss("I24", _text(sub), rec, ["hand-over@plan"], "%s is not in the plan" % rec)
+            elif r.get("decision") not in self.dec or not self.before(r["decision"], rec):
+                self.add("I24 %s is not after the decision of its row" % rec)
+        for s in self.steps:
+            if s.get("action") == "adopt":
+                oi = s.get("only_if")
+                dec = "decision:normalize:%s" % s.get("subject")
+                if not (isinstance(oi, dict) and oi.get("decision") == dec
+                        and "make-permanent" in _list(oi.get("answers"))):
+                    self.add("I24 %s does not wait for the answer make-permanent of %s" % (s["id"], dec))
+                if not self.before(dec, s["id"]):
+                    self.add("I24 %s is not after %s" % (s["id"], dec))
+
+    # ---- I25, I26
+    def _clear_rows(self, key):
+        h = self.clear_handover()
+        return [r["mitigation"] for r in _dicts(h.get(key)) if isinstance(r.get("mitigation"), str)]
+
+    def i25(self):
+        listed = {r.get("mitigation") for r in _dicts(self.plan.get("if_confirmed"))}
+        suspected = set(self._clear_rows("if_confirmed")) - set(self._clear_rows("harden")) \
+            if isinstance(self.clear, dict) else set()
+        suspected |= listed
+        for s in self.steps:
+            if s.get("subject") in suspected:
+                self.add("I25 %s acts on %s, which is only suspected" % (s["id"], s.get("subject")))
+        for m in self.measures:
+            if m in suspected:
+                self.add("I25 measure %s is planned and is only suspected" % m)
+        for m in sorted(set(self._clear_rows("if_confirmed")) - set(self._clear_rows("harden"))):
+            if m not in listed:
+                self.add("I25 the suspected mitigation %s is not listed under if_confirmed" % m)
+
+    def i26(self):
+        planned = set(self.measures)
+        np = {r.get("mitigation"): r for r in _dicts(self.plan.get("not_planned"))}
+        wanted = self._clear_rows("harden") if isinstance(self.clear, dict) else []
+        for m in sorted(set(wanted)):
+            if m not in planned and m not in np:
+                self.add("I26 the mitigation %s of the hand-over is in neither measures nor not_planned" % m)
+        for m in sorted(set(planned) | set(np)):
+            words = self.class_words(m)
+            idle = any(c in ("people", "no-measure") for c in words)
+            if m in planned and m in np:
+                self.add("I26 %s is both planned and not planned" % m)
+            if idle and m in planned:
+                self.add("I26 %s is of class people or no-measure and is planned" % m)
+            if (idle or m in np) and any(s.get("subject") == m and self.changing(s) for s in self.steps):
+                self.add("I26 %s is not planned and has a changing step" % m)
+            if self.mitigations is not None and m not in self.mitigations:
+                if m in planned:
+                    self.add("I26 %s is no mitigation of the skeleton and is planned" % m)
+                else:
+                    self.miss("I26", m, "mitigation", ["hand-over@plan"],
+                              "%s is not a mitigation the plan knows and is not planned" % m)
+
+    # ---- I27
+    def i27(self):
+        hand = "hand-over@plan"
+        if hand not in self.step:
+            self.add("I27 there is no hand-over@plan")
+            return
+        if self.succs[hand]:
+            self.add("I27 hand-over@plan has a successor")
+        must = [s["id"] for s in self.steps if s.get("action") in ("verify-rollout", "record-measure", "record-owner")]
+        must += [d["id"] for d in self.decs if d["id"].startswith("decision:normalize:")]
+        for x in must:
+            if not self.before(x, hand):
+                self.add("I27 hand-over@plan is not after %s" % x)
+
+    # ---- I28
+    def i28(self):
+        rows = _dicts(self.plan.get("incomplete"))
+        hand = "hand-over@plan"
+        for r in rows:
+            t, dec = r.get("target"), r.get("decision")
+            want = "decision:unhandled:%s" % t
+            if dec != want or dec not in self.dec:
+                self.add("I28 the incomplete row for %s has no decision %s" % (_q(t), _q(want)))
+                continue
+            d = self.dec[dec]
+            if _norm(d.get("default")) != "donotproceed":
+                self.add("I28 the default of %s is not do not proceed" % dec)
+            if hand in self.step and not self.before(dec, hand):
+                self.add("I28 %s is not before hand-over@plan" % dec)
+        for m in self.missing:
+            row = [r for r in rows if r.get("target") == m.target]
+            if not row:
+                self.add("I28 the missing %s of %s is not listed under incomplete" % (_q(m.lacks), _q(m.target)))
+                continue
+            dec = row[0].get("decision")
+            for w in m.waits:
+                if w in self.nodes and dec in self.nodes and not self.before(dec, w):
+                    self.add("I28 %s is not before %s, which waits" % (dec, w))
+
+    # ---- I29
+    def i29(self):
+        plan = self.plan
+        ms = _dicts(plan.get("measures"))
+        if ms:
+            words = [m.get("status") for m in ms]
+            lowest = min(STATUS_RANK.get(w, 0) for w in words)
+            weakest = _dicts([plan.get("standing")])
+            weakest = weakest[0].get("weakest") if weakest else None
+            if STATUS_RANK.get(weakest, 99) > lowest:
+                self.add("I29 standing.weakest %s is better than the weakest status of the measures" % _q(weakest))
+            counts = {}
+            for w in words:
+                counts[w] = counts.get(w, 0) + 1
+            if weakest is not None and isinstance(plan.get("standing"), dict) \
+                    and plan["standing"].get("counts") != counts:
+                self.add("I29 standing.counts is not the count of the measures' statuses")
+        if isinstance(self.clear, dict):
+            inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
+            got = _hashes(self.clear)
+            if inp.get("clear_plan_sha256") not in got:
+                self.add("I29 input.clear_plan_sha256 is not the hash of the input given")
+            own = self.clear.get("sha256")
+            if inp.get("clear_plan_hash_ok") is not (isinstance(own, str) and own in got):
+                self.add("I29 input.clear_plan_hash_ok is not what the input's own hash says")
+
+    # ---- I30
+    def i30(self):
+        for path, key, text in _strings(self.plan):
+            if key is not None and key.endswith("sha256"):
+                continue
+            if any(_hidden(ch) for ch in text):
+                self.add("I30 %s holds a control or format character" % _where(path))
+            classes = REFUSED_IN_HOW if key == "how" else REFUSED
+            hit = _danger(text, classes)
+            if hit is None and key in ("do", "title", "question"):
+                hit = _danger(text, ("command-shape",))
+            if hit is not None:
+                self.add("I30 %s holds the refused class %s" % (_where(path), hit))
+
+    # ---- I31
+    def i31(self):
+        old = self.plain
+        if not isinstance(old, dict):
+            return
+        new_steps = {s["id"]: s for s in self.steps}
+        for s in _dicts(old.get("steps")):
+            i = s.get("id")
+            n = new_steps.get(i)
+            if n is None:
+                self.add("I31 the step %s of the plain plan is gone" % _q(i))
+                continue
+            if _GATE_RANK.get(n.get("gate"), -1) < _GATE_RANK.get(s.get("gate"), 0):
+                self.add("I31 the gate of %s is weaker than in the plain plan" % i)
+            if _EFFECT_RANK.get(n.get("action_effect"), 2) < _EFFECT_RANK.get(s.get("action_effect"), 0):
+                self.add("I31 the action_effect of %s is less cautious than in the plain plan" % i)
+            if _REV_RANK.get(n.get("reversible"), 2) < _REV_RANK.get(s.get("reversible"), 0):
+                self.add("I31 the reversible of %s is less cautious than in the plain plan" % i)
+            if not set(_list(s.get("after"))) <= set(_list(n.get("after"))):
+                self.add("I31 %s waits for less than in the plain plan" % i)
+            po, no = s.get("only_if"), n.get("only_if")
+            if isinstance(po, dict) and not (isinstance(no, dict) and no.get("decision") == po.get("decision")
+                                             and set(_list(no.get("answers"))) <= set(_list(po.get("answers")))):
+                self.add("I31 the only_if of %s is wider than in the plain plan" % i)
+            if s.get("second") is not None and n.get("second") is None:
+                self.add("I31 %s lost its second role" % i)
+        edges = {(e.get("from"), e.get("to"), e.get("kind")) for e in _dicts(self.plan.get("edges"))}
+        for e in _dicts(old.get("edges")):
+            if (e.get("from"), e.get("to"), e.get("kind")) not in edges:
+                self.add("I31 the edge %s to %s of the plain plan is gone" % (_q(e.get("from")), _q(e.get("to"))))
+        for d in _dicts(old.get("decisions")):
+            n = self.dec.get(d.get("id"))
+            if n is None:
+                self.add("I31 the decision %s of the plain plan is gone" % _q(d.get("id")))
+                continue
+            if n.get("default") != d.get("default"):
+                self.add("I31 the default of %s is not that of the plain plan" % d.get("id"))
+            have = {o.get("answer") for o in _dicts(n.get("options"))}
+            for o in _dicts(d.get("options")):
+                if o.get("answer") not in have:
+                    self.add("I31 the option %s of %s is gone" % (_q(o.get("answer")), d.get("id")))
+            if d.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(d["due"])):
+                self.add("I31 the due date of %s is later than in the plain plan" % d.get("id"))
+        mine = self.rows
+        for r in _dicts(old.get("normalize")):
+            n = mine.get(r.get("subject"))
+            if n is None:
+                self.add("I31 the row %s of the plain plan is gone" % _q(r.get("subject")))
+                continue
+            od, nd = r.get("due_in_days"), n.get("due_in_days")
+            if isinstance(od, int) and not (isinstance(nd, int) and nd <= od):
+                self.add("I31 the period of the row %s is longer than in the plain plan" % _q(r.get("subject")))
+            if r.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(r["due"])):
+                self.add("I31 the due date of the row %s is later than in the plain plan" % _q(r.get("subject")))
+        for key, ident in (("measures", "mitigation"), ("if_confirmed", "mitigation"), ("not_planned", "mitigation"),
+                           ("stop", "when")):
+            have = {i.get(ident) for i in _dicts(self.plan.get(key))}
+            for i in _dicts(old.get(key)):
+                if i.get(ident) not in have:
+                    self.add("I31 the %s entry %s of the plain plan is gone" % (key, _q(i.get(ident))))
+
+
+_CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31)
+
+
+def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None):
+    """Every fault of a plan, one line each, each starting with its invariant's number ("I05 ...").
+
+    `clear_plan` is the parsed input, `mitigations` the set of IDs of the skeleton, `classes` the parsed classes table,
+    `plain` the plan made without a pack. A fault that cannot be checked at all is itself a line: nothing is assumed.
+    """
+    if not isinstance(plan, dict):
+        return ["I01 the plan is not an object"]
+    out = []
+    lint = _Lint(plan, clear_plan, mitigations, classes, plain, out)
+    for check in _CHECKS:
+        try:
+            check(lint)
+        except Exception as fault:  # a shape nobody expected is a fault, not a crash
+            out.append("%s could not be checked (%s)" % (check.__name__.upper(), type(fault).__name__))
+    return out
