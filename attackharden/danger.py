@@ -77,17 +77,39 @@ _CONFUSABLES = str.maketrans({
     "\u0420": "p", "\u0421": "c", "\u0422": "t", "\u0425": "x", "\u0406": "i", "\u0408": "j", "\u0405": "s",
     "\u0423": "y",
 })
-_FOREIGN = re.compile(r"[\u0370-\u03ff\u0400-\u052f]")
+# small capitals and letters of Armenian and Cherokee that are drawn as a Latin one
+_CONFUSABLES.update(str.maketrans({
+    "\u0585": "o", "\u0578": "n", "\u057d": "u", "\u0581": "g", "\u0570": "h", "\u0561": "a", "\u0566": "q",
+    "\u0555": "o", "\u054d": "u", "\u0531": "u", "\u0562": "p",
+    "\u13a5": "i", "\u13aa": "a", "\u13b1": "h", "\u13c0": "g", "\u13cf": "b", "\u13df": "c", "\u13de": "c",
+    "\u13a2": "r", "\u13da": "k", "\u13d2": "r", "\u13a1": "e", "\u13bb": "h", "\u13b3": "w", "\u13e2": "p",
+    "\u1d00": "a", "\u0299": "b", "\u1d04": "c", "\u1d05": "d", "\u1d07": "e", "\ua730": "f", "\u0262": "g",
+    "\u029c": "h", "\u026a": "i", "\u1d0a": "j", "\u1d0b": "k", "\u029f": "l", "\u1d0d": "m", "\u0274": "n",
+    "\u1d0f": "o", "\u1d18": "p", "\u0280": "r", "\ua731": "s", "\u1d1b": "t", "\u1d1c": "u", "\u1d20": "v",
+    "\u1d21": "w", "\u028f": "y", "\u1d22": "z",
+}))
+# letters of other scripts that can stand for a Latin one: Greek, Cyrillic, Armenian, Cherokee, small capitals and IPA
+_FOREIGN = re.compile(r"[\u0250-\u02af\u0370-\u052f\u0530-\u058f\u13a0-\u13ff\u1d00-\u1dbf\ua720-\ua7ff]")
 _LATIN = re.compile(r"[A-Za-z]")
+# characters that draw nothing and are letters, so that no format-character rule removes them
+_FILLERS = "\u115f\u1160\u3164\uffa0\u17b4\u17b5\u180e\u2800"
+_SPACED = re.compile(r"(?<![a-z0-9])(?:[a-z0-9][ \t]+){2,}[a-z0-9](?![a-z0-9])")
 
 
 def _screened(text):
-    """(the text as the screen reads it, whether a word mixes Latin letters with Cyrillic or Greek ones). The text is
-    taken apart (NFKD), marks are dropped, look-alike letters read as Latin, and it is put back (NFKC), then folded."""
+    """(the readings of the text the screen matches, whether it hides what it says). The text is taken apart (NFKD),
+    marks and invisible characters, fillers included, are dropped, look-alike letters read as Latin, and it is put back
+    (NFKC) and folded. Letters spaced apart are joined and an underscore is read as a space, each in a reading of its
+    own, so that spacing and underscores hide nothing. A word that mixes Latin letters with those of another script
+    hides what it says, as does an invisible filler."""
     apart = unicodedata.normalize("NFKD", text)
-    bare = "".join(c for c in apart if unicodedata.category(c) not in ("Mn", "Me", "Cf", "Cc"))
-    mixed = any(_FOREIGN.search(w) and _LATIN.search(w) for w in re.split(r"\s+", bare))
-    return fold(unicodedata.normalize("NFKC", bare).translate(_CONFUSABLES)), mixed
+    hidden = any(c in _FILLERS for c in apart)
+    bare = "".join(c for c in apart if c not in _FILLERS and unicodedata.category(c) not in ("Mn", "Me", "Cf", "Cc"))
+    mixed = hidden or any(_FOREIGN.search(w) and _LATIN.search(w) for w in re.split(r"\s+", bare))
+    said = fold(unicodedata.normalize("NFKC", bare).translate(_CONFUSABLES))
+    joined = _SPACED.sub(lambda m: re.sub(r"\s+", "", m.group()), said)
+    forms = {said, joined, said.replace("_", " "), joined.replace("_", " ")}
+    return forms, mixed
 
 
 class Screen:
@@ -95,21 +117,19 @@ class Screen:
         self.rows = rows
 
     def classes(self, text, shape=True):
-        """The classes the text falls in, in reading order, as a tuple: () for a text that is plainly none. The text is
-        folded once. shape=False leaves out command-shape (an ID or a target may name a file)."""
+        """The classes the text falls in, in reading order, as a tuple: () for a text that is plainly none. Every pattern
+        is matched on the text as the linter reads it (`checks.shape_text`) and on stronger readings of it, so that the
+        reader withholds at least what the linter refuses. shape=False leaves out command-shape (an ID or a target may
+        name a file)."""
         if not isinstance(text, str):
             return ()
-        said, mixed = _screened(text)
-        plain = fold(text)
-        shaped = checks.shape_text(text) if shape else None
+        forms, mixed = _screened(text)
+        forms |= {checks.shape_text(text), fold(text)}
         found = set()
         for cls, pattern in self.rows:
-            if cls in found:
+            if cls in found or (cls == "command-shape" and not shape):
                 continue
-            if cls == "command-shape":
-                if shape and (pattern.search(shaped) or pattern.search(plain) or pattern.search(said)):
-                    found.add(cls)
-            elif pattern.search(said) or pattern.search(plain):
+            if any(pattern.search(form) for form in forms):
                 found.add(cls)
         if mixed:                                    # a word of two scripts hides what it says: held, not accepted
             found.add("obscured")

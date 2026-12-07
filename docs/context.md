@@ -34,7 +34,7 @@ private-folder/
 
 A library reads the shared top level and its own subfolder, and nothing else. It never writes into the folder; the
 only writes are the explicit commands a person runs (`context intake`, `context accept`) into a folder named on the
-command line. Everything made with the folder is marked `private`; nothing from it is in a public catalogue,
+command line. An empty `--context ""` means no folder and is never replaced by the variable. Everything made with the folder is marked `private` (a HARDEN plan made with a pack says so in `context.notes`); nothing from it is in a public catalogue,
 `describe`, or committed file.
 
 HARDEN's own `harden/` holds one file, `harden/binding.toml`:

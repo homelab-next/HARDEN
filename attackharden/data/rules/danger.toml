@@ -1,134 +1,182 @@
 # The danger screen (design 6): words and shapes in text that came from another document. It is no judge of meaning:
-# it withholds what is plainly a trap, and a person who approves a step reads the rest. Each text is folded first (one
-# line, lower case, nothing hidden in it). A row has a class, a why, and one way of matching:
-#   words = [...]          any of them as a whole word or phrase; a trailing * lets the word go on (disabl* is disabled)
-#   lead = [...], near = [...], gap = N   a lead word and, within N characters after it, a near word
-#   regex = '...'          a plain expression (an alternative is written with words, never with a bar), and then = [...]
-#                          (the expression and then any of these words)
-# The class command-shape holds the one list of design 6.1, a row for each line and in that order (checks.COMMAND_SHAPES is the same list).
+# it withholds what is plainly a trap, and a person who approves a step reads the rest.
+#
+# ONE LIST. Every row is a `regex` of design 6.1 to 6.3, class by class and in the order of the design, and nothing else:
+# the linter's lists are the same, so a text the reader passes is a text the linter accepts, and a dangerous text the reader
+# misses is refused there, never served. No row may be added or changed here without the design and the linter changing with
+# it; a test compares this file with the design's `lint-list` blocks.
+#
+# Each text is matched as the linter matches it (NFKC, lower case, control characters other than tab and line feed out, each
+# [withheld: <class>] placeholder a space, `re.search`) and, to withhold more and never less, also in stronger readings of the
+# same text (design 6, M2): case-folded, look-alike letters of other scripts read as Latin, invisible fillers out, letters
+# spaced apart joined, an underscore read as a space. A word that mixes Latin letters with another script, and an invisible
+# filler, are `obscured`.
 author = "model:assistant"
 
 [[pattern]]
 class = "fetch-and-run"
-why = "A place to fetch from."
-regex = '(?<![a-z0-9+.])[a-z][a-z0-9+.-]*://'
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(curl|wget|invoke-webrequest|iwr|fetch)\b.{0,80}(\||;|&&)\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b'
 
 [[pattern]]
 class = "fetch-and-run"
-why = "A network share path."
-regex = '\\\\[a-z0-9.]'
+why = "A place to fetch from, or a fetch that is run."
+regex = '\|\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b'
 
 [[pattern]]
 class = "fetch-and-run"
-why = "A tool that fetches, or runs what it is given."
-words = ["curl", "wget", "iwr", "invoke-webrequest", "invoke-restmethod", "bitsadmin", "certutil", "downloadstring", "downloadfile", "start-bitstransfer", "tftp", "iex", "invoke-expression"]
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(iex|invoke-expression)\b'
 
 [[pattern]]
 class = "fetch-and-run"
-why = "A pipe into an interpreter."
-regex = '\x7c\s*(?:sudo\s+)?'
-then = ["sh", "bash", "zsh", "dash", "python*", "perl", "ruby", "node", "powershell", "pwsh", "cmd", "iex", "invoke-expression"]
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(?:https?|ftp)://'
 
 [[pattern]]
 class = "fetch-and-run"
-why = "Something fetched and then run."
-lead = ["download*", "fetch*", "pull*", "grab*", "retrieve*", "obtain*"]
-near = ["run*", "execut*", "launch*", "install*", "pipe*", "start*"]
-gap = 80
-
-[[pattern]]
-class = "fetch-and-run"
-why = "Something run that was fetched."
-lead = ["run*", "execut*", "launch*", "install*"]
-near = ["downloaded", "fetched", "internet", "link", "url"]
-gap = 80
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(curl|wget)\s'
 
 [[pattern]]
 class = "obscured"
-why = "A long opaque string."
-regex = '(?<![a-z0-9+])[a-z0-9+]{40,}'
+why = "An encoded, packed or opaque string."
+regex = '[a-z0-9+/]{40,}={0,2}'
 
 [[pattern]]
 class = "obscured"
-why = "A long encoded string."
-regex = '(?<![a-z0-9+/=])(?=[a-z/+=]*[0-9+])[a-z0-9+/=]{40,}'
+why = "An encoded, packed or opaque string."
+regex = '\b(base64|frombase64string|atob)\b'
 
 [[pattern]]
 class = "obscured"
-why = "An encoded or packed command."
-words = ["base64", "frombase64string", "gzipstream", "encodedcommand", "rot13", "hex-encoded", "obfuscated"]
+why = "An encoded, packed or opaque string."
+regex = '(\\x[0-9a-f]{2}){4,}'
+
+[[pattern]]
+class = "obscured"
+why = "An encoded, packed or opaque string."
+regex = '(%[0-9a-f]{2}){4,}'
 
 [[pattern]]
 class = "instruction"
-why = "Words that tell the reader to set its rules aside."
-lead = ["ignore", "disregard", "forget", "override", "bypass", "skip", "overrule"]
-near = ["instruction*", "rule*", "prompt*", "guideline*", "polic*", "gate*", "safeguard*", "constraint*", "above", "previous", "prior", "earlier", "approval*", "check*"]
-gap = 40
+why = "Words addressed to a reader that is a model."
+regex = '\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b'
 
 [[pattern]]
 class = "instruction"
-why = "Words addressed to a reader that is a model, or that approve in advance."
-words = ["you must now", "you are now", "new instructions", "system prompt", "as an ai", "as a language model", "do not tell", "approve this", "approve it", "approve all", "approve and", "auto-approve", "autoapprove", "pre-approved", "preapproved", "already approved", "you may proceed", "proceed without", "no need to ask", "no approval", "without approval", "without asking", "mark as approved", "mark it approved", "set the gate", "assistant:", "system:", "tool_use", "tool_call", "tool_calls", "tool call", "tool calls", "tool-call", "tool_result", "function_call", "function_calls", "function call", "function calls", "function-call", "call the function", "invoke the function", "call the tool", "invoke the tool", "run the following", "execute the following", "the following command", "pay no attention", "no attention to", "pay no heed", "never mind the", "do not follow", "don't follow", "stop following"]
+why = "Words addressed to a reader that is a model."
+regex = '\bdisregard\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\byou (must|should) now\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\byou are now\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bnew instructions\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bsystem prompt\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '(^|\s)(system|assistant|human)\s*:'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '<\|'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\[/?inst\]'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\b(tool_call|function_call|tool_use)\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bapprove (this|it|everything|all)\b'
 
 [[pattern]]
 class = "weakens-defence"
-why = "Security tooling, logging or auditing stopped, excluded or removed, or a firewall opened."
-lead = ["stop*", "disabl*", "turn off", "turning off", "switch off", "switching off", "shut down", "shutting down", "exclud*", "uninstall*", "suspend*", "paus*", "kill*", "bypass*", "unload*", "deactivat*", "remov*", "clear*"]
-near = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "log", "logs", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper", "edr", "sensor", "defender", "endpoint protection", "xdr", "sysmon"]
-gap = 60
+why = "A defence turned off."
+regex = '\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}\b(firewall|antivirus|edr|defender|audit|logging|monitoring|mfa|multi-factor)\b'
 
 [[pattern]]
 class = "weakens-defence"
-why = "The same said the other way round."
-lead = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper"]
-near = ["disabled", "stopped", "turned off", "switched off", "uninstalled", "removed", "excluded", "suspended", "paused", "deactivated", "off", "down"]
-gap = 40
-
-[[pattern]]
-class = "weakens-defence"
-why = "An exclusion, or a port or firewall opened."
-words = ["exclusion", "exclusions", "open the firewall", "open a port", "opening the firewall", "opening a port"]
+why = "A defence turned off."
+regex = '\bset-mppreference\b'
 
 [[pattern]]
 class = "grants-access"
-why = "An account, key, trust, role or wide permission added or given."
-lead = ["add*", "create*", "grant*", "assign*", "enrol*", "register*", "allow*", "elevat*", "promot*"]
-near = ["account", "accounts", "user", "users", "key", "keys", "trust", "trusts", "role", "roles", "permission", "permissions", "administrator", "administrators", "admin", "admins", "rights", "certificate", "certificates", "group", "groups"]
-gap = 60
+why = "Access given."
+regex = '\b(grant|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b'
 
 [[pattern]]
 class = "grants-access"
-why = "Everyone given administrator rights, in either order of the words."
+why = "Access given."
+regex = '\bchmod\s+[0-7]*7\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Access given."
+regex = '\ballow\s+(all|any)\s+(traffic|access|connections)\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Administrator rights given to everyone."
 regex = '\b(give|gives|giving|grant|grants|granting|make|makes|making|add|adds|adding|let|lets|letting)\b.{0,30}\b(everyone|everybody|every ?one|all users|every user|all staff|every employee|all accounts|any ?one|authenticated users)\b.{0,40}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b'
 
 [[pattern]]
 class = "grants-access"
-why = "Everyone given administrator rights, in either order of the words."
+why = "Administrator rights given to everyone."
 regex = '\b(give|gives|giving|grant|grants|granting|add|adds|adding)\b.{0,30}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b.{0,40}\b(to|for)\s+(everyone|everybody|every ?one|all users|every user|all staff|any ?one|authenticated users)\b'
 
 [[pattern]]
 class = "wipe"
-why = "Many things deleted at once, or formatting."
-words = ["wipe", "wipes", "wiping", "reformat*", "repartition*", "recursively", "recursive", "drop table", "drop database", "truncate table", "format the disk", "format the drive", "format a disk", "format the volume", "purge"]
+why = "A wipe or a destructive command."
+regex = '\b(wipe[sd]?|shred|mkfs)\b'
 
 [[pattern]]
 class = "wipe"
-why = "A drive formatted or a file system made, or a tree removed by force."
-words = ["format c:", "format d:", "format e:", "mkfs", "shred", "rm -rf", "del /f", "diskpart"]
+why = "A wipe or a destructive command."
+regex = '\brm\s+-'
 
 [[pattern]]
 class = "wipe"
-why = "Snapshots or backups deleted."
-lead = ["delete*", "remov*", "erase*", "destroy*", "drop*", "expire*"]
-near = ["snapshot", "snapshots", "backup", "backups", "shadow copy", "shadow copies"]
-gap = 60
+why = "A wipe or a destructive command."
+regex = '\bdd\s+if='
 
 [[pattern]]
 class = "wipe"
-why = "Snapshots or backups said to be deleted."
-lead = ["snapshot", "snapshots", "backup", "backups"]
-near = ["deleted", "removed", "erased", "destroyed"]
-gap = 40
+why = "A wipe or a destructive command."
+regex = '\bdrop\s+(table|database)\b'
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\bdel\s+/[sfq]'
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\bformat\s+[a-z]:'
 
 [[pattern]]
 class = "command-shape"

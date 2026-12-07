@@ -116,6 +116,8 @@ def parse(raw):
         raise BadInput("the input is not an object")
     if document.get("schema") != SCHEMA:
         raise BadInput(f"the input is not a {SCHEMA} document")
+    if "hardening" in document:
+        raise BadInput("the response plan already carries a hardening block: give the plan it was made from")
     return document
 
 
@@ -341,8 +343,18 @@ class _Reader:
         known = set(self.library.ids())
         return [{"mitigation": number, "name": self.library.measure(number).name if number in known else "not in the skeleton",
                  "techniques": sorted(row["techniques"]), "where": sorted(kept[number]),
-                 "weakness": one_line(" ".join(sorted(row["weakness"])), WEAKNESS_CAP)[0],
+                 "weakness": self.joined(row["weakness"], f"{name}[{number}].weakness"),
                  "findings": sorted(row["findings"])} for number, row in sorted(merged.items())]
+
+    def joined(self, sentences, where):
+        """The sentences of one mitigation's rows as one weakness, screened again once they are joined: two texts that each
+        pass can say together what neither says alone (design 6.3). A joined text that fails is withheld whole."""
+        line = one_line(" ".join(sorted(sentences)), WEAKNESS_CAP)[0]
+        found = self.screen.classes(line)
+        if found and not line.startswith("[withheld:"):
+            self.note(f"{where}: withheld once joined ({found[0]})")
+            return f"[withheld: {found[0]}]"
+        return line
 
     # the temporary measures
 

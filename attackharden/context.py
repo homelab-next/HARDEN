@@ -14,9 +14,12 @@ Nothing is required: a folder with no binding, one that cannot be read, or one w
 plan with a note. No clock is read, no path is repeated in anything made here.
 """
 
+import errno
 import hashlib
 import json
+import os
 import re
+import stat
 import tomllib
 from pathlib import Path
 
@@ -37,6 +40,7 @@ FITS = ("generic", "partly-fitted", "fitted")
 # the parts of the family's pack that this slice does not read
 UNUSED = (("context.toml", False), ("acceptances.toml", False), ("proposals", True))
 ID = re.compile(r"M[0-9]{4}")
+PRIVATE_NOTE = "private: this plan holds text from your private folder; keep it out of any public place"
 
 
 class Pack:
@@ -52,19 +56,31 @@ class Pack:
 
 
 def folder(flag, environ):
-    """The context folder: the flag, else FAMILY_PRIVATE_DIR, else None. Whether it is there is for `read` to say."""
-    for given in (flag, environ.get("FAMILY_PRIVATE_DIR")):
-        if isinstance(given, str) and given:
-            return Path(given)
-    return None
+    """The context folder: the flag, else FAMILY_PRIVATE_DIR, else None. A flag that is given and empty (`--context ""`)
+    says there is none and is never replaced by the variable. Whether the folder is there is for `read` to say."""
+    if flag is not None:
+        return Path(flag) if isinstance(flag, str) and flag else None
+    given = environ.get("FAMILY_PRIVATE_DIR")
+    return Path(given) if isinstance(given, str) and given else None
 
 
 def _read_file(path, cap=FILE_CAP):
-    """The bytes of a regular file that is not a link, at most cap + 1 of them; None where it is not one."""
-    if path.is_symlink() or not path.is_file():
-        return None
-    with open(path, "rb") as handle:
-        return handle.read(cap + 1)
+    """The bytes of a regular file that is not a link, at most cap + 1 of them; None where it is not one. The file is
+    opened without following a link and its kind is asked of the open file, so no link swapped in between a check and
+    the open is read."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as error:
+        if error.errno in (errno.ELOOP, errno.ENOENT, errno.ENOTDIR, errno.ENXIO):
+            return None
+        raise
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        with os.fdopen(fd, "rb", closefd=False) as handle:
+            return handle.read(cap + 1)
+    finally:
+        os.close(fd)
 
 
 def _depth(value, level=0):
@@ -105,6 +121,13 @@ def _relaxing(item, pack, what):
 def _table(data, name):
     found = data.get(name, {})
     return found if isinstance(found, dict) else {}
+
+
+def _capped(rows, pack, kind):
+    """The first ITEM_CAP rows; what is past the cap is said, never dropped without a word."""
+    if len(rows) > ITEM_CAP:
+        pack.block["notes"].append(f"{len(rows) - ITEM_CAP} {kind} item(s) past the cap of {ITEM_CAP} are left out")
+    return rows[:ITEM_CAP]
 
 
 def _items(value):
@@ -161,7 +184,7 @@ def read(path, library, screen):
 
 
 def _measures(data, library, screen, pack):
-    for number, item in sorted(_table(data, "measure").items())[:ITEM_CAP]:
+    for number, item in _capped(sorted(_table(data, "measure").items(), key=lambda kv: str(kv[0])), pack, "measure"):
         what = f"measure {number}" if isinstance(number, str) and ID.fullmatch(number) else "a measure item"
         if not (isinstance(number, str) and number in library.ids()):
             pack.block["refused"].append(f"{what}: no mitigation has this ID, so the item is left out")
@@ -189,19 +212,17 @@ def _measures(data, library, screen, pack):
 
 def _protected(data, screen, pack):
     found = []
-    for item in _items(data.get("protected"))[:ITEM_CAP]:
+    for item in _capped(_items(data.get("protected")), pack, "protected"):
         if _relaxing(item, pack, "a protected target"):
             continue
         said = _text(item.get("target"), screen, pack, "a protected target")
         if said and said[0] not in found:
             found.append(said[0])
     pack.protected = tuple(sorted(found))
-    if found:
-        pack.block["used"].append(f"{len(found)} protected target(s): a measure that holds one is a lock-out measure")
 
 
 def _roles(data, screen, pack):
-    for role, item in sorted(_table(data, "role").items())[:ITEM_CAP]:
+    for role, item in _capped(sorted(_table(data, "role").items(), key=lambda kv: str(kv[0])), pack, "role"):
         what = f"role {role}" if role in ROLES else "a role item"
         if role not in ROLES:
             pack.block["refused"].append(f"{what}: it is no role of the plan, so the item is left out")
@@ -336,6 +357,14 @@ def lay(made, pack, rules):
     block = {k: list(v) if isinstance(v, list) else v for k, v in pack.block.items()}
     why = {r["id"]: r["why"] for r in rules.order}
     graph_changed = False
+    scope = {w for m in found["measures"] for w in m["where"]}
+    matched = sorted(set(pack.protected) & scope)
+    if matched:
+        block["used"].append(f"{len(matched)} protected target(s) are in a planned scope: a measure that holds one is a "
+                             "lock-out measure")
+    if len(pack.protected) > len(matched):
+        block["notes"].append(f"{len(pack.protected) - len(matched)} protected target(s) match no planned measure's scope "
+                              "and change nothing")
     for m in found["measures"]:
         number = m["mitigation"]
         if f"lockout-check@{number}" in steps or not set(m["where"]) & set(pack.protected):
@@ -378,5 +407,8 @@ def lay(made, pack, rules):
     block["used"] = sorted(set(block["used"]))
     block["refused"], block["notes"] = sorted(set(block["refused"])), sorted(set(block["notes"]))
     block["unused"], block["defaults"] = sorted(set(block["unused"])), sorted(set(block["defaults"]))
+    # a plan made with a pack holds the organisation's own words: the plan's shape has no key for a mark (the linter
+    # refuses an unknown one), so the block says so in its notes, as the answers of the commands and the server do
+    block["notes"].append(PRIVATE_NOTE)
     found["context"] = block
     return plan.seal(found)

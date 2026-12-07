@@ -51,7 +51,8 @@ def markdown(plan):
             f"Rests on measure content at {_c(weakest)} at its weakest; rules {_c(plan['standing']['rules'])}. "
             "A person passes every gate; this plan takes no action and never says a route is closed.", ""]
     info = plan["input"]
-    out += [f"- as of: {_c(plan['as_of'])}; response plan dated: {_c(info['clear_as_of'])}; "
+    dated = _c(plan["as_of"]) if plan["as_of"] else "none (this plan has no date: nothing can be overdue)"
+    out += [f"- as of: {dated}; response plan dated: {_c(info['clear_as_of'])}; "
             f"minimum status of content: {_c(plan['min_status'])}",
             f"- response plan: {_c(info['clear_plan_sha256'] or 'none')}; hash checked: {info['clear_plan_hash_ok']}; "
             f"record confirmed: {info['record_confirmed']}; severity {_c(info['severity'])}", ""]
@@ -90,6 +91,11 @@ def markdown(plan):
                        f"default: keep in force. {cover}" + "".join(f"; {x}" for x in said))
             out.append(f"  - title (data): {_c(r['title'])}; breaks (data): {_c(r['breaks'])}; rollback (data): {_c(r['rollback'])}")
         out.append("")
+    back = plan["handover"].get("hardening_handback")
+    if back:
+        out += ["## Handing back to the response plan", "",
+                f"- the response plan is asked to hold the lift of {_list(back['rows'])}",
+                f"- {_c(back['clear_must'])}", f"- {_c(back['executor_carries'])}", ""]
     if plan["measures"]:
         out += ["## Measures", ""]
         out += [f"- `{m['mitigation']}` {_c(m['name'])}: status `{m['status']}`, classes {_list(m['classes'])}, "
@@ -117,9 +123,21 @@ def markdown(plan):
         out.append(f"- wave {s['wave']}: {_c(s['id'])} {_c(s['title'])} ({s['action_effect']}, reversible {s['reversible']}); "
                    f"gate `{s['gate']}`: `{s['approver']}`{second}{after}{only}")
         out.append(f"  - do: {_c(s['do'])}")
+        for key in ("how", "window", "approver_holder"):
+            if s.get(key):
+                out.append(f"  - {key.replace('_', ' ')} (from your private folder, data): {_c(s[key])}")
         if s["action_effect"] != "read-only":
             out += [f"  - breaks: {_c(s['breaks'])}", f"  - rollback: {_c(s['rollback'])}",
                     f"  - verify: {_c(s['verify']['text'])}"]
+    block = plan.get("context")
+    if block:
+        out += ["", "## Private context", "",
+                f"The plan was made with a private folder: {_c(block['fit'])} fit; pack {_c(block['pack_sha256'] or 'none')}. "
+                "What it gave is shown as data beside the steps; it only adds caution."]
+        for key, title in (("used", "Used"), ("refused", "Refused (left out, and the plan is made without it)"),
+                           ("notes", "Notes"), ("defaults", "Defaults"), ("unused", "Not read")):
+            if block.get(key):
+                out += ["", f"{title}:"] + [f"- {_c(x)}" for x in block[key]]
     out += ["", "## Stop when", ""]
     out += [f"- {_c(c['when'])}: halts {_c(c['halts'])}; then {_c(c['then'])}" for c in plan["stop"]]
     out += ["", f"Plan `{plan['sha256']}`", ""]
