@@ -251,7 +251,13 @@ of letters, digits, space, dot, underscore and hyphen).
 | `no-measure` | MITRE says there is none to take (`M1055`, `M1056`) | listed under `not_planned` |
 
 A mitigation with no row, or a class the code does not know, is treated as `auth-path` and `network-path` together:
-the most cautious. The table is content, has an author, and is reviewed like the rules (section 8).
+the most cautious. **So is every row whose `status` is not `reviewed`** (owner ruling, 2026-12-06): until a person has
+reviewed a row, a consumer that decides on lock-out reads it as the pair, whatever words it holds, so a measure of a
+drafted row gets `lockout-check@M`, two people on its changes and serialisation (H07, H11). The words as written stay
+what `measures[].classes` shows and what the `people` and `no-measure` tests read (I26). The linter's `classes`
+argument is the table as parsed: each row an object with `classes` and `status` (a bare list of words is the caller's
+own statement and counts as reviewed; no real table gives one). The table is content, has an author, and is reviewed
+like the rules (section 8).
 
 ---
 
@@ -333,8 +339,8 @@ applies the rules that are one edge between two named kinds of step and make no 
 and H22 (more than one edge, a branch on a label, a choice by ID, an absence, a listing) and H23, H24 are `engine_held`
 in `order.toml`, held by code, their rows kept for the number, the reason and the risk. A test holds that every rule
 from H01 to H24 is one or the other.
-The classes table is `drafted` throughout: `rules.lockout_capable()` reads every drafted row that stands for a change as
-lock-out-capable (design 2.4), and a consumer that decides on lock-out asks it rather than reading the classes.
+The classes table is `drafted` throughout, so every row reads as the lock-out pair (design 2.4) until a person reviews it:
+`rules.lockout_capable()` says so, and a consumer that decides on lock-out asks it rather than reading the classes.
 
 ### 3.3 Decisions
 
@@ -486,7 +492,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I10 | `inventory@M` is an ancestor of every changing step of `M` | H04 |
 | I11 | `record-baseline@M` likewise | H05 |
 | I12 | `notify-affected@M` is an ancestor of `apply-pilot@M` | H06 |
-| I13 | A lock-out measure has `lockout-check@M` before its pilot and `two-person` on every changing step; a measure with no class row counts as one | H07 |
+| I13 | A lock-out measure has `lockout-check@M` before its pilot and `two-person` on every changing step; a measure with no class row, or a row whose `status` is not `reviewed`, counts as one | H07 |
 | I14 | `apply-rollout@M` has `apply-pilot@M`, `verify-pilot@M` and `decision:rollout:M` among its ancestors | H08 |
 | I15 | `apply-rollout@M` has `test-rollback@M` among its ancestors, or `M` is not reversible and `decision:irreversible:M` precedes `apply-pilot@M`. A measure whose content is below `drafted` (by the library's own status, as in I09) is always "not reversible": `decision:irreversible:M` precedes its pilot whatever `--min-status` is, there is no `test-rollback@M`, and `apply-pilot@M` and `apply-rollout@M` read `reversible = "no"` | H09 |
 | I16 | Every changing step has a verification of its subject among its descendants; `record-measure@M` follows `verify-rollout@M` | H10, H12 |

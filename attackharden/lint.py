@@ -401,16 +401,21 @@ def _usable(m):
     return _mit(m) is not None
 
 
-def _table_row(classes, m):
-    """The class words of a mitigation in the parsed classes table, or None where it has no row."""
+def _find_row(classes, m):
+    """The row of a mitigation in the parsed classes table as it stands, or None where it has no row."""
     if not isinstance(classes, dict):
         return None
     row = classes.get(m)
     if row is None:
         for key in ("mitigation", "mitigations", "classes"):
             if isinstance(classes.get(key), dict) and m in classes[key]:
-                row = classes[key][m]
-                break
+                return classes[key][m]
+    return row
+
+
+def _table_row(classes, m):
+    """The class words of a mitigation in the parsed classes table, or None where it has no row."""
+    row = _find_row(classes, m)
     if isinstance(row, dict):
         row = row.get("classes")
     if isinstance(row, str):
@@ -523,6 +528,9 @@ class _Lint:
         mine = self.measures.get(m, {}).get("classes")
         if self.classes is not None and row is None:
             return True
+        raw = _find_row(self.classes, m)
+        if isinstance(raw, dict) and raw.get("status") != "reviewed":
+            return True  # a row no person has reviewed reads as the lock-out pair (auth-path and network-path)
         found = list(row or []) + (list(mine) if isinstance(mine, list) else [])
         if not found or any(c not in CLASSES for c in found):
             return True

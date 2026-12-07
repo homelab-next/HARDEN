@@ -16,7 +16,9 @@ X2 = "disable-account@user:adm.kline"
 X3 = "block-egress@network:dmz"
 M1, M2 = "M1032", "M1021"
 MITIGATIONS = frozenset({"M1032", "M1021", "M1017", "M1058"})
-CLASSES = {"M1032": ["auth-path"], "M1021": ["network-path"], "M1017": ["people"], "M1058": ["maintenance"]}
+# a row of the table is an object with its classes and its status; only a `reviewed` row is read as it says
+CLASSES = {m: {"classes": c, "status": "reviewed"} for m, c in
+           (("M1032", ["auth-path"]), ("M1021", ["network-path"]), ("M1017", ["people"]), ("M1058", ["maintenance"]))}
 
 
 def canon(doc):

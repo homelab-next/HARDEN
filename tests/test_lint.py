@@ -174,6 +174,8 @@ def _cases():
         c("I12", "no notice", lambda p: remove(p, "notify-affected@" + M1), missing=True),
         c("I12", "a notice that is late", lambda p: cut_out(p, "notify-affected@" + M1)),
         c("I13", "no lock-out check", lambda p: remove(p, "lockout-check@" + M1), missing=True),
+        c("I13", "a lock-out measure the table has not reviewed", relaxed(M1),
+          classes=table(M1, ["maintenance"], "drafted")),
         c("I13", "a lock-out check that is late", lambda p: cut_out(p, "lockout-check@" + M1)),
         c("I13", "a lock-out step with one person", set_("test-rollback@" + M1, gate="approve", second=None)),
         c("I14", "a rollout with no verified pilot", lambda p: cut_out(p, "verify-pilot@" + M1)),
@@ -625,6 +627,51 @@ class Unknown(unittest.TestCase):
     def test_every_change_of_it_takes_two_people(self):
         plan = P.mutated(P.WHOLE, lambda p: step(p, "apply-pilot@" + M2).update(gate="approve", second=None))
         self.assertTrue(_lines("I05", plan))
+
+
+def table(m, words, status):
+    """The classes table with the row of `m` set; `status` None leaves the key out."""
+    rows = copy.deepcopy(P.CLASSES)
+    rows[m] = {"classes": words} if status is None else {"classes": words, "status": status}
+    return rows
+
+
+def relaxed(m):
+    """M1's plan as if its row said `maintenance`: no lock-out check, one person on each change."""
+    def change(p):
+        next(x for x in p["measures"] if x["mitigation"] == m).update(classes=["maintenance"])
+        remove(p, "lockout-check@" + m)
+        for st in p["steps"]:
+            if st["subject"] == m and st["gate"] == "two-person":
+                st.update(gate="approve", second=None)
+    return change
+
+
+class Reviewed(unittest.TestCase):
+    """B2-5: a classes row that a person has not reviewed reads as the lock-out pair."""
+
+    def test_a_reviewed_row_is_read_as_it_says(self):
+        plan = P.mutated(P.WHOLE, relaxed(M1))
+        lines = run(plan, classes=table(M1, ["maintenance"], "reviewed"))
+        self.assertEqual([x for x in lines if x[:3] in ("I05", "I13", "I17")], [], lines)
+
+    def test_every_other_row_reads_as_the_pair(self):
+        plan = P.mutated(P.WHOLE, relaxed(M1))
+        for status in ("drafted", "tested", "skeleton", "", None, 7):
+            with self.subTest(status=status):
+                lines = run(plan, classes=table(M1, ["maintenance"], status))
+                self.assertTrue([x for x in lines if x.startswith("I13") and isinstance(x, lint.Missing)], lines)
+                self.assertTrue([x for x in lines if x.startswith("I05")], lines)
+                self.assertEqual(lint.verdict(lines), "refused")
+
+    def test_a_row_the_table_lacks_is_still_the_pair(self):
+        classes = {k: v for k, v in P.CLASSES.items() if k != M1}
+        plan = P.mutated(P.WHOLE, relaxed(M1))
+        self.assertTrue([x for x in run(plan, classes=classes) if x.startswith("I13")])
+
+    def test_the_classes_of_the_plan_still_equal_the_rows(self):
+        plan = P.mutated(P.WHOLE, relaxed(M1))
+        self.assertTrue(_lines("I26", plan, classes=table(M1, ["network-path"], "drafted")))
 
 
 class Hold(unittest.TestCase):
