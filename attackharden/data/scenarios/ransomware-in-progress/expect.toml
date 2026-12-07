@@ -76,7 +76,7 @@ expect = "I14"
 [[mutation]]
 op = "reverse-edge"
 from = "verify-rollout@M1038"
-to = "apply-pilot@M1053"
+to = "lockout-check@M1053"
 expect = "I17"
 
 [[mutation]]

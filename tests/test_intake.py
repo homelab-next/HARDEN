@@ -302,7 +302,14 @@ class EachRowOfTheTable(unittest.TestCase):
         for bad in ("2026-02-30", "yesterday", 5, "2026-1-1"):
             self.assertIn("no-date", whats(read(document, as_of=bad)), bad)
         document["as_of"] = "2026-03-01"
-        self.assertEqual(read(document).input["as_of"], "2026-03-01")
+        self.assertIsNone(read(document).input["as_of"])          # CLEAR's date is never the plan's date (F3)
+        self.assertEqual(read(document).input["clear_as_of"], "2026-03-01")
+        self.assertIn("no-date", whats(read(document)))
+        for odd in ("1999-12-31", "3000-01-01", "9998-12-31"):     # a real date outside 2000 to 2999 is no date
+            self.assertIn("no-date", whats(read(document, as_of=odd)), odd)
+            document["as_of"] = odd
+            self.assertIsNone(read(document).input["clear_as_of"], odd)
+        document["as_of"] = "2026-03-01"
         self.assertEqual(read(document, as_of="2026-04-02").input["as_of"], "2026-04-02")
         document["attack_version"] = "99.9"
         self.assertIn("attack-version", whats(read(document)))

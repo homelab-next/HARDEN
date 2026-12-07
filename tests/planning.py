@@ -96,11 +96,13 @@ def with_harden(rows, document=None):
     return sealed(document)
 
 
-def problems(found, clear=None, library=None):
+def problems(found, clear=None, library=None, plain=None):
     """The lines of the linter over a plan, given what it is to be checked against: the input, the skeleton's IDs and
-    the classes table of the library the plan was made over."""
+    the classes table of the library the plan was made over. A plan made from an input is held against the plain plan
+    (I31): the plan itself, where none is given (a plan made with no pack is its own plain plan)."""
     import tomllib
     from attackharden import lint
     library = library or LIBRARY
     return lint.problems(found, clear_plan=clear, mitigations=set(library.ids()),
+                         plain=found if plain is None and clear is not None else plain,
                          classes=tomllib.loads(library.rules["classes.toml"].decode("utf-8")))

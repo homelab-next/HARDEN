@@ -270,17 +270,20 @@ def _lockout(found, number, rules, steps, why):
             continue
         a, b = set(measure["where"]), set(other["where"])
         if not a or not b or a & b:
-            edge = {"from": f"verify-rollout@{earlier}", "to": f"apply-pilot@{later}", "kind": "rule", "rule": "H11",
-                    "why": why["H11"]}
-            if not any((e["from"], e["to"]) == (edge["from"], edge["to"]) for e in found["edges"]):
-                found["edges"].append(edge)
-            target = steps[f"apply-pilot@{later}"]
-            target["because"] = sorted(set(target["because"]) | {"H11"})
+            for name in ("apply-pilot", "record-baseline", "lockout-check", "notify-affected"):
+                if f"{name}@{later}" not in steps:
+                    continue
+                edge = {"from": f"verify-rollout@{earlier}", "to": f"{name}@{later}", "kind": "rule", "rule": "H11",
+                        "why": why["H11"]}
+                if not any((e["from"], e["to"]) == (edge["from"], edge["to"]) for e in found["edges"]):
+                    found["edges"].append(edge)
+                target = steps[f"{name}@{later}"]
+                target["because"] = sorted(set(target["because"]) | {"H11"})
 
 
 def _raise(step):
     step["gate"] = gates.stricter(step["gate"], "two-person")
-    step["second"] = plan.SECOND
+    step["second"] = plan.second_of(step["approver"])
 
 
 def _rewire(found):

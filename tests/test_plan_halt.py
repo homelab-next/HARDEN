@@ -239,9 +239,7 @@ class ByHand(unittest.TestCase):
 
     def test_the_same_input_gives_the_same_bytes_whatever_the_order_of_its_lists(self):
         import random
-        from attackharden import contract
-        def same(found):
-            return contract.canonical({**found, "sha256": "", "input": {**found["input"], "clear_plan_sha256": ""}})
+        from attackharden.scenarios import same
         want = same(build(as_of="2026-03-10"))
         for seed in range(3):
             document = fresh()

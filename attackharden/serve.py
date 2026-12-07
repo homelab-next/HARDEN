@@ -106,13 +106,20 @@ def build(raw, library, rules, screen, *, as_of=None, min_status="drafted", miti
 def lint_plan(document, raw, library, rules, screen):
     """(the lines as text, clean | incomplete | refused, the lines) of a plan, held against the response plan `raw` it
     was made from where that is given. A plan with a pack is also held against the plain plan that the response plan
-    gives, made here again: the plan's own `context` block is never trusted."""
+    gives, made here again (whatever the plan says of a `context` block, which is never trusted)."""
     parsed = intake.parse(raw) if raw is not None else None
     plain = None
-    if isinstance(document, dict) and "context" in document and raw is not None:
+    if isinstance(document, dict) and raw is not None:
         as_of, status = document.get("as_of"), document.get("min_status")
-        plain = _serve(raw, library, rules, screen, as_of=as_of if isinstance(as_of, str) else None,
-                       min_status=status if status in STATUSES else "drafted", mitigations=())[0]
+        kept = dict(as_of=as_of if isinstance(as_of, str) else None, min_status=status if status in STATUSES else "drafted")
+        plain = _serve(raw, library, rules, screen, mitigations=(), **kept)[0]
+        measures = document.get("measures")
+        if plain is not None and isinstance(measures, list):       # a measure planned by hand has no row in the input
+            have = {m.get("mitigation") for m in plain["measures"]}
+            by_hand = sorted({m["mitigation"] for m in measures if isinstance(m, dict) and isinstance(m.get("mitigation"), str)
+                              and m["mitigation"] in library.ids() and m["mitigation"] not in have})
+            if by_hand:
+                plain = _serve(raw, library, rules, screen, mitigations=by_hand, **kept)[0]
     return check(document, parsed, library, plain=plain)
 
 
@@ -132,7 +139,7 @@ def _serve(raw, library, rules, screen, *, as_of, min_status, mitigations):
         return None, [f"the order of the plan could not be made: {error}"], 1
     except Exception as error:
         return None, [f"the plan could not be made ({type(error).__name__})"], 1
-    lines, verdict, raw = check(made, parsed, library)
+    lines, verdict, raw = check(made, parsed, library, plain=made)
     missing = [line for line in raw if isinstance(line, lint.Missing)]
     if verdict == "refused" and missing:
         others = [line for line in raw if not isinstance(line, lint.Missing) and not NOT_LISTED.match(line)]
@@ -141,7 +148,7 @@ def _serve(raw, library, rules, screen, *, as_of, min_status, mitigations):
                 made = _waiting(made, missing)
             except Cycle as error:
                 return None, [*lines, f"the added decisions could not be placed: {error}"], 1
-            lines, verdict, raw = check(made, parsed, library)
+            lines, verdict, raw = check(made, parsed, library, plain=made)
     if verdict == "refused" or (verdict == "incomplete" and not made["incomplete"]):
         return None, lines, 1
     if made["incomplete"]:

@@ -28,7 +28,7 @@ WHERE_CAP = 5_000
 TOTAL_WHERE_CAP = 20_000
 NAMED_CAP = 200
 NOTE_CAP = 200
-NOT_STATED = "not stated"
+NOT_STATED = "(not stated)"
 LINE_CAP, WEAKNESS_CAP, ID_CAP = 300, 1000, 200
 SPACED = re.compile(r"[ \t]*[Mm][0-9]{4}[ \t]*")
 TECHNIQUE = re.compile(r"T[0-9]{4}(?:\.[0-9]{3})?")
@@ -146,7 +146,7 @@ def _calendar(text):
     year, month, day = (int(g) for g in found.groups())
     leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
     last = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1] if 1 <= month <= 12 else 0
-    return 1 <= year <= 9998 and 1 <= day <= last
+    return 2000 <= year <= 2999 and 1 <= day <= last
 
 
 class _Reader:
@@ -162,6 +162,13 @@ class _Reader:
 
     def default(self, what, used, why, closes):
         self.defaults[what] = {"what": what, "used": used, "why": why, "closes": closes}
+
+    def no_date(self, asked):
+        """The default of a plan with no date: nothing can be overdue. A date that was given and is no real date is said so."""
+        why = ("the --as-of given is not a real date from 2000 to 2999, so it is ignored" if asked is not None
+               else "there is no --as-of, and the date of the response plan is never the date of this plan")
+        self.default("no-date", "no plan date: nothing can be overdue, and no due date is counted from a plan date",
+                     why, "--as-of YYYY-MM-DD")
 
     def lack(self, target, decision, lacks):
         self.incomplete.add((target, decision, lacks))
@@ -450,6 +457,8 @@ class _Reader:
             elif key in ("breaks", "rollback") and step.get(key) is not None and not isinstance(step.get(key), str):
                 row[key] = NOT_STATED                # "" would read as "breaks nothing"
                 defaulted.append(key)
+            elif key == "breaks" and not row[key]:
+                row[key] = NOT_STATED
         for key, allowed in (("action_effect", EFFECTS), ("reversible", REVERSIBLE), ("approver", ROLES)):
             word = self.word(step.get(key), allowed)
             if word is None:
@@ -495,7 +504,7 @@ def _read(reader, document, given, as_of_asked):
         reader.default("no-input", "a plan with the hand-over step alone", "there is no input from the response plan",
                        "the response plan, with --from")
         if given is None:
-            reader.default("no-date", "no due date", "there is no date", "--as-of")
+            reader.no_date(as_of_asked)
         return _finish(reader, _empty(reader, given)["input"], [], [], [])
     try:
         body = {k: v for k, v in document.items() if k != "sha256"}
@@ -506,20 +515,20 @@ def _read(reader, document, given, as_of_asked):
     if not ok:
         reader.default("hash-not-verified", "planned, with the question of the input saying so",
                        "the hash of the document is absent or is not its own", "a document that carries its own hash")
-    dated = given if given is not None else (
-        document["as_of"] if as_of_asked is None and _calendar(document.get("as_of")) else None)
+    dated = given                                     # the plan's date is --as-of and nothing else, never CLEAR's
     if dated is None:
-        reader.default("no-date", "no due date; nothing is ever overdue", "there is no date for the plan", "--as-of")
+        reader.no_date(as_of_asked)
     declared = document.get("declaration")
     word = declared.get("severity") if isinstance(declared, dict) else None
-    if word is None:
+    if declared is None or (isinstance(declared, dict) and "severity" not in declared):
         severity = rules.severity_default
         reader.default("severity", f"the default, {severity}", "the response plan declares no severity", "declaration.severity")
     elif isinstance(word, str) and word in SEVERITIES:
         severity = word
     else:
         severity = SEVERITIES[-1]
-        reader.default("severity", f"{severity}", "the severity is not one of the known words", "declaration.severity")
+        reader.default("severity", f"{severity}", "the severity is damaged or not one of the known words, and is read as the most cautious",
+                       "declaration.severity")
     attack = document.get("attack_version")
     attack = attack if isinstance(attack, str) and ATTACK_VERSION.fullmatch(attack) else None
     if attack != library.attack_version:

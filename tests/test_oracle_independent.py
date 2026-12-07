@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ORACLE_MAY_IMPORT = {"datetime", "re"}
+ORACLE_MAY_IMPORT = {"datetime", "json", "re"}
 GENERATOR_MAY_IMPORT = {"copy", "hashlib", "json", "random", "pathlib"}
 BANNED_CALLS = {"eval", "exec", "getattr", "__import__", "compile", "open"}
 

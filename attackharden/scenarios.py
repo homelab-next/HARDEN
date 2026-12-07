@@ -243,7 +243,11 @@ def _mixed(raw, seed):
 
 def same(found):
     """A plan with what depends on the bytes of the input's order, and not on its content, left out."""
-    return contract.canonical({**found, "sha256": "", "input": {**found["input"], "clear_plan_sha256": ""}})
+    handover = found["handover"]
+    if "hardening_handback" in handover:
+        handover = {**handover, "hardening_handback": {**handover["hardening_handback"], "clear_plan_sha256": ""}}
+    return contract.canonical({**found, "sha256": "", "handover": handover,
+                               "input": {**found["input"], "clear_plan_sha256": ""}})
 
 
 def _meets(expect, made, text):
@@ -303,7 +307,7 @@ def _refused(row, document, parsed, library, known=()):
         changed = mutate(document, row)
     except (KeyError, IndexError, TypeError, ValueError) as error:
         return f"the mutation cannot be made ({type(error).__name__})"
-    lines, verdict, _ = serve.check(changed, parsed, library)
+    lines, verdict, _ = serve.check(changed, parsed, library, plain=document)
     lines = [line for line in lines if line not in known]
     if not lines or verdict != "refused":
         return "the linter does not refuse it"
@@ -331,7 +335,7 @@ def run(library, rule_set, screen, name):
         return [f"{name}: {line}" for line in failed]
     failed += _meets(expect, found, render.markdown(found))
     parsed = intake.parse(raw)
-    known, verdict, _ = serve.check(found, parsed, library)
+    known, verdict, _ = serve.check(found, parsed, library, plain=found)
     if verdict == "refused":
         failed.append("the linter refuses the served plan")
     if render.dumps(made(raw)[0]) != render.dumps(found):

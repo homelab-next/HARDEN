@@ -39,6 +39,7 @@ def comparable(plan):
     plan = json.loads(json.dumps(plan))
     plan.pop("sha256", None)
     plan["input"].pop("clear_plan_sha256", None)
+    plan.get("handover", {}).get("hardening_handback", {}).pop("clear_plan_sha256", None)
     return plan
 
 
@@ -319,12 +320,15 @@ class FuzzFindings(unittest.TestCase):
         self.assertIn(code, (0, 3), out[:400])
 
     def test_F2_an_as_of_that_is_no_real_date_gives_a_plan_with_no_date(self):
-        """Design 1.2: an `--as-of` that is no real date from 0001 to 9998 gives `due_start = due = null` and the default
-        `no-date`; the command exits 2 instead."""
-        for as_of in ("2026-99-99", "9999-12-31", "0000-01-01", "garbage"):
+        """Design 1.2: an `--as-of` that is no real date from 2000 to 2999 gives a plan with no date: `as_of` null, the
+        default `no-date`, nothing overdue."""
+        for as_of in ("2026-99-99", "9999-12-31", "1999-12-31", "0000-01-01", "garbage"):
             code, out, err = self._from(hand_made_input(), as_of)
             self.assertIn(code, (0, 3), "%s: %s" % (as_of, err[:120]))
-            self.assertTrue(all(r["due"] is None and r["overdue"] is False for r in json.loads(out)["normalize"]))
+            made = json.loads(out)
+            self.assertIsNone(made["as_of"])
+            self.assertIn("no-date", [d["what"] for d in made["defaults"]])
+            self.assertTrue(all(r["overdue"] is False for r in made["normalize"]))
 
 
 if __name__ == "__main__":

@@ -258,6 +258,18 @@ class Rules:
             return max(1, base // 2)
         return base
 
+    def shortest(self, severity):
+        """(days, why) of a row whose action cannot be told (no step, a shared ID, an empty target): the shortest period
+        of the rules, halved as `days` halves."""
+        base = min([self.default_days, *self._days.values()])
+        halved = not isinstance(severity, str) or severity not in SEVERITIES or severity in self._raises
+        days = max(1, base // 2) if halved else base
+        why = "the shortest period of the rules, because what this row is cannot be told"
+        if days != base:
+            word = severity if isinstance(severity, str) and severity in SEVERITIES else "that is not a known word"
+            why += f"; halved for severity {word}"
+        return days, f"{days} days: {why}"
+
     def period(self, action, severity):
         """(days, why): the period of `days` and one line that says its source, and that it was halved and for what."""
         days = self.days(action, severity)

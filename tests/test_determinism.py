@@ -37,9 +37,7 @@ class Processes(unittest.TestCase):
         self.assertEqual(len(seen), 1)
 
 
-def same(found):
-    """A plan with what depends on the bytes of the input's order, and not on the input's content, left out."""
-    return contract.canonical({**found, "sha256": "", "input": {**found["input"], "clear_plan_sha256": ""}})
+from attackharden.scenarios import same
 
 
 class Shuffles(unittest.TestCase):

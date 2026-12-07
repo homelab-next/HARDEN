@@ -98,7 +98,7 @@ class Mutate(unittest.TestCase):
 
     def test_after_and_edges_still_say_the_same(self):
         for row in ({"op": "drop-edge", "from": "decision:content:M1032", "to": "apply-pilot@M1032"},
-                    {"op": "reverse-edge", "from": "verify-rollout@M1018", "to": "apply-pilot@M1026"},
+                    {"op": "reverse-edge", "from": "verify-rollout@M1018", "to": "lockout-check@M1026"},
                     {"op": "drop-step", "step": "inventory@M1032"}):
             found = scenarios.mutate(self.made, row)
             edges = {(e["from"], e["to"]) for e in found["edges"]}

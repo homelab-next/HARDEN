@@ -135,7 +135,7 @@ class Scope(unittest.TestCase):
                        "also": []}, made["incomplete"])
         for c in made["handover"]["clear"]:
             if c["clear_lifts"]:
-                self.assertIn("decision:unhandled:M1018", c["wait_for"])
+                self.assertIn("scope-unhandled@plan", c["wait_for"])
 
     def test_which_hosts_survive_does_not_depend_on_the_input_order(self):
         hosts = [f"device:h{i:05d}" for i in range(5100)]
@@ -236,7 +236,7 @@ class Said(unittest.TestCase):
         self.assertIn("breaks", said["not-a-text"]["used"])
         r = row(made, BLOCK)
         self.assertTrue(r["title"].endswith("…"))
-        self.assertEqual(r["breaks"], "not stated")
+        self.assertEqual(r["breaks"], "(not stated)")
         self.assertIn("breaks", r["labels_defaulted"])
 
 

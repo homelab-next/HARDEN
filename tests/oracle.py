@@ -10,6 +10,7 @@ The order is read by reachability over the plan's own links: a step's `after[]`,
     objections(plan, clear_plan) -> list of str      empty where the plan keeps every rule it checks
 """
 import datetime
+import json
 import re
 
 EFFECTS = ("read-only", "changes", "destructive")
@@ -42,7 +43,7 @@ def _date(value):
             d = datetime.date.fromisoformat(value)
         except ValueError:
             return None
-        if 1 <= d.year <= 9998:
+        if 2000 <= d.year <= 2999:
             return d
     return None
 
@@ -303,8 +304,9 @@ def objections(plan, clear_plan):
         for b in ordered[i + 1:]:
             wa, wb = _list(planned[a].get("where")), _list(planned[b].get("where"))
             if not wa or not wb or set(map(str, wa)) & set(map(str, wb)):
-                if "apply-pilot@%s" % b in by_id and not graph.before("verify-rollout@%s" % a, "apply-pilot@%s" % b):
-                    say("H11: the pilot of %s does not wait for the final verification of %s, and their scopes overlap" % (b, a))
+                for first in ("apply-pilot", "record-baseline", "lockout-check", "notify-affected"):
+                    if "%s@%s" % (first, b) in by_id and not graph.before("verify-rollout@%s" % a, "%s@%s" % (first, b)):
+                        say("H11: %s@%s does not wait for the final verification of %s, and their scopes overlap" % (first, b, a))
 
     # the input's side
     harden_ids, confirmed_ids = [], []
@@ -378,13 +380,18 @@ def objections(plan, clear_plan):
         if not (isinstance(owner, str) and ROLE.fullmatch(owner)):
             say("H13: the owner of %r is %r, which is no role" % (x, owner))
         days = r.get("due_in_days")
+        distinct = {json.dumps(st, sort_keys=True) for st in steps_of_input.get(x, [])}
         if not (isinstance(days, int) and not isinstance(days, bool) and days >= 1):
             say("H13: the period of %r is %r" % (x, days))
         else:
             period = max_days.get(r.get("action"), 14)
+            if len(distinct) != 1 or not r.get("target") or not r.get("action"):
+                period = 7                                  # a row whose step cannot be told is the shortest (F4)
             ceiling = period if severity_plan not in ("HIGH", "CRITICAL") else max(1, period // 2)
             if days > ceiling:
                 say("H23: the period of %r is %d days, over %d" % (x, days, ceiling))
+            if len(distinct) != 1 and days != ceiling:
+                say("H13: the period of %r (no step or a shared one) is %d days, not the shortest %d" % (x, days, ceiling))
         if not (isinstance(r.get("period_why"), str) and r["period_why"]):
             say("H13: the row of %r does not say why its period is what it is" % x)
         dec = r.get("decision")
@@ -404,9 +411,11 @@ def objections(plan, clear_plan):
                 say("H14: %s waits for %s as well" % (dec, ",".join(sorted(names))[:120]))
         # the date arithmetic
         if plan_date is None:
-            if (r.get("due"), r.get("due_start"), r.get("overdue")) != (None, None, False):
-                say("H13: no plan date and the row of %r has dates" % x)
-        else:
+            if r.get("overdue") is not False or r.get("due_start") != (clear_date.isoformat() if clear_date else None):
+                say("H13: no plan date and the row of %r is overdue or does not start on the response plan's date" % x)
+            if clear_date is None and r.get("due") is not None:
+                say("H13: no date at all and the row of %r has a due date" % x)
+        elif True:
             start = plan_date if clear_date is None else min(plan_date, clear_date)
             if isinstance(days, int) and not isinstance(days, bool) and days >= 1:
                 try:
@@ -532,7 +541,11 @@ def objections(plan, clear_plan):
     any_wait = False
     for x, covering in covering_of.items():
         entry = clear_rows.get(x)
-        want = sorted(["verify-rollout@%s" % m for m in covering] + ["decision:unhandled:%s" % m for m in sorted(set(cut))])
+        names = sorted("verify-rollout@%s" % m for m in covering)
+        room = 20 - (1 if cut else 0)
+        if len(names) > room:
+            names = names[:room - 1] + ["review-coverage@%d" % (len(names) - (room - 1))]
+        want = sorted(names + (["scope-unhandled@plan"] if cut else []))
         if entry is None:
             say("H17: %r is lifted by CLEAR and has no handover.clear entry" % x)
             continue
@@ -543,6 +556,9 @@ def objections(plan, clear_plan):
             any_wait = True
     if any_wait and STOP_ROW not in _dicts(plan.get("stop")):
         say("H16: a wait_for is not empty and the stop condition is missing")
+    handback = (plan.get("handover") or {}).get("hardening_handback")
+    if any_wait != (handback is not None):
+        say("H16: the hand-back section stands only where a wait_for is not empty")
     if not any_wait and STOP_ROW in _dicts(plan.get("stop")):
         say("H16: the stop condition stands with no wait_for")
 

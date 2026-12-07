@@ -23,9 +23,21 @@ INPUT_KEYS = ("clear_plan_sha256", "clear_plan_hash_ok", "clear_version", "recor
 DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 HANDOVER = "hand-over@plan"
 SECOND = "incident-lead"
+OTHER_SECOND = "system-owner"          # where the approver is the incident lead: two people are two roles
+
+
+def second_of(approver):
+    """The second person of a two-person gate: the incident lead, and never the approver."""
+    return OTHER_SECOND if approver == SECOND else SECOND
 NOTHING = "Nothing: nothing is changed."
 UNDO = "Nothing to undo: nothing is changed."
 CAP = 300
+WAIT_CAP = 20
+NO_COVER = "The temporary measure is lifted; no measure of this plan covers its target; nothing is verified before it."
+CLEAR_MUST = ("CLEAR holds the lift of each listed step until every name in its wait_for is recorded done; a name it cannot "
+              "read, or a list it cannot hold whole, still holds the lift")
+EXECUTOR_CARRIES = ("The executor shows the incident lead, before the hold decision is answered, which names of wait_for are "
+                    "recorded done in HARDEN's ledger; the plan carries no answer and no state")
 # a decision: its kind of step, its phase, and the steps that inform it
 DECISION = {"input": ("coordinate", "coordinate"), "scope": ("coordinate", "coordinate"),
             "content": ("halt", "prepare"), "irreversible": ("halt", "prepare"), "rollout": ("halt", "rollout"),
@@ -69,7 +81,7 @@ def day_number(text):
     year, month, day = int(text[:4]), int(text[5:7]), int(text[8:])
     leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
     last = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1] if 1 <= month <= 12 else 0
-    if not 1 <= year <= 9998 or not 1 <= day <= last:
+    if not 2000 <= year <= 2999 or not 1 <= day <= last:
         return None
     year -= month <= 2                                   # days since 0000-03-01
     era, in_era = divmod(year, 400)
@@ -125,7 +137,7 @@ class _Nodes:
         self.steps[number] = {
             "id": number, "action": name, "subject": subject, "kind": act.kind, "phase": act.phase, "wave": 0,
             "action_effect": effect, "reversible": reversible, "gate": gate, "approver": who,
-            "second": SECOND if gate == "two-person" else None, "after": [], "only_if": only_if,
+            "second": second_of(who) if gate == "two-person" else None, "after": [], "only_if": only_if,
             "title": line(title or act.title), "do": act.do, "how": None, "breaks": act.breaks,
             "rollback": act.rollback, "verify": {"text": act.verify, "assess": None}, "because": [],
             "status": status_word, "classes": list(classes if classes is not None else act.classes)}
@@ -163,11 +175,11 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     info = handover.input
     severity = info["severity"]
     today = day_number(as_of)
-    today = day_number(info.get("as_of")) if today is None else today
     clear = day_number(info.get("clear_as_of"))
     # a period starts on the earlier of the two dates: the response plan's date is the latest the measure can have been
-    # applied, and a response plan dated after this plan never lengthens a period
-    start = None if today is None else today if clear is None else min(clear, today)
+    # applied, and a response plan dated after this plan never lengthens a period. With no plan date it starts on the
+    # response plan's date, and nothing is overdue.
+    start = clear if today is None else today if clear is None else min(clear, today)
     nodes = _Nodes(rules, severity)
     defaults = {d["what"]: dict(d) for d in handover.defaults}
     incomplete = {(r["target"], r["decision"], r["lacks"]) for r in handover.incomplete}
@@ -260,8 +272,9 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
         nodes.rule(leaf, final, "H22")
 
     if normalize:
-        if today is not None:
-            used = ("the earlier of the date of the response plan and the date of this plan" if clear is not None
+        if start is not None:
+            used = ("the earlier of the date of the response plan and the date of this plan" if today is not None and clear is not None
+                    else "the date of the response plan, as this plan has no date" if today is None
                     else "the date of this plan, as the response plan has no date")
             defaults["due-start"] = {"what": "due-start", "used": f"the period counts from {used}",
                                      "why": "the response plan states no start for a temporary measure",
@@ -284,7 +297,7 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
         "not_planned": [not_planned[k] for k in sorted(not_planned)],
         "stop": [{"when": a, "halts": b, "then": c} for a, b, c in STOP_WHEN] + (
             [{"when": WAIT_STOP[0], "halts": WAIT_STOP[1], "then": WAIT_STOP[2]}] if any(waits.values()) else []),
-        "handover": _handover(planned, normalize, waits),
+        "handover": _handover(planned, normalize, waits, info.get("clear_plan_sha256")),
     }
     document.update(layout(nodes))
     return seal(document)
@@ -322,13 +335,24 @@ def _unhandled(nodes, target, root):
 
 # Normalize
 
+def _wait_for(candidates, cut):
+    """The names a CLEAR-lifted row waits for (design 3.3): verbs at targets, at most WAIT_CAP, in plain string order.
+    A scope that was cut is one name for every host left out; verifications that do not fit are one name that counts the
+    rest, so a hold too big holds harder and is never dropped."""
+    verify = sorted(f"verify-rollout@{n}" for n in candidates)
+    room = WAIT_CAP - (1 if cut else 0)
+    names = verify if len(verify) <= room else verify[:room - 1] + [f"review-coverage@{len(verify) - (room - 1)}"]
+    return sorted(set(names + (["scope-unhandled@plan"] if cut else [])))
+
+
 def _normalize(nodes, rules, row, planned, scopes, cut, root, scope, severity, start, today):
     """(the normalize row, what the response plan is asked to wait for if it lifts the measure)."""
     subject, target = row["subject"], row["target"]
     owner = row["approver"]
-    days, period_why = rules.period(row["action"], severity)
+    unknown = not row["target"] or not row["action"]   # no step, a shared ID or an empty target: what it is cannot be told
+    days, period_why = rules.shortest(severity) if unknown else rules.period(row["action"], severity)
     due = _text(start + days) if start is not None else None
-    overdue = bool(due is not None and today > start + days)
+    overdue = bool(due is not None and today is not None and today > start + days)
     targets = set(row["targets"])                      # a shared step ID has the targets of every step with it
     candidates = sorted(n for n, where in scopes.items() if not where or targets & where)
     decision = f"decision:normalize:{subject}"
@@ -347,12 +371,13 @@ def _normalize(nodes, rules, row, planned, scopes, cut, root, scope, severity, s
     question = QUESTIONS["normalize"]
     question += (" Measures of this plan that cover its target: " + ", ".join(candidates) + "."
                  if candidates else " No measure of this plan replaces it.")
-    wait_for = sorted([f"verify-rollout@{n}" for n in candidates] + [f"decision:unhandled:{n}" for n in cut]) if lifts else []
+    wait_for = _wait_for(candidates, bool(cut)) if lifts else []
     if lifts:
         step = "its lift (named in clear_lift)" if row["clear_lift"] else "its lift (the lift step of CLEAR)"
         question += (f" The response plan lifts it: ask the response plan to hold {step} until " + ", ".join(wait_for)
                      + " are done." if wait_for else " The response plan lifts it.")
-    options = [{"answer": a, "means": MEANS[a], "unblocks": sorted(unblocks[a])} for a in options_for]
+    means = {**MEANS, "lift": MEANS["lift"] if candidates else NO_COVER}
+    options = [{"answer": a, "means": means[a], "unblocks": sorted(unblocks[a])} for a in options_for]
     nodes.decision("normalize", subject, owner, default=KEEP, informed_by=[look], options=options,
                    question=line(question, 600), due=due)
     nodes.step("record-owner", subject, who=owner, status_word="skeleton")
@@ -433,14 +458,18 @@ def _lifecycle(nodes, number, found, root, scope, severity):
 
 
 def _serialise(nodes, planned):
-    """H11: of two lock-out measures whose scopes overlap, the later by ID waits for the earlier's final verification.
-    A measure with no scope listed overlaps every other."""
+    """H11: of two lock-out measures whose scopes overlap, the later by ID waits for the earlier's final verification,
+    and so do its baseline, its lock-out check and its notice, so each describes the state the earlier left. A measure
+    with no scope listed overlaps every other."""
     locked = sorted(n for n, f in planned.items() if f["lockout"])
+    names = set(nodes.every())
     for i, earlier in enumerate(locked):
         for later in locked[i + 1:]:
             a, b = set(planned[earlier]["row"]["where"]), set(planned[later]["row"]["where"])
             if not a or not b or a & b:
-                nodes.rule(f"verify-rollout@{earlier}", f"apply-pilot@{later}", "H11")
+                for step in ("apply-pilot", "record-baseline", "lockout-check", "notify-affected"):
+                    if f"{step}@{later}" in names:
+                        nodes.rule(f"verify-rollout@{earlier}", f"{step}@{later}", "H11")
 
 
 # the layout: edges reduced, waves, the order of the steps
@@ -528,9 +557,12 @@ def _measure_row(library, number, found):
             "ref": {"library": LIBRARY, "id": number, "item_sha256": found["measure"].sha256}}
 
 
-def _handover(planned, normalize, waits):
+def _handover(planned, normalize, waits, clear_sha):
+    held = sorted(r["clear_step"] for r in normalize if waits[r["subject"]])
+    handback = {"hardening_handback": {"clear_plan_sha256": clear_sha, "rows": held, "clear_must": CLEAR_MUST,
+                                       "executor_carries": EXECUTOR_CARRIES}} if held else {}
     return {"assess": [{"claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
                         "subject": n, "after_step": f"verify-rollout@{n}"} for n in sorted(planned)],
             "clear": [{"clear_step": r["clear_step"], "clear_lifts": r["clear_lifts"], "clear_lift": r["clear_lift"],
                       "wait_for": waits[r["subject"]]} for r in sorted(normalize, key=lambda r: r["subject"])],
-            "hunt": []}
+            "hunt": [], **handback}
