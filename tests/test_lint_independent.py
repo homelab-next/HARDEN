@@ -79,7 +79,6 @@ class Words(unittest.TestCase):
         self.assertEqual(lint.GATES, ("none", "approve", "two-person"))
         self.assertEqual(lint.EFFECTS, ("read-only", "changes", "destructive"))
         self.assertEqual(lint.LOCKOUT, ("auth-path", "network-path"))
-        self.assertEqual(set(lint.REDUCIBLE), {"I10", "I11", "I12", "I13", "I15", "I16", "I23", "I24"})
 
 
 if __name__ == "__main__":

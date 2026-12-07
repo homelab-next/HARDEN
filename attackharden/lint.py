@@ -60,9 +60,6 @@ REFUSED = ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grant
 # the classes refused even in `how`, where a command is allowed
 REFUSED_IN_HOW = ("fetch-and-run", "obscured", "instruction")
 
-# the invariants whose failure is "nothing at all does this": served incomplete behind a decision
-REDUCIBLE = frozenset({"I10", "I11", "I12", "I13", "I15", "I16", "I23", "I24"})
-
 _GATE_RANK = {"none": 0, "approve": 1, "two-person": 2}
 _EFFECT_RANK = {"read-only": 0, "changes": 1, "destructive": 2}
 _REV_RANK = {"yes": 0, "partly": 1, "no": 2}
@@ -1191,7 +1188,8 @@ class _Lint:
                 self.add("I26 %s is of class people or no-measure and is planned" % m)
             if (idle or m in np) and any(s.get("subject") == m and self.changing(s) for s in self.steps):
                 self.add("I26 %s is not planned and has a changing step" % m)
-            if self.mitigations is not None and m not in self.mitigations:
+            # no skeleton given: every mitigation is unknown, the cautious reading
+            if m not in (self.mitigations if self.mitigations is not None else ()):
                 if m in planned:
                     self.add("I26 %s is no mitigation of the skeleton and is planned" % m)
                 else:

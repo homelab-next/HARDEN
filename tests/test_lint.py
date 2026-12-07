@@ -99,10 +99,6 @@ class Whole(unittest.TestCase):
         for junk in (None, [], 7, "plan", {}):
             self.assertEqual(lint.verdict(lint.problems(junk)), "refused")
 
-    def test_reducible(self):
-        self.assertIn("I10", lint.REDUCIBLE)
-        self.assertNotIn("I05", lint.REDUCIBLE)
-
 
 def add_edge_raw(plan, a, b):
     plan["edges"].append({"from": a, "to": b, "kind": "lifecycle", "rule": None, "why": "H00 order"})
@@ -295,14 +291,15 @@ class Mutations(unittest.TestCase):
                 self.assertTrue(mine, lines)
                 if missing:
                     self.assertTrue(any(isinstance(x, lint.Missing) for x in mine), mine)
-                    self.assertTrue(inv in lint.REDUCIBLE or inv in ("I18", "I26"))
                 else:
                     self.assertTrue(any(not isinstance(x, lint.Missing) for x in mine), mine)
                 self.assertEqual(lint.verdict(lines), "refused", lines)
 
-    def test_wrong_order_is_never_reducible(self):
+    def test_wrong_order_is_never_missing(self):
         for inv in ("I03", "I05", "I07", "I08", "I09", "I14", "I17", "I19", "I20", "I21", "I22", "I27", "I30", "I31"):
-            self.assertNotIn(inv, lint.REDUCIBLE)
+            for case in _cases():
+                if case[0] == inv:
+                    self.assertFalse(case[5].get("missing"), case[1])
 
     def test_the_plain_plan_alone_is_clean(self):
         self.assertEqual(run(P.WHOLE, plain=P.WHOLE), [])
@@ -726,6 +723,11 @@ class Incomplete(unittest.TestCase):
         lines = run(P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"])),
                     clear_plan=clear)
         self.assertFalse([x for x in lines if "could not be checked" in x], lines)
+        self.assertNotEqual(lint.verdict(lines), "clean")
+
+    def test_no_skeleton_is_every_mitigation_unknown(self):
+        lines = run(P.WHOLE, mitigations=None)
+        self.assertTrue([x for x in lines if x.startswith("I26")], lines)
         self.assertNotEqual(lint.verdict(lines), "clean")
 
     def test_unknown_values_are_read_cautiously(self):

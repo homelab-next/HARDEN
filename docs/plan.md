@@ -240,7 +240,7 @@ measures one, or that drops a temporary measure without an `incomplete` row.
 `tests/test_lint_independent.py`, `tests/lintplans.py` (plans built by hand as literal dictionaries: one whole
 plan with two measures and three temporary rows, one incomplete plan).
 **Interfaces:** `lint.problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None) -> list[str]`;
-`lint.Missing(str)` with `target`, `lacks`, `waits`; `lint.REDUCIBLE`; `lint.verdict(lines) -> "clean" |
+`lint.Missing(str)` with `target`, `lacks`, `waits`; `lint.verdict(lines) -> "clean" |
 "incomplete" | "refused"`.
 **Assert:** `test_lint_independent`: the source imports only `hashlib, json, re, unicodedata`, nothing of
 `attackharden`, and uses no `eval`, `exec`, `getattr`, `__import__`; its written-out words equal `model.py`'s and
