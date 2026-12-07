@@ -288,12 +288,12 @@ of letters, digits, space, dot, underscore and hyphen).
 | `no-measure` | MITRE says there is none to take (`M1055`, `M1056`) | listed under `not_planned` |
 
 A mitigation with no row, or a class the code does not know, is treated as `auth-path` and `network-path` together:
-the most cautious. **So is every row whose `status` is not `reviewed`** (owner ruling, 2026-12-06): until a person has
-reviewed a row, a consumer that decides on lock-out reads it as the pair, whatever words it holds, so a measure of a
-drafted row gets `lockout-check@M`, two people on its changes and serialisation (H07, H11). The words as written stay
+the most cautious. **So is every row, whatever it says** (owner rulings, 2026-12-06 and 2026-12-07, B3-9): a status is never typed, so
+**a `status` key in the classes table is ignored by every reader** (the linter and the planner alike) and every
+measure reads as the pair until a record says otherwise; no record that could say so exists in this slice. A measure
+of a row gets `lockout-check@M`, two people on its changes and serialisation (H07, H11). The words as written stay
 what `measures[].classes` shows and what the `people` and `no-measure` tests read (I26). The linter's `classes`
-argument is the table as parsed: each row an object with `classes` and `status` (a bare list of words is the caller's
-own statement and counts as reviewed; no real table gives one). The table is content, has an author, and is reviewed
+argument is the table as parsed (a row is an object with `classes`; any `status` in it is not read). The table is content, has an author, and is reviewed
 like the rules (section 8).
 
 ---
@@ -555,7 +555,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I10 | `inventory@M` is an ancestor of every changing step of `M` | H04 |
 | I11 | `record-baseline@M` likewise | H05 |
 | I12 | `notify-affected@M` is an ancestor of `apply-pilot@M` | H06 |
-| I13 | A lock-out measure has `lockout-check@M` before its pilot and `two-person` on every changing step; a measure with no class row, or a row whose `status` is not `reviewed`, counts as one | H07 |
+| I13 | A lock-out measure has `lockout-check@M` before its pilot and `two-person` on every changing step; every measure counts as one: the classes table, with or without a `status` in a row, relaxes nothing | H07 |
 | I14 | `apply-rollout@M` has `apply-pilot@M`, `verify-pilot@M` and `decision:rollout:M` among its ancestors | H08 |
 | I15 | `apply-rollout@M` has `test-rollback@M` among its ancestors, or `M` is not reversible and `decision:irreversible:M` precedes `apply-pilot@M`. A measure whose content is below `drafted` (by the library's own status, as in I09) is always "not reversible": `decision:irreversible:M` precedes its pilot whatever `--min-status` is, there is no `test-rollback@M`, and `apply-pilot@M` and `apply-rollout@M` read `reversible = "no"` | H09 |
 | I16 | Every changing step has a verification of its subject among its descendants (a lift has I23; **an adopt has `verify-adopt@X`**, and no other verification stands for it; no step is skipped but a lift); `record-measure@M` follows `verify-rollout@M` | H10, H12 |
@@ -816,6 +816,45 @@ sections, kinds, `action_effect`, `reversible`, gates, roles, phases, classes, n
 | Route analysis (ID.RA-05.C1) | H5 | needs real use |
 | D3FEND and CSF references in content | H3 | licence to check; the fields exist |
 | `improvement/1` intake | later | the contract already allows `library = "harden"` |
+
+## 13. Review B3: what the planner side builds (the linter already holds all of it)
+
+Exact names and spellings, for the side that writes the plan. Each line is checked by the linter (the invariant in
+brackets); a plan that differs is refused or served incomplete as stated.
+
+1. **Command shapes (I30).** `rules/danger.toml` `command-shape` rows are exactly the block of 6.1, in order, matched as
+   6.1 says; the reader withholds a text that holds one (`[withheld: command-shape]`), a hand-over is never refused for a
+   title. Never an input ID, target or text in a `question` or a `do`: use "its lift step (named in `clear_lift`)".
+2. **Everyone administrator (I30).** The two patterns of 6.2 in the `grants-access` rows.
+3. **`clear_lifts` (I22).** `temporary_with_no_lift` a list: as before. Absent or not a list: true when the input has a
+   step with `action` in `clear_lift_actions` (`lift-isolation`, `enable-account`, `lift-restriction`) whose `target` is a
+   target of the row; then no `lift@X`, no `verify-after-lift@X`, and the options of `decision:normalize:X` are
+   `lifted-by-clear`, `make-permanent`, `keep`.
+4. **Shared step ID.** Targets of a row = the union over all steps with that ID; used for `candidates`, `wait_for`,
+   `clear_lift` and H16.
+5. **`covers`.** A planned measure covers a row when its `where` holds one of the row's targets **or is empty**
+   (H11, H16, `candidates`, `wait_for`).
+6. **`normalize[].candidates`.** Sorted IDs of the covering planned measures, on every row (also CLEAR-lifted rows).
+7. **`handover.clear[].wait_for`.** Where CLEAR lifts the row: `sorted(["verify-rollout@M" for covering M] +
+   ["decision:unhandled:M" for each measure with a cut scope])`; else `[]`. One entry for each CLEAR-lifted row, and
+   for any other row only when it has something to wait for.
+8. **`stop[]`.** When any `wait_for` is not empty, the row spelled in section 4 (`when`, `halts`, `then` exactly).
+9. **Scope (I21, I28).** 1.3 exactly: merged per measure over all rows, targets kept, then first others in plain string
+   order, 5,000 per measure, 20,000 over all (measures in ascending ID); `incomplete[]` rows
+   `{target: "M", decision: "decision:unhandled:M", lacks: "scope: N hosts left out", also: []}` and, where the total cap
+   cut, `{target: "scope", decision: "decision:scope", ...}`; `decision:unhandled:M` an ancestor of every changing step
+   of `M`, of **every** `lift@X`, and of `hand-over@plan`.
+10. **`incomplete[].also` (I01, I28).** A required list of text: the linter's `lacks` word of each `Missing` that the
+    row's own `lacks` does not say (for example `clear-step`, `rows`), sorted; `[]` otherwise. `lacks` itself is the
+    reader's text, never extended with "; rows" or "; clear-step".
+11. **`verify-adopt@X` (I16, I24).** A new action in `data/actions/verify-adopt.toml`: `kind = "normalize"`, classes
+    `["verify"]`, effect `read-only`, gate `none`, phase `verify`; id `verify-adopt@X`; `after = ["adopt@X"]`;
+    `only_if = {decision: "decision:normalize:X", answers: ["make-permanent"]}` (the same as `adopt@X`);
+    `record-owner@X` waits for it (and for `decision:normalize:X`). A row with no `adopt@X` may have no `record-owner@X`.
+12. **`status` in the classes table (I13).** Ignored; every measure is a lock-out measure.
+13. **Caps are counts (I18, I21).** `TEMPORARY_CAP = 1000`, `WHERE_CAP = 5000`, `TOTAL_WHERE_CAP = 20000`; no clock.
+14. **Performance (tests, not code).** Index edges by source (`plan.build` `leaves`, `layout` `successors`); fold once
+    per text in the danger screen; worst case under 10 s, 1,000 temporaries under 3 s.
 
 ## Questions for the owner (the default is used unless told otherwise)
 
