@@ -23,6 +23,10 @@ around it (what came before it now comes before what came after it), so what is 
 
 ## Reading the plans as the person who carries them out
 
+Resolved by the B3 planner fixes (decisions.md, review B3): findings 1 (an unmet `only_if` is a step not applicable, and
+`verify-adopt@X` stands between `adopt@X` and `record-owner@X`) and 6 (giving everyone administrator rights is held, in
+either order of its words). The others stand for a person to rule on.
+
 1. **`record-owner` waits for a step that is not taken.** In every plan `record-owner@X` comes after `adopt@X`, and
    after `verify-after-lift@X` where HARDEN plans a lift; `adopt` and `lift` carry `only_if` (an answer of the
    decision), `record-owner` does not. Where the answer is `keep` (the default) or `lifted-by-clear`, `adopt` is never
