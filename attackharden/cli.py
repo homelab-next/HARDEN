@@ -311,17 +311,21 @@ def run_lint(library, args, private):
     from . import serve
     plan = plan_document(read_file(args.plan, "plan"))
     raw = read_file(args.source, "response plan") if args.source is not None else None
-    from . import danger, rules
+    from . import danger, lint, rules
     if args.min_status not in STATUSES:
         raise ValueError(f"unknown status {args.min_status[:30]!r}; valid: {', '.join(STATUSES)}")
     lines, verdict, _ = serve.lint_plan(plan, raw, library, rules.load(library.data_dir), danger.load(library.data_dir),
                                         as_of=args.as_of, min_status=args.min_status)
     code = {"clean": 0, "incomplete": 3, "refused": 1}[verdict]
+    notes = lint.notes(plan)
     if args.json:
         if verdict == "refused":
-            return contract.failure("lint", "rejected", "the plan fails the linter", problems=lines, private=True), 1
-        return contract.answer("lint", {"verdict": verdict, "problems": lines}, private=True), code
+            return contract.failure("lint", "rejected", "the plan fails the linter", problems=lines, notes=notes,
+                                    private=True), 1
+        return contract.answer("lint", {"verdict": verdict, "problems": lines}, notes=notes, private=True), code
     print("\n".join(lines) or "clean")
+    for note in notes:
+        print(note, file=sys.stderr)
     return None, code
 
 

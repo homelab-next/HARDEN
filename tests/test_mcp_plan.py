@@ -192,6 +192,26 @@ class Lint(unittest.TestCase):
         got = result("harden_lint", {"plan": plan.seal(edited), "response_plan": clear_plan(), "as_of": AS_OF})
         self.assertIs(got["isError"], True)
 
+    def test_a_plan_with_a_context_block_carries_the_fixed_line_in_notes_and_the_verdict_is_unchanged(self):
+        from attackharden import lint
+        line = "pack text is not verified without the folder"
+        self.assertEqual(lint.notes({"context": {}}), [line])
+        packed = result("harden_plan", {"plan": clear_plan(), "as_of": AS_OF}, env={"FAMILY_PRIVATE_DIR": str(GOOD)})["structuredContent"]
+        got = result("harden_lint", {"plan": packed, "response_plan": clear_plan(), "as_of": AS_OF})
+        self.assertEqual(got["structuredContent"]["data"]["verdict"], "clean")
+        self.assertIn(line, got["structuredContent"]["notes"])
+        self.assertIn(line, got["_meta"]["notes"])
+        path = tmp() / "packed.json"
+        path.write_text(json.dumps(packed), encoding="utf-8")
+        code, out, _ = run("lint", str(path), "--from", str(FIXTURE), "--as-of", AS_OF, "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), got["structuredContent"])
+        code, out, err = run("lint", str(path), "--from", str(FIXTURE), "--as-of", AS_OF)
+        self.assertEqual((code, out), (0, "clean\n"))
+        self.assertIn(line, err)
+        # a plan with none says nothing of it
+        self.assertEqual(result("harden_lint", {"plan": self.plan, "response_plan": clear_plan(), "as_of": AS_OF})["structuredContent"]["notes"], [])
+
     def test_what_is_not_a_plan_is_an_error(self):
         for arguments in ({}, {"plan": "x"}, {"plan": {"schema": "clear-plan/1"}}, {"plan": self.plan, "response_plan": "x"},
                           {"plan": self.plan, "response_plan": {"schema": "other/1"}}):

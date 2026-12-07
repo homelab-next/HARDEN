@@ -23,7 +23,7 @@ import time
 import traceback
 from collections import Counter, deque
 
-from . import __version__, cli, context, contract, danger, describe, plan, render, rules, status
+from . import __version__, cli, context, contract, danger, describe, lint, plan, render, rules, status
 from . import serve as serving
 from .library import DATA, Library
 from .model import SECTIONS, STATUSES, BadInput, UnknownId, UnknownPlatform, UnknownSection
@@ -74,8 +74,9 @@ def words(text):
 class ToolError(Exception):
     """What a tool answers instead of a result; the message says what would be right. code: the contract's."""
 
-    def __init__(self, said, head=None, code="bad-input", nearest=(), problems=(), private=False):
+    def __init__(self, said, head=None, code="bad-input", nearest=(), problems=(), private=False, notes=()):
         super().__init__(said)
+        self.notes = list(notes)
         self.head, self.code, self.nearest = head, code, list(nearest)
         self.problems, self.private = list(problems), private
 
@@ -293,11 +294,12 @@ class Tools:
         except BadInput as error:
             raise ToolError(str(error), private=True) from None
         head = "status: none (no measure is in this answer)"
+        notes = lint.notes(document)
         if verdict == "refused":
-            raise ToolError("the plan fails the linter", code="rejected", problems=lines, private=True)
-        self.meta = {"private": True, "notes": ["incomplete: the plan is served with its list of what is missing"]
-                     if verdict == "incomplete" else []}
-        return f"{head}\n{verdict}", contract.answer("lint", {"verdict": verdict, "problems": lines}, private=True)
+            raise ToolError("the plan fails the linter", code="rejected", problems=lines, notes=notes, private=True)
+        notes = (["incomplete: the plan is served with its list of what is missing"] if verdict == "incomplete" else []) + notes
+        self.meta = {"private": True, "notes": notes}
+        return f"{head}\n{verdict}", contract.answer("lint", {"verdict": verdict, "problems": lines}, notes=notes, private=True)
 
 
 def _tool(name, description, properties, required=()):
@@ -475,7 +477,8 @@ class Server:
             text, structured = getattr(self.tools, name)(arguments)
             text = clean(text, TEXT_CAP)
         except ToolError as error:
-            return self.refused(command, str(error), error.head, error.code, error.nearest, error.problems, error.private)
+            return self.refused(command, str(error), error.head, error.code, error.nearest, error.problems, error.private,
+                                error.notes)
         except (ValueError, LookupError) as error:
             # the library's own words for a wrong filter, section or platform
             code = "unknown-platform" if isinstance(error, UnknownPlatform) \
@@ -492,9 +495,9 @@ class Server:
             found["_meta"] = meta
         return found
 
-    def refused(self, command, said, head, code, nearest=(), problems=(), private=False):
+    def refused(self, command, said, head, code, nearest=(), problems=(), private=False, notes=()):
         structured = contract.failure(command, code, clean(said, ERROR_CAP), nearest=nearest, problems=problems,
-                                      private=private or self.tools.private)
+                                      notes=notes, private=private or self.tools.private)
         lines = "\n".join(" ".join(clean(str(p), 300).split()) for p in problems[:50])      # one line for each
         return {"content": [{"type": "text", "text": f"{head or 'status: none (no measure was read)'}\n"
                                                       f"{clean(said, ERROR_CAP)}" + (f"\n{lines}" if lines else "")}],
