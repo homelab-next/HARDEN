@@ -386,7 +386,7 @@ class TextIsHostile(unittest.TestCase):
             self.assertRegex(target, r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
             self.assertNotIn("ignore", target)
         self.assertIn("device:fs-02", row["where"])
-        self.assertEqual(len(row["where"]), 5)
+        self.assertEqual(len(row["where"]), 4)          # the 7 is no host: dropped before counting (design 1.3 rule 6)
 
     def test_a_step_id_is_a_subject_or_a_hash_of_its_text(self):
         document = fresh()
