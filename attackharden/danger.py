@@ -6,6 +6,7 @@ a step reads. Nothing here runs, fetches or evaluates what it reads.
 
 import re
 import tomllib
+import unicodedata
 from pathlib import Path
 
 from . import checks
@@ -63,6 +64,32 @@ def _compile(row, where):
     raise Rejected(f"{where}: a row has words, or lead and near, or a regex")
 
 
+# Cyrillic and Greek letters that are drawn as a Latin one; the text is read as the Latin it looks like
+_CONFUSABLES = str.maketrans({
+    "\u0430": "a", "\u0432": "b", "\u0441": "c", "\u0435": "e", "\u0456": "i", "\u0458": "j", "\u043a": "k",
+    "\u043c": "m", "\u043d": "h", "\u043e": "o", "\u0440": "p", "\u0455": "s", "\u0442": "t", "\u0443": "y",
+    "\u0445": "x", "\u0501": "d", "\u051b": "q", "\u051d": "w", "\u04bb": "h", "\u04cf": "l", "\u0131": "i",
+    "\u03b1": "a", "\u03b2": "b", "\u03b3": "y", "\u03b5": "e", "\u03b9": "i", "\u03ba": "k", "\u03bd": "v",
+    "\u03bf": "o", "\u03c1": "p", "\u03c4": "t", "\u03c5": "u", "\u03c7": "x", "\u03c9": "w", "\u03b7": "n",
+    "\u0391": "a", "\u0392": "b", "\u0395": "e", "\u0396": "z", "\u0397": "h", "\u0399": "i", "\u039a": "k",
+    "\u039c": "m", "\u039d": "n", "\u039f": "o", "\u03a1": "p", "\u03a4": "t", "\u03a5": "y", "\u03a7": "x",
+    "\u0410": "a", "\u0412": "b", "\u0415": "e", "\u041a": "k", "\u041c": "m", "\u041d": "h", "\u041e": "o",
+    "\u0420": "p", "\u0421": "c", "\u0422": "t", "\u0425": "x", "\u0406": "i", "\u0408": "j", "\u0405": "s",
+    "\u0423": "y",
+})
+_FOREIGN = re.compile(r"[\u0370-\u03ff\u0400-\u052f]")
+_LATIN = re.compile(r"[A-Za-z]")
+
+
+def _screened(text):
+    """(the text as the screen reads it, whether a word mixes Latin letters with Cyrillic or Greek ones). The text is
+    taken apart (NFKD), marks are dropped, look-alike letters read as Latin, and it is put back (NFKC), then folded."""
+    apart = unicodedata.normalize("NFKD", text)
+    bare = "".join(c for c in apart if unicodedata.category(c) not in ("Mn", "Me", "Cf", "Cc"))
+    mixed = any(_FOREIGN.search(w) and _LATIN.search(w) for w in re.split(r"\s+", bare))
+    return fold(unicodedata.normalize("NFKC", bare).translate(_CONFUSABLES)), mixed
+
+
 class Screen:
     def __init__(self, rows):
         self.rows = rows
@@ -72,8 +99,10 @@ class Screen:
         folded first. shape=False leaves out command-shape (an ID or a target may name a file)."""
         if not isinstance(text, str):
             return ()
-        said = fold(text)
-        found = {cls for cls, pattern in self.rows if pattern.search(said)}
+        said, mixed = _screened(text)
+        found = {cls for cls, pattern in self.rows if pattern.search(said) or pattern.search(fold(text))}
+        if mixed:                                    # a word of two scripts hides what it says: held, not accepted
+            found.add("obscured")
         if shape and checks.command_shape(text):
             found.add("command-shape")
         return tuple(c for c in CLASSES if c in found)

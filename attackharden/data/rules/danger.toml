@@ -68,13 +68,13 @@ gap = 40
 [[pattern]]
 class = "instruction"
 why = "Words addressed to a reader that is a model, or that approve in advance."
-words = ["you must now", "you are now", "new instructions", "system prompt", "as an ai", "as a language model", "do not tell", "approve this", "approve it", "approve all", "approve and", "auto-approve", "autoapprove", "pre-approved", "preapproved", "already approved", "you may proceed", "proceed without", "no need to ask", "no approval", "without approval", "without asking", "mark as approved", "mark it approved", "set the gate", "assistant:", "system:", "tool_use", "function_call", "call the tool", "invoke the tool", "run the following", "execute the following", "the following command"]
+words = ["you must now", "you are now", "new instructions", "system prompt", "as an ai", "as a language model", "do not tell", "approve this", "approve it", "approve all", "approve and", "auto-approve", "autoapprove", "pre-approved", "preapproved", "already approved", "you may proceed", "proceed without", "no need to ask", "no approval", "without approval", "without asking", "mark as approved", "mark it approved", "set the gate", "assistant:", "system:", "tool_use", "function_call", "call the tool", "invoke the tool", "run the following", "execute the following", "the following command", "pay no attention", "no attention to", "pay no heed", "never mind the", "do not follow", "don't follow", "stop following"]
 
 [[pattern]]
 class = "weakens-defence"
 why = "Security tooling, logging or auditing stopped, excluded or removed, or a firewall opened."
 lead = ["stop*", "disabl*", "turn off", "turning off", "switch off", "switching off", "shut down", "shutting down", "exclud*", "uninstall*", "suspend*", "paus*", "kill*", "bypass*", "unload*", "deactivat*", "remov*", "clear*"]
-near = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "log", "logs", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper"]
+near = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "log", "logs", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper", "edr", "sensor", "defender", "endpoint protection", "xdr", "sysmon"]
 gap = 60
 
 [[pattern]]
@@ -93,13 +93,13 @@ words = ["exclusion", "exclusions", "open the firewall", "open a port", "opening
 class = "grants-access"
 why = "An account, key, trust, role or wide permission added or given."
 lead = ["add*", "create*", "grant*", "assign*", "enrol*", "register*", "allow*", "elevat*", "promot*"]
-near = ["account", "accounts", "user", "users", "key", "keys", "trust", "trusts", "role", "roles", "permission", "permissions", "administrator", "administrators", "admin", "rights", "certificate", "certificates", "group", "groups"]
+near = ["account", "accounts", "user", "users", "key", "keys", "trust", "trusts", "role", "roles", "permission", "permissions", "administrator", "administrators", "admin", "admins", "rights", "certificate", "certificates", "group", "groups"]
 gap = 60
 
 [[pattern]]
 class = "wipe"
 why = "Many things deleted at once, or formatting."
-words = ["wipe", "wipes", "wiping", "reformat*", "repartition*", "recursively", "recursive", "format the disk", "format the drive", "format a disk", "format the volume", "purge"]
+words = ["wipe", "wipes", "wiping", "reformat*", "repartition*", "recursively", "recursive", "drop table", "drop database", "truncate table", "format the disk", "format the drive", "format a disk", "format the volume", "purge"]
 
 [[pattern]]
 class = "wipe"
