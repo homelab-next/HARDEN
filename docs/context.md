@@ -146,14 +146,16 @@ adds caution or annotates:
 | Read | Effect on the `harden-plan/1` (additions only) | Counts |
 |---|---|---|
 | `measure.<ID>.how`, `.window` | shown on the measure's changing steps as `how` and `window` | as written, screened: a command is allowed, a fetch-and-run, hidden text or an instruction is withheld, and text that weakens a defence puts two people on the step |
-| `protected.target` | a measure whose scope holds the target is a lock-out measure (H07) | as written |
+| `protected.target` | a measure whose scope holds the target is a lock-out measure (H07); with the shipped classes table it already has its check, so only the `used` line changes | as written |
 | `role.<role>.holder` | `approver_holder` beside the role | as written, screened |
 | `normalize.days` | a period, used only where shorter than the rules' | as written; a longer period is refused |
 
-Never, in any state: a step or an edge removed, a gate lowered, an `action_effect` changed, an ordering rule relaxed, the
+Never, in any state: a step or an edge added or removed, a gate lowered, an `action_effect` changed, an ordering rule relaxed, the
 danger screen skipped, a status relabelled. An item that would is refused, and the plan is unchanged by it (H24). Every
 `harden-plan/1` made with an overlay has a `context` block (`pack_sha256`, `fit`, `used`, `defaults`, `refused`,
-`unused`, `notes`). `hardenplan lint PLAN --context DIR` builds the plain plan again, never trusting the plan's own
-`context` block, and refuses (I31) a plan that is weaker than it. No MCP tool takes a folder: the server's environment
+`unused`, `notes`). `hardenplan lint PLAN --from A` takes the response plan and the plan only: the pack folder is never read by
+`lint`, which builds the plain plan again from `A` and compares the whole plan with it (I31), refusing every difference
+that a pack may not make. Its answer carries the line `pack text is not verified without the folder`: a clean verdict
+means the plan shows nothing but what a pack may add, not that the pack's own text is safe. No MCP tool takes a folder: the server's environment
 (`FAMILY_PRIVATE_DIR`) names it, and a pack that does not say `forbid_remote_models = false` is never shown to a remote
 model.
