@@ -29,6 +29,10 @@ OS_WRITERS = frozenset({"remove", "rename", "renames", "replace", "unlink", "rmd
 ENVIRON_WRITERS = frozenset({"update", "pop", "popitem", "setdefault", "clear", "__setitem__", "__delitem__"})
 WRITING = frozenset({"O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND"})
 WRITER_MODULE = "build.py"
+# the one module that opens a descriptor for writing, and only the one call that hands the protocol its own stdout
+SINK_MODULE = "mcp.py"
+# a method of a path that gives another path (`replace` on one of these is the move of a file, on a text it is not)
+PATH_METHODS = frozenset({"resolve", "absolute", "with_name", "with_suffix", "with_stem", "joinpath", "expanduser"})
 
 
 def _acting(name):
@@ -51,6 +55,26 @@ def _writes(call, at=1):
     return mode is None or any(c in mode for c in "wax+")
 
 
+def _is_path(node, names):
+    """Whether an expression is a path: a call of `Path`, a name bound to one, a `/` of one, its parent or a method of it
+    that gives another path."""
+    if isinstance(node, ast.Call):
+        callee = node.func
+        if (isinstance(callee, ast.Name) and callee.id in ("Path", "PurePath")) or (
+                isinstance(callee, ast.Attribute) and callee.attr in ("Path", "PurePath")):
+            return True
+        return isinstance(callee, ast.Attribute) and callee.attr in PATH_METHODS and _is_path(callee.value, names)
+    if isinstance(node, ast.Name):
+        return node.id in names
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        return _is_path(node.left, names) or _is_path(node.right, names)
+    return isinstance(node, ast.Attribute) and node.attr in ("parent", "parents") and _is_path(node.value, names)
+
+
+def _environ(node):
+    return (isinstance(node, ast.Attribute) and node.attr == "environ") or (isinstance(node, ast.Name) and node.id == "environ")
+
+
 def faults(path):
     """What in one Python file could act: a list of "<line>: <what>"."""
     path = Path(path)
@@ -61,6 +85,16 @@ def faults(path):
     os_names = {"os"} | {a.asname for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names
                          if a.name == "os" and a.asname}
     bases = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    # every name bound to a path (taken to a fixed point, so a name bound from another such name counts)
+    path_names = set()
+    for _ in range(3):
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Assign) and _is_path(n.value, path_names):
+                path_names |= {t.id for t in n.targets if isinstance(t, ast.Name)}
+            elif isinstance(n, (ast.AnnAssign, ast.NamedExpr)) and n.value is not None and _is_path(n.value, path_names) \
+                    and isinstance(n.target, ast.Name):
+                path_names.add(n.target.id)
+    sink = path.name == SINK_MODULE and path.parent.name == "attackharden"
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found += [(node.lineno, f"imports {a.name.split('.')[0]}") for a in node.names
@@ -72,11 +106,23 @@ def faults(path):
             elif root == "os":
                 # a name taken from os is the same call under no `os.` prefix: refused as the attribute is
                 found += [(node.lineno, f"imports os.{a.name}") for a in node.names
-                          if _acting(a.name) or a.name == "*" or (a.name in OS_WRITERS and not writer)]
+                          if _acting(a.name) or a.name in ("*", "fdopen") or (a.name in OS_WRITERS and not writer)]
             elif root == "sys":
                 found += [(node.lineno, f"imports sys.{a.name}") for a in node.names if a.name in ("modules", "*")]
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and node.value is not None and _environ(node.value):
+            found.append((node.lineno, "binds os.environ to a name"))
         elif isinstance(node, ast.Call):
             callee = node.func
+            if isinstance(callee, ast.Attribute) and callee.attr == "replace" and _is_path(callee.value, path_names) \
+                    and not writer:
+                found.append((node.lineno, "uses replace on a path, which moves a file"))
+            if isinstance(callee, ast.Attribute) and callee.attr == "fdopen" and isinstance(callee.value, ast.Name) \
+                    and callee.value.id in os_names and _writes(node):
+                first = node.args[0] if node.args else None
+                stdout = isinstance(first, ast.Call) and isinstance(first.func, ast.Attribute) and first.func.attr == "dup" \
+                    and _mode(node) == "wb"
+                if not (sink and stdout):
+                    found.append((node.lineno, "opens a file descriptor for writing"))
             if isinstance(callee, ast.Name) and callee.id == "open" and _writes(node) and not writer:
                 found.append((node.lineno, "opens a file for writing"))
             elif isinstance(callee, ast.Attribute) and callee.attr == "open":
@@ -193,6 +239,38 @@ class NoAction(unittest.TestCase):
                        "import shutil\n", "globals()['x']\n", "vars(1)\n"):
             with self.subTest(source=source):
                 self.assertTrue(self.found(source), source)
+
+    def test_the_misses_of_the_second_review_are_closed(self):
+        for source in ("from pathlib import Path\nPath('a').replace('b')\n",
+                       "from pathlib import Path\np = Path('a')\np.replace('b')\n",
+                       "import pathlib\npathlib.Path('a').replace('b')\n",
+                       "from pathlib import Path\nPath('a').resolve().replace('b')\n",
+                       "from pathlib import Path\nq = Path('a') / 'b'\nq.replace('c')\n",
+                       "from pathlib import Path\nPath('a').parent.replace('c')\n",
+                       "import os\nE = os.environ\nE['A'] = 'b'\n", "import os\nE: dict = os.environ\n",
+                       "from os import environ\nE = environ\n", "import os\nE = F = os.environ\n",
+                       "import os\nos.fdopen(1, 'w')\n", "import os\nos.fdopen(1, mode='wb')\n",
+                       "import os\nos.fdopen(1, 'a')\n", "import os\nos.fdopen(1, mode_name)\n",
+                       "import os as o\no.fdopen(1, 'w')\n", "from os import fdopen\n"):
+            with self.subTest(source=source):
+                self.assertTrue(self.found(source), source)
+
+    def test_a_string_replace_and_a_read_through_a_path_still_pass(self):
+        self.assertEqual(self.found("from pathlib import Path\nx = Path('a').read_text().replace('a', 'b')\n"
+                                    "p = Path('a')\ny = p.name.replace('a', 'b')\nz = str(p).replace('a', 'b')\n"
+                                    "import os\nos.fdopen(1, 'r')\nos.fdopen(1)\nfor key in os.environ:\n    pass\n"), [])
+
+    def test_the_one_stdout_sink_of_the_server_may_be_opened_for_writing_by_name(self):
+        site = "import os, sys\nsink = os.fdopen(os.dup(sys.stdout.fileno()), 'wb')\n"
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+            package = Path(tmp) / "attackharden"
+            package.mkdir()
+            (package / "mcp.py").write_text(site, encoding="utf-8")
+            (package / "other.py").write_text(site, encoding="utf-8")
+            self.assertEqual(package_faults(package), ["other.py:2: opens a file descriptor for writing"])
+            (package / "other.py").write_text("", encoding="utf-8")
+            (package / "mcp.py").write_text("import os\nos.fdopen(1, 'wb')\n", encoding="utf-8")
+            self.assertEqual(package_faults(package), ["mcp.py:2: opens a file descriptor for writing"])
 
     def test_a_name_taken_from_os_for_reading_still_passes(self):
         self.assertEqual(self.found("from os import environ, path, getcwd, fspath\nenviron.get('A')\n"), [])
