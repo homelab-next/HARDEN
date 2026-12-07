@@ -14,6 +14,7 @@ AS_OF = "2026-12-06"
 # the stop condition beside any wait_for, as the design spells it (4)
 STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
              "then": "go back to the response"}
+LIFT_NO_COVER = "no measure of this plan covers its target; nothing is verified before it"
 X1 = "isolate-host@device:fs-02"
 X2 = "disable-account@user:adm.kline"
 X3 = "block-egress@network:dmz"
@@ -147,6 +148,9 @@ def _temporary(x, owner, target, covering, clear_lifts):
                                                                                  "keep"]
     de.append(_decision(dec, owner, "What becomes of " + x + "?", options, informed_by=["confirm-in-force@" + x],
                         default="keep", blocks=["adopt@" + x]))
+    for o in de[0]["options"]:
+        if o["answer"] == "lift":
+            o["means"] = ("lifted after the measures that cover its target are verified" if covering else LIFT_NO_COVER)
     st.append(_step("adopt", x, [dec, "decision:scope"], kind="normalize", phase="normalize", effect="changes",
                     rev="yes", gate="approve", approver=owner, classes=("change", "adopt"),
                     only_if={"decision": dec, "answers": ["make-permanent"]}, rollback="Remove the owner record"))

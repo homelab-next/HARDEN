@@ -60,3 +60,12 @@ Dated 2026-12-06.
   one after another, the later measure's `lockout-check`, `record-baseline` and `notify-affected` come after the
   earlier measure's final verification and before its own pilot (design H11, lint I17). *Overlap* is read from the
   class (every measure is a lock-out measure) and `where` (a common entry, or either empty).
+- **The plan's date is never CLEAR's date (F3).** With no `--as-of` there is no date (default `no-date`): `as_of` and
+  `input.as_of` are `null` and nothing is overdue, while `due_start` still uses CLEAR's date where it is usable. An
+  invalid or absurd date (anything but a real date from 2000 to 2999) is no date, for CLEAR's `as_of` and for `--as-of`.
+- **A shared step ID, or a temporary ID with no step, is the most cautious (F4).** Its period is the shortest of the
+  rules' periods (7 days, halved to 3 at HIGH), never the default (design 3.4, lint I18).
+- **A damaged severity is CRITICAL (F5).** `declaration.severity` that is there and is null, or not a word, reads as
+  CRITICAL; only an absent key is LOW (design 1.2).
+- **No false comfort in the texts (F6).** The `lift` option does not claim covering measures are verified where there
+  are none, and an empty `breaks` reads `(not stated)`, never "breaks nothing" (design 3.4, lint I06, I20).

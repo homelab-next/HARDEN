@@ -130,17 +130,17 @@ never raises on content. What it does with each thing:
 | `handover` absent or not an object | as an empty hand-over | default `no-handover` |
 | a row of `harden[]` that is not an object or has no usable `mitigation` | left out; an `incomplete[]` row names its position | incomplete |
 | a mitigation ID the skeleton does not have | `not_planned[]` with the nearest ID as a hint, never substituted; `decision:unhandled:<id>` | incomplete |
-| a `temporary` ID with no step of that `id` in `steps[]` | a normalize row with every label unknown, so the most cautious | incomplete |
+| a `temporary` ID with no step of that `id` in `steps[]` | a normalize row with every label unknown, so the most cautious: **the shortest period** (3.4) | incomplete |
 | `action_effect` absent or not one of the three | `destructive` | default on the row |
 | `reversible` absent or unknown | `no` | default on the row |
 | `approver` absent or not a role | `incident-lead`, and the gate `two-person` | default on the row |
-| `declaration.severity` absent | `LOW` (CLEAR's own default) | default `severity` |
-| `declaration.severity` an unknown word | `CRITICAL` | default `severity` |
+| `declaration` or its `severity` key is **absent** | `LOW` (CLEAR's own default) | default `severity` |
+| `declaration.severity` **present** and `null`, or not a word of the list, or an unknown word | `CRITICAL` (a damaged value is read cautiously, owner ruling 2026-12-07, F5) | default `severity` |
 | `record_confirmed` not `true` | `decision:input` asks for the record's confirmation too | in the question |
 | `return_to_hunt = true`, or `incomplete` not empty | `decision:scope` says the response is not finished | in the question |
 | `attack_version` other than the skeleton's | planned; IDs are still matched exactly | default `attack-version` |
-| no `--as-of`, or an `--as-of` that is no real date from 0001 to 9998 | `due_start = due = null`, `due_in_days` stated, nothing is ever "overdue" | default `no-date` |
-| `as_of` of the input absent, not a real date, or the year 9999 or 0000 | `input.clear_as_of = null`; `due_start = as_of` | default `no-clear-date` |
+| no `--as-of`, or an `--as-of` that is no real date from 2000 to 2999 | the plan has **no date**: `as_of = input.as_of = null`, nothing is ever "overdue". **CLEAR's date is never the plan's date** (owner ruling, 2026-12-07, F3): `due_start` is CLEAR's date where that is usable (below), else `null`; `due = due_start + due_in_days`, or `null` | default `no-date` |
+| `as_of` of the input absent, not a real date from 2000 to 2999 (an invalid or absurd date is no date) | `input.clear_as_of = null`; with a plan date `due_start = as_of`, without one `due_start = due = null` | default `no-clear-date` |
 | `as_of` of the input later than `--as-of` | its date is kept in `input.clear_as_of`; `due_start = as_of` (a later date never lengthens a period) | |
 
 **Text.** Every string taken from the input (`title`, `breaks`, `rollback`, `verify`, `weakness`, `name`, every
@@ -433,9 +433,11 @@ shorter one is set; H23 halves it (rounded down, at least 1).
 **Where a period starts** (owner ruling, 2026-12-06). CLEAR states no start, only its own date. The start of a period
 is `due_start = min(clear_as_of, as_of)`: CLEAR's date is the latest the measure can have been applied, so the period
 is never longer than from the real start, and an input dated after the plan never lengthens one. `clear_as_of` is
-CLEAR's `as_of` where that is a real date from 0001 to 9998, else `null`; with `null`, `due_start = as_of`. `as_of` is
-the plan's date (`--as-of`, which must itself be a real date from 0001 to 9998, else the plan has no date). With no
-date, `due_start`, `due` and `overdue` are `null`, `null` and `false`.
+CLEAR's `as_of` where that is a real date from 2000 to 2999 (an invalid or absurd date is no date), else `null`; with
+`null`, `due_start = as_of`. `as_of` is the plan's date (`--as-of`, which must itself be a real date from 2000 to 2999,
+else the plan has no date). **The plan's date is never taken from CLEAR's date** (owner ruling, 2026-12-07, F3): with no
+plan date `as_of` is `null` (default `no-date`), `overdue` is `false` for every row, and `due_start` is `clear_as_of`
+(`null` where that is `null`), `due` is `due_start + due_in_days` or `null`.
 `due = due_start + due_in_days`; `overdue = (as_of > due)`, so a plan whose input is older than itself can be overdue.
 Overdue rows are first in `normalize[]`. Both dates are stated in the plan, `input.as_of` (the plan's date) and
 `input.clear_as_of`, and the row says which it used in `due_start`. The default text on the row says the period
@@ -445,6 +447,18 @@ counts from the earlier of the two dates.
 800-61r3"; "7 days: emergency workaround, NIST RS.MI.N1: isolate-host and block-endpoint stand shorter than the
 default"; "halved for severity HIGH"). The 7-day period of `isolate-host` and `block-endpoint` stays (owner ruling:
 an emergency workaround is the more dangerous to forget; it only adds caution, H23 and H24 allow it).
+
+**The period of a row whose labels are unknown is the shortest** (owner ruling, 2026-12-07, F4). A row whose step is not
+in the input (a temporary ID with no step), or whose ID is shared by different steps, or whose action the rules do not
+list, is the most cautious: its period is `min` of every period in `rules/normalize.toml` (the default and each
+action's: 7 today), halved for `HIGH` and above (3), never the default 14. `period_why` says why ("7 days: the shortest
+period of the rules, because what this row is cannot be told"). I18 states it again.
+
+**Text of options and of breaks** (owner ruling, 2026-12-07, F6). The `lift` option of `decision:normalize:X` says
+"lifted after the measures that cover its target are verified" only where `candidates` is not empty. With `candidates
+= []` its `means` holds exactly the sentence `no measure of this plan covers its target; nothing is verified before it`
+(I20). An empty `breaks` of a row or of a changing step reads `(not stated)`, never `""` and never "nothing": an empty
+text must not read as "breaks nothing" (I06).
 
 ### 3.5 Gates
 
@@ -548,7 +562,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I03 | The graph is closed and acyclic; `after[]` and `edges[]` say the same; a wave is greater than every predecessor's | |
 | I04 | Every label is a known word; every approver, decider and `second` a role | |
 | I05 | Every gate is at least what the labels, the classes, a lift, the severity of `input` and `labels_defaulted` give, recomputed here | H23 |
-| I06 | Every changing step has an approver, a `verify.text`, and a rollback or `reversible = "no"` with `breaks` | |
+| I06 | Every changing step has an approver, a `verify.text`, and a rollback or `reversible = "no"` with `breaks`; `breaks` of a changing step and of a `normalize[]` row is never blank (`(not stated)` where unknown) | |
 | I07 | `decision:input` is an ancestor of every changing step and every other decision | H01 |
 | I08 | `decision:scope` is an ancestor of every changing step | H02 |
 | I09 | A changing step of a measure whose `status` is below the plan's `min_status` has `decision:content:M` among its ancestors | H03 |
@@ -560,9 +574,9 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I15 | `apply-rollout@M` has `test-rollback@M` among its ancestors, or `M` is not reversible and `decision:irreversible:M` precedes `apply-pilot@M`. A measure whose content is below `drafted` (by the library's own status, as in I09) is always "not reversible": `decision:irreversible:M` precedes its pilot whatever `--min-status` is, there is no `test-rollback@M`, and `apply-pilot@M` and `apply-rollout@M` read `reversible = "no"` | H09 |
 | I16 | Every changing step has a verification of its subject among its descendants (a lift has I23; **an adopt has `verify-adopt@X`**, and no other verification stands for it; no step is skipped but a lift); `record-measure@M` follows `verify-rollout@M` | H10, H12 |
 | I17 | Of two overlapping lock-out measures (`where` share an entry, or either is empty), one's `verify-rollout` is an ancestor of the other's `apply-pilot`, **`lockout-check`, `record-baseline` and `notify-affected`** (each one that is in the plan; a missing one is I10 to I13's) | H11 |
-| I18 | Every ID of the input's `handover.temporary` is the `clear_step` of exactly one `normalize[]` row, with an owner that is a role, `due_in_days` of at least 1 and within the rules' period (halved for HIGH and above), a `period_why`, a decision that exists, and `confirm-in-force` before it; `due_start` is the earlier of the plan's date and the input's (the plan's where the input has none), `due = due_start + due_in_days`, `overdue = (as_of > due)`, overdue rows first; with no date all three are `null`/`null`/`false` | H13, H23 |
+| I18 | Every ID of the input's `handover.temporary` is the `clear_step` of exactly one `normalize[]` row, with an owner that is a role, `due_in_days` of at least 1 and within the rules' period (halved for HIGH and above; for a row with no step in the input, a shared step ID or an empty `target` the shortest period of the rules, 3.4), a `period_why`, a decision that exists, and `confirm-in-force` before it; `due_start` is the earlier of the plan's date and the input's (the other where only one is a date), `due = due_start + due_in_days`, `overdue = (as_of > due)`, overdue rows first; with no plan date (`as_of` null, and the `no-date` default listed) `overdue` is `false` on every row and `due_start`, `due` are CLEAR's usable date and its period, or `null`; a date is real from 2000 to 2999 | H13, H23 |
 | I19 | A normalize decision has no ancestor but `decision:input` and its own `confirm-in-force` step | H14 |
-| I20 | A normalize decision's default is "keep in force"; every lift is `two-person`, `changes`, has `only_if` naming its decision with answers within `lift` and `replace`, and that decision among its ancestors | H15 |
+| I20 | A normalize decision's default is "keep in force"; every lift is `two-person`, `changes`, has `only_if` naming its decision with answers within `lift` and `replace`, and that decision among its ancestors; where the row has no candidates, the `lift` option's `means` holds the sentence of 3.4 | H15 |
 | I21 | Every lift has among its ancestors the `verify-rollout` of every planned measure that covers its target (a `where` that holds a target of the row, or an empty `where`; the union of targets for a shared step ID) | H16 |
 | I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input says (its two lists; with no `temporary_with_no_lift`, a CLEAR lift step for the target); `clear_lift`, where set, is a step of the input with a target of the row; `candidates` is the sorted covering planned measures; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every covering planned measure, plus `decision:unhandled:M` of every cut measure (1.3), where CLEAR lifts it, else empty (a row CLEAR lifts with anything to wait for must have an entry); with any `wait_for` the stop condition of section 4 stands | H16, H17 |
 | I23 | Every lift is followed by `verify-after-lift` of its subject | H18 |
@@ -571,7 +585,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I26 | Every mitigation of the input's `handover.harden` is in `measures[]` or `not_planned[]`; a `people` or `no-measure` mitigation has no changing step | H21 |
 | I27 | `hand-over@plan` is a descendant of every final verification, record step and normalize decision, and has no successor | H22 |
 | I28 | Each `incomplete[]` row has its `decision:unhandled:` decision, default "do not proceed", before every step named in what waits and before the hand-over; every `Missing` of this run is listed there, its `lacks` word being the row's `lacks`, the start of it (up to a `:`), or one of its `also` | |
-| I29 | `standing.weakest` is the weakest `status` among the measures; `input.clear_plan_sha256` is the hash of the input given (`null`, with `clear_plan_hash_ok = false`, where the input has no UTF-8 form); `input.as_of` is the plan's date and `input.clear_as_of` the input's own date or `null` | |
+| I29 | `standing.weakest` is the weakest `status` among the measures; `input.clear_plan_sha256` is the hash of the input given (`null`, with `clear_plan_hash_ok = false`, where the input has no UTF-8 form); `input.as_of` is the plan's date (never CLEAR's) and `input.clear_as_of` the input's own date or `null` (a real date from 2000 to 2999 only); a plan with `as_of = null` lists the default `no-date` | |
 | I30 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question) a command shape | |
 | I31 | With `plain`: every step, edge, decision, option, row and stop condition of the plain plan is there; no gate is weaker; no `action_effect`, `reversible`, default, `only_if` or due date is changed towards less caution | H24 |
 

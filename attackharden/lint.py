@@ -72,6 +72,8 @@ _REV_RANK = {"yes": 0, "partly": 1, "no": 2}
 # how long a temporary measure may stand without an owner's decision (design 3.4): by default, and per action
 PERIOD_DEFAULT = 14
 PERIODS = {"isolate-host": 7, "block-endpoint": 7}
+SHORTEST_PERIOD = min([PERIOD_DEFAULT] + list(PERIODS.values()))  # a row whose labels are unknown (design 3.4)
+LIFT_NO_COVER = "no measure of this plan covers its target; nothing is verified before it"  # design 3.4
 _MIT = re.compile(r"^M\d{4}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # the most the reader keeps of one list: the rows of temporary measures, and the hosts of one measure's scope
@@ -391,11 +393,11 @@ def _safe(text):
 
 
 def _date(text):
-    """(year, month, day) of a real date written YYYY-MM-DD, from year 1 to 9998, else None."""
+    """(year, month, day) of a real date written YYYY-MM-DD, from year 2000 to 2999, else None (an absurd date is none)."""
     if not isinstance(text, str) or not _DATE.fullmatch(text):
         return None
     y, m, d = int(text[:4]), int(text[5:7]), int(text[8:])
-    return (y, m, d) if 1 <= y <= 9998 and 1 <= m <= 12 and 1 <= d <= _month_days(y, m) else None
+    return (y, m, d) if 2000 <= y <= 2999 and 1 <= m <= 12 and 1 <= d <= _month_days(y, m) else None
 
 
 def _month_days(y, m):
@@ -509,14 +511,17 @@ class _Lint:
                            and isinstance(s.get("subject"), str)} | set(self.measures)) - idle)
 
     def clear_severity(self):
-        """The hand-over's severity word as the design reads it (absent: LOW, unknown: CRITICAL); None with no input."""
+        """The hand-over's severity word as the design reads it; None with no input.
+
+        Absent (no declaration, or no `severity` key) is LOW. A key that is there and is null, or not a word of the list,
+        is a damaged value and reads as CRITICAL."""
         if not isinstance(self.clear, dict):
             return None
         decl = self.clear.get("declaration")
-        word = decl.get("severity") if isinstance(decl, dict) else None
-        if word is None:
+        if not isinstance(decl, dict) or "severity" not in decl:
             return "LOW"
-        return word if word in SEVERITIES else "CRITICAL"
+        word = decl["severity"]
+        return word if isinstance(word, str) and word in SEVERITIES else "CRITICAL"
 
     # ---- graph
     def _edge(self, a, b):
@@ -800,6 +805,11 @@ class _Lint:
             if not _text(s.get("rollback")).strip():
                 if not (s.get("reversible") == "no" and _text(s.get("breaks")).strip()):
                     self.add("I06 %s has no rollback, and is not irreversible with what it breaks" % i)
+            if not _text(s.get("breaks")).strip():
+                self.add("I06 %s changes something and its breaks is blank (it reads (not stated) where unknown)" % i)
+        for r in _dicts(self.plan.get("normalize")):
+            if not _text(r.get("breaks")).strip():
+                self.add("I06 the row %s has a blank breaks (it reads (not stated) where unknown)" % _q(r.get("subject")))
 
     # ---- I07, I08
     def _approvers(self, m):
@@ -1112,23 +1122,41 @@ class _Lint:
             found += self._by_target.get(t, [])
         return found
 
+    def plan_date(self):
+        """The plan's own date, or None: the plan has no date where `as_of` is null or no real date. Never CLEAR's."""
+        as_of = self.plan.get("as_of")
+        return as_of if isinstance(as_of, str) and _date(as_of) is not None else None
+
     def period_start(self):
         """The day a period counts from: the earlier of the plan's date and the input's, never the input's if later.
 
-        None where the plan has no date. The input's own date counts only as a real date from 0001 to 9998."""
-        as_of = self.plan.get("as_of")
-        if not isinstance(as_of, str) or _date(as_of) is None:
-            return None
+        With no plan date it is the input's own date (CLEAR's date is never the plan's date, but it still starts a
+        period); None where neither is a real date from 2000 to 2999."""
+        mine = self.plan_date()
         theirs = self.clear.get("as_of") if isinstance(self.clear, dict) else (
             self.plan["input"].get("clear_as_of") if isinstance(self.plan.get("input"), dict) else None)
-        return min(as_of, theirs) if isinstance(theirs, str) and _date(theirs) is not None else as_of
+        theirs = theirs if isinstance(theirs, str) and _date(theirs) is not None else None
+        if mine is None or theirs is None:
+            return mine or theirs
+        return min(mine, theirs)
+
+    def unknown_row(self, r):
+        """Whether a row's labels cannot be told: no step of the input, a shared ID, or an empty target (design 3.4)."""
+        if r.get("target") == "":
+            return True
+        if not isinstance(self.clear, dict):
+            return False
+        cs = r.get("clear_step")
+        steps = self.clear_all().get(cs) if isinstance(cs, str) else None
+        return not steps or self.shared(steps)
 
     def i18(self):
         rows = _dicts(self.plan.get("normalize"))
         as_of = self.plan.get("as_of")
         if as_of is not None and _date(as_of) is None:
-            self.add("I18 as_of %s is not a date from 0001 to 9998" % _q(as_of))
+            self.add("I18 as_of %s is not a date from 2000 to 2999" % _q(as_of))
         start = self.period_start()
+        dated = self.plan_date()
         late = False
         for r in rows:
             sub = _q(r.get("subject"))
@@ -1140,7 +1168,7 @@ class _Lint:
             if not isinstance(days, int) or isinstance(days, bool) or days < 1:
                 self.add("I18 the row %s has due_in_days under 1" % sub)
             else:
-                cap = PERIODS.get(r.get("action"), PERIOD_DEFAULT)
+                cap = SHORTEST_PERIOD if self.unknown_row(r) else PERIODS.get(r.get("action"), PERIOD_DEFAULT)
                 if self.raising:
                     cap = max(1, cap // 2)
                 if days > cap:
@@ -1150,15 +1178,17 @@ class _Lint:
                 if due is not None or begun is not None or r.get("overdue") is True:
                     self.add("I18 the row %s has a due date, a period start or is overdue with no date" % sub)
             else:
+                if dated is None and r.get("overdue") is not False:
+                    self.add("I18 the row %s is not overdue-false although the plan has no date" % sub)
                 if begun != start:
                     self.add("I18 the row %s starts its period on %s, not on the earlier of the plan's date and the input's"
                              % (sub, _q(begun)))
                 if due is None or not _DATE.match(str(due)):
-                    self.add("I18 the row %s has no due date although as_of is set" % sub)
+                    self.add("I18 the row %s has no due date although a start is known" % sub)
                 else:
                     if isinstance(begun, str) and isinstance(days, int) and _plus_days(begun, days) != due:
                         self.add("I18 the due date of the row %s is not the start of its period and its period" % sub)
-                    if r.get("overdue") != (as_of > due):
+                    if r.get("overdue") != (dated is not None and dated > due):
                         self.add("I18 the row %s says overdue wrongly" % sub)
             if r.get("overdue") is True and late:
                 self.add("I18 the overdue row %s comes after a row that is not overdue" % sub)
@@ -1243,6 +1273,10 @@ class _Lint:
                 for o in _dicts(d.get("options")):
                     if o.get("answer") not in ANSWERS:
                         self.add("I20 %s has the unknown answer %s" % (d["id"], _q(o.get("answer"))))
+                    if o.get("answer") == "lift" and row and not _list(row.get("candidates")) \
+                            and LIFT_NO_COVER not in _text(o.get("means")):
+                        self.add("I20 %s offers a lift of a measure no planned measure covers, and does not say that "
+                                 "nothing is verified before it" % d["id"])
         for s in self.steps:
             if s.get("action") != "lift":
                 continue
@@ -1587,13 +1621,15 @@ class _Lint:
             inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
             if inp.get("clear_plan_sha256") is not None:
                 self.add("I29 the plan names an input and none was given to the linter; its source cannot be checked")
+        if plan.get("as_of") is None and not any(d.get("what") == "no-date" for d in _dicts(plan.get("defaults"))):
+            self.add("I29 the plan has no date and does not list the default no-date")
         if isinstance(self.clear, dict):
             inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
             if inp.get("as_of") != plan.get("as_of"):
                 self.add("I29 input.as_of is not the date of the plan")
             theirs = self.clear.get("as_of")
             if inp.get("clear_as_of") != (theirs if isinstance(theirs, str) and _date(theirs) is not None else None):
-                self.add("I29 input.clear_as_of is not the input's own date (null where it is no date from 0001 to 9998)")
+                self.add("I29 input.clear_as_of is not the input's own date (null where it is no date from 2000 to 2999)")
             if not _hashable(self.clear):
                 # the input cannot be hashed: its hash is not verified, and the plan says exactly that
                 if inp.get("clear_plan_sha256") is not None or inp.get("clear_plan_hash_ok") is not False:

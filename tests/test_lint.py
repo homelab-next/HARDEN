@@ -172,6 +172,7 @@ def _cases():
         c("I06", "no verify text", lambda p: step(p, "apply-rollout@" + M1)["verify"].update(text="")),
         c("I06", "no rollback and not irreversible", set_("apply-rollout@" + M1, rollback="")),
         c("I06", "irreversible and says nothing of what it breaks", set_("apply-rollout@" + M2, breaks="")),
+        c("I06", "a row whose breaks is blank", row(X3, breaks="")),
         c("I07", "no decision:input", lambda p: remove(p, "decision:input")),
         c("I07", "decision:input not before a change", lambda p: cut_out(p, "decision:input")),
         c("I08", "no decision:scope", lambda p: remove(p, "decision:scope")),
@@ -222,6 +223,10 @@ def _cases():
         c("I19", "a normalize decision with another ancestor",
           lambda p: add_edge(p, "inventory@" + M1, n)),
         c("I20", "a default changed to lift", lambda p: decision(p, n).update(default="lift")),
+        c("I20", "a lift that claims a verification where nothing covers its target",
+          lambda p: [o.update(means="lifted after the measures that cover its target are verified")
+                     for o in decision(p, "decision:normalize:" + X2)["options"] if o["answer"] == "lift"],
+          base=P.SUSPECTED, clear_plan=P.SUSPECTED_CLEAR, plain=None),
         c("I20", "a lift that waits for keep",
           set_("lift@" + X2, only_if={"decision": n, "answers": ["keep"]})),
         c("I20", "a lift with no decision before it", lambda p: drop_edge(p, n, "lift@" + X2)),
@@ -282,6 +287,8 @@ def _cases():
         c("I28", "a decision whose default proceeds",
           lambda p: decision(p, "decision:unhandled:" + M2).update(default="proceed"), I),
         c("I28", "a missing that is not listed", lambda p: p.update(incomplete=[]), I),
+        c("I29", "a plan with no date that does not list the default no-date",
+          lambda p: (undated(p), p.update(defaults=[]))),
         c("I29", "a weakest that is too good", lambda p: p["standing"].update(weakest="reviewed")),
         c("I29", "a clear_as_of that is not the input's", lambda p: p["input"].update(clear_as_of="2026-01-01")),
         c("I29", "an as_of of the input that is not the plan's", lambda p: p["input"].update(as_of="2026-01-01")),
@@ -944,14 +951,17 @@ class Due(unittest.TestCase):
         self.assertEqual(run(plan, clear_plan=clear), [])
 
     def test_no_date_at_all(self):
+        """No plan date and no date of CLEAR's either: nothing to count from."""
+        clear = with_clear(lambda c: c.pop("as_of"))
+
         def none(p):
-            p.update(as_of=None)
-            p["input"].update(as_of=None)
+            undated(p)
+            p["input"].update(clear_plan_sha256=clear["sha256"], clear_as_of=None)
             for r in p["normalize"]:
                 r.update(due=None, due_start=None, overdue=False)
         plan = P.mutated(P.WHOLE, none)
-        self.assertEqual(run(plan), [])
-        self.assertTrue(_lines("I18", P.mutated(plan, row(X3, due_start="2026-12-06"))))
+        self.assertEqual(run(plan, clear_plan=clear), [])
+        self.assertTrue(_lines("I18", P.mutated(plan, row(X3, due_start="2026-12-06")), clear_plan=clear))
 
     def test_the_period_start_is_exact(self):
         for what, change in (("a start after the plan's date", row(X3, due_start="2026-12-07", due="2026-12-21")),
@@ -1094,6 +1104,7 @@ class HonestOutput(unittest.TestCase):
                                {"target": "temporary", "decision": "decision:scope", "lacks": "rows past the cap", "also": ["rows"]},
                                {"target": "handover", "decision": "decision:input", "lacks": "unreadable", "also": []}]
             p["input"]["clear_plan_sha256"] = no_step_clear()["sha256"]
+            row(X3, due_in_days=7, due=P.plus(7))(p)  # a row of an unknown step has the shortest period (3.4)
         plan = P.mutated(P.WHOLE, reader_rows)
         lines = run(plan, clear_plan=no_step_clear())
         self.assertEqual(lint.verdict(lines), "incomplete", lines)
@@ -1284,7 +1295,8 @@ class Honest(unittest.TestCase):
 
         def plan_with(target, rows):
             return P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
-                                                  row(X3, target=target)(p), p.update(incomplete=rows)))
+                                                  row(X3, target=target, due_in_days=7, due=P.plus(7))(p),
+                                                  p.update(incomplete=rows)))
         for target in ("", "network:dmz"):
             lines = run(plan_with(target, [listed]), clear_plan=clear)
             self.assertEqual(lint.verdict(lines), "incomplete", (target, lines))
@@ -1546,6 +1558,142 @@ class Incomplete(unittest.TestCase):
         for clear in ({}, {"handover": 7}, {"handover": {"temporary": "x"}}, {"steps": 3}):
             lines = lint.problems(P.WHOLE, clear_plan=clear)
             self.assertIsInstance(lines, list)
+
+
+def undated(p):
+    """The plan made with no --as-of: no plan date, CLEAR's date for the start of each period, nothing overdue."""
+    p["as_of"] = None
+    p["input"]["as_of"] = None
+    p["defaults"] = [{"what": "no-date", "used": "no date", "why": "no --as-of was given", "closes": "an --as-of"}]
+    for r in p["normalize"]:
+        r.update(overdue=False, due_start=P.AS_OF, due=P.plus(r["due_in_days"]))
+
+
+NO_COVER = "no measure of this plan covers its target; nothing is verified before it"
+
+
+class FinalGate(unittest.TestCase):
+    """The rulings of the final gate (2026-12-07): the plan's date, the shortest period, a damaged severity, the text of
+    an option and of an empty breaks."""
+
+    def test_a_plan_with_no_date_takes_clears_date_for_the_start_of_a_period_and_is_never_overdue(self):
+        plan = P.mutated(P.WHOLE, undated)
+        self.assertEqual(run(plan), [])
+
+    def test_clears_date_is_never_the_plans_date(self):
+        plan = P.mutated(P.WHOLE, lambda p: (undated(p), p["input"].update(as_of=P.AS_OF)))
+        self.assertTrue(_lines("I29", plan), run(plan))   # input.as_of taken from CLEAR's date
+        plan = P.mutated(P.WHOLE, lambda p: (undated(p), p.update(as_of=P.AS_OF)))
+        self.assertTrue(_lines("I29", plan), run(plan))   # as_of taken from CLEAR's date
+
+    def test_a_plan_with_no_date_says_so_and_nothing_is_overdue(self):
+        plan = P.mutated(P.WHOLE, lambda p: (undated(p), p.update(defaults=[])))
+        self.assertTrue(_lines("I29", plan), run(plan))
+        plan = P.mutated(P.WHOLE, lambda p: (undated(p), row(X3, overdue=True)(p)))
+        self.assertTrue(_lines("I18", plan), run(plan))
+        plan = P.mutated(P.WHOLE, lambda p: (undated(p), row(X3, due="2026-12-21")(p)))
+        self.assertTrue(_lines("I18", plan), run(plan))
+
+    def test_a_date_is_real_from_2000_to_2999(self):
+        for text in ("1999-12-31", "3000-01-01", "9998-12-31", "0001-01-01", "2026-02-30", "2026-13-01", "26-12-06", None):
+            with self.subTest(clear_as_of=text):
+                clear = with_clear(lambda c, t=text: c.update(as_of=t))
+                plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"],
+                                                                     clear_as_of=None),
+                                                    [r.update(due_start=P.AS_OF) for r in p["normalize"]]))
+                self.assertEqual([x for x in run(plan, clear_plan=clear) if x.startswith(("I18", "I29"))], [], text)
+                if text is not None:
+                    wrong = P.mutated(plan, lambda p, t=text: p["input"].update(clear_as_of=t))
+                    self.assertTrue([x for x in run(wrong, clear_plan=clear) if x.startswith("I29")], text)
+        for text in ("1999-12-31", "9998-12-31"):
+            plan = P.mutated(P.WHOLE, lambda p, t=text: p.update(as_of=t))
+            self.assertTrue(_lines("I18", plan), text)
+
+    def test_a_row_of_unknown_labels_gets_the_shortest_period(self):
+        ghost = "block-egress@network:ghost"
+
+        def base(c):
+            c["handover"]["temporary"].append(ghost)
+            c["handover"]["temporary_with_no_lift"].append(ghost)
+        clear = with_clear(base)
+
+        def add_row(days):
+            def change(p):
+                p["input"]["clear_plan_sha256"] = clear["sha256"]
+                p["normalize"].append(P._row(ghost, "network-admin", "network:ghost", "block-egress", False, None,
+                                             days, []))
+            return change
+        # the ID has no step in the input: 14 days is too long, 7 is within the shortest period
+        for days, bad in ((14, True), (7, False)):
+            plan = P.mutated(P.WHOLE, add_row(days))
+            lines = [x for x in run(plan, clear_plan=clear) if x.startswith("I18") and "longer than" in x]
+            self.assertEqual(bool(lines), bad, (days, lines))
+
+    def test_a_shared_step_id_gets_the_shortest_period(self):
+        def shared(c):
+            c["steps"].append({"id": X3, "action": "block-egress", "target": "network:other", "title": "Other",
+                               "action_effect": "changes", "reversible": "yes", "approver": "network-admin",
+                               "gate": "approve"})
+        clear = with_clear(shared)
+        for days, bad in ((14, True), (7, False)):
+            plan = P.mutated(P.WHOLE, lambda p, d=days: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                                         row(X3, target="", due_in_days=d, due=P.plus(d))(p)))
+            lines = [x for x in run(plan, clear_plan=clear) if x.startswith("I18") and "longer than" in x]
+            self.assertEqual(bool(lines), bad, (days, lines))
+
+    def test_the_shortest_period_is_halved_at_high(self):
+        def shared(c):
+            c["steps"].append({"id": X3, "action": "block-egress", "target": "network:other", "title": "Other",
+                               "action_effect": "changes", "reversible": "yes", "approver": "network-admin",
+                               "gate": "approve"})
+            c["declaration"] = {"severity": "HIGH"}
+        clear = with_clear(shared)
+
+        def change(d):
+            def go(p):
+                p["input"].update(clear_plan_sha256=clear["sha256"], severity="HIGH")
+                row(X3, target="", due_in_days=d, due="2026-12-09" if d == 3 else P.plus(d))(p)
+            return go
+
+        # the shared row: 7 days is over the halved shortest period; 3 is within it
+        lines = [x for x in run(P.mutated(P.WHOLE, change(7)), clear_plan=clear)
+                 if "block-egress" in x and "longer than the 3" in x]
+        self.assertTrue(lines)
+        self.assertFalse([x for x in run(P.mutated(P.WHOLE, change(3)), clear_plan=clear)
+                          if "longer than the 3" in x and "block-egress" in x])
+
+    def test_a_severity_that_is_there_and_not_a_word_reads_as_critical(self):
+        for value in (None, "", "sev-0", 3, ["HIGH"]):
+            with self.subTest(severity=value):
+                clear = with_clear(lambda c, v=value: c.update(declaration={"severity": v}))
+                plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"],
+                                                                     severity="MODERATE"))
+                self.assertTrue([x for x in run(plan, clear_plan=clear) if x.startswith("I05")])
+        clear = with_clear(lambda c: c.update(declaration={}))
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"], severity="LOW"))
+        self.assertFalse([x for x in run(plan, clear_plan=clear) if x.startswith("I05")])
+
+    def test_the_lift_option_does_not_claim_a_verification_where_nothing_covers_the_target(self):
+        plan = P.mutated(P.SUSPECTED, lambda p: None)
+        lift = [o for o in decision(plan, "decision:normalize:" + X2)["options"] if o["answer"] == "lift"][0]
+        self.assertIn(NO_COVER, lift["means"])
+        self.assertEqual(lint.problems(plan, clear_plan=P.SUSPECTED_CLEAR, mitigations=P.MITIGATIONS,
+                                       classes=P.CLASSES, plain=plan), [])
+
+        def claim(p):
+            o = [o for o in decision(p, "decision:normalize:" + X2)["options"] if o["answer"] == "lift"][0]
+            o["means"] = "lifted after the measures that cover its target are verified"
+        broken = P.mutated(P.SUSPECTED, claim)
+        lines = lint.problems(broken, clear_plan=P.SUSPECTED_CLEAR, mitigations=P.MITIGATIONS, classes=P.CLASSES,
+                              plain=broken)
+        self.assertTrue([x for x in lines if x.startswith("I20")], lines)
+
+    def test_an_empty_breaks_is_not_clean(self):
+        for plan in (P.mutated(P.WHOLE, row(X3, breaks="")), P.mutated(P.WHOLE, set_("apply-pilot@" + M1, breaks=" "))):
+            self.assertTrue(_lines("I06", plan), run(plan))
+        for plan in (P.mutated(P.WHOLE, row(X3, breaks="(not stated)")),
+                     P.mutated(P.WHOLE, set_("apply-pilot@" + M1, breaks="(not stated)"))):
+            self.assertEqual(_lines("I06", plan), [])
 
 
 if __name__ == "__main__":
