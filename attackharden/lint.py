@@ -1,6 +1,6 @@
 """The independent linter of a harden-plan/1 document.
 
-Written from the design's rules (H01 to H24) and invariants (I01 to I32) alone. It imports nothing of the package and
+Written from the design's rules (H01 to H24) and invariants (I01 to I33) alone. It imports nothing of the package and
 shares no helper with the planner: every word it knows is written out here a second time, and a test compares them
 with the data files. It is a pure function of its arguments: it reads no file, no clock and no environment.
 
@@ -86,6 +86,12 @@ TOTAL_WHERE_CAP = 20000
 # the actions of CLEAR's plan that lift a temporary measure (design 1.1)
 CLEAR_LIFT_ACTIONS = ("lift-isolation", "enable-account", "lift-restriction")
 # the stop condition that must stand beside any `wait_for` (design 4)
+# The two sentences of the hand-back to CLEAR (design 3.3), and the cap of a `wait_for` (names, not bytes)
+CLEAR_MUST = ("CLEAR holds the lift of each listed step until every name in its wait_for is recorded done; a name it "
+              "cannot read, or a list it cannot hold whole, still holds the lift")
+EXECUTOR_CARRIES = ("The executor shows the incident lead, before the hold decision is answered, which names of "
+                    "wait_for are recorded done in HARDEN's ledger; the plan carries no answer and no state")
+WAIT_CAP = 20
 STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
              "then": "go back to the response"}
 _CAP_SHORT = frozenset({"title", "breaks", "rollback", "name"})
@@ -154,7 +160,10 @@ _SHAPE = {
     "handover": ("D", {"assess": ("L", ("D", {"claim": "s", "subject": "s", "after_step": "s"})),
                        "clear": ("L", ("D", {"clear_step": "s", "clear_lifts": "b", "clear_lift": "n",
                                             "wait_for": ("L", "s")})),
-                       "hunt": ("L", "s")}),
+                       "hunt": ("L", "s"),
+                       "hardening_handback": ("O", {"clear_plan_sha256": "n", "rows": ("L", "s"), "clear_must": "s",
+                                                    "executor_carries": "s"})},
+                 frozenset({"hardening_handback"})),
 }
 
 
@@ -1431,6 +1440,17 @@ class _Lint:
                     if not got:
                         self.add("I22 clear_lift of the row %s is no step of the input with its target" % _q(sub))
 
+    def wait_names(self, verify):
+        """The `wait_for` of a CLEAR-lifted row (design 3.3): the final verifications of the covering measures; one
+        `scope-unhandled@plan` where any scope was cut; at most WAIT_CAP names, where the verifications do not fit the
+        overflow is one name `review-coverage@N` (N the number left out); sorted in plain string order."""
+        names = sorted(verify)
+        extra = ["scope-unhandled@plan"] if self.cut_decisions() else []
+        room = WAIT_CAP - len(extra)
+        if len(names) > room:
+            names = names[:room - 1] + ["review-coverage@%d" % (len(names) - (room - 1))]
+        return sorted(names + extra)
+
     def holds(self):
         """I22, the lift of CLEAR's: the response is asked to wait for the final verifications that cover its target.
 
@@ -1447,8 +1467,7 @@ class _Lint:
             if r.get("candidates") != cover:
                 self.add("I22 the candidates of the row %s are not the planned measures that cover its target (%s)"
                          % (_q(r.get("subject")), _qs(cover) or "none"))
-            want = sorted([_sid("verify-rollout", m) for m in cover] + self.cut_decisions()) \
-                if r.get("clear_lifts") is True else []
+            want = self.wait_names([_sid("verify-rollout", m) for m in cover]) if r.get("clear_lifts") is True else []
             asked = asked or bool(want)
             mine = by_step.get(r.get("clear_step"), []) if isinstance(r.get("clear_step"), str) else []
             if not mine:
@@ -1722,6 +1741,34 @@ class _Lint:
             if hit is not None:
                 self.add("I30 %s holds the refused class %s" % (_where(path), _q(hit)))
 
+    # ---- I33
+    def i33(self):
+        """The hand-back to CLEAR (design 3.3): present exactly where some `clear[]` row asks for a hold, minimal, and
+        naming CLEAR's plan by hash and nothing else; the input of record carries no hand-back of its own."""
+        handover = self.plan.get("handover") if isinstance(self.plan.get("handover"), dict) else {}
+        held = sorted({e.get("clear_step") for e in _dicts(handover.get("clear")) if _list(e.get("wait_for"))
+                       and isinstance(e.get("clear_step"), str)})
+        back = handover.get("hardening_handback")
+        if not held:
+            if back is not None:
+                self.add("I33 the plan has a hand-back to CLEAR and no row asks CLEAR to hold anything")
+        elif not isinstance(back, dict):
+            self.add("I33 a row asks CLEAR to hold its lift and the plan has no hardening_handback")
+        else:
+            inp = self.plan.get("input") if isinstance(self.plan.get("input"), dict) else {}
+            if back.get("clear_plan_sha256") != inp.get("clear_plan_sha256"):
+                self.add("I33 the hand-back names a hash of CLEAR's plan that is not input.clear_plan_sha256")
+            if back.get("rows") != held:
+                self.add("I33 the rows of the hand-back are not exactly the clear_step of the rows with a wait_for")
+            if back.get("clear_must") != CLEAR_MUST:
+                self.add("I33 the hand-back does not say what CLEAR must hold in the design's words")
+            if back.get("executor_carries") != EXECUTOR_CARRIES:
+                self.add("I33 the hand-back does not say what the executor carries in the design's words")
+        if isinstance(self.clear, dict) and "hardening" in self.clear:
+            self.add("I33 the input already carries a hardening block: it was made with a hand-back and is not the "
+                     "plan of record; give the plan it was made from (hashes run one way: its hand-back, this plan, "
+                     "then this input)")
+
     # ---- I32
     def i32(self):
         """No status above `drafted` rests on an unauthenticated record (design 8).
@@ -1827,7 +1874,7 @@ class _Lint:
                     self.add("I31 the %s entry %s of the plain plan is gone" % (_q(key), _q(i.get(ident))))
 
 
-_CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31, _Lint.i32)
+_CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31, _Lint.i32, _Lint.i33)
 
 
 def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None, statuses=None, authenticated=None,

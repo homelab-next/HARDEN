@@ -15,6 +15,37 @@ AS_OF = "2026-12-06"
 STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
              "then": "go back to the response"}
 LIFT_NO_COVER = "no measure of this plan covers its target; nothing is verified before it"
+# the two fixed sentences of the hand-back to CLEAR (design 3.3)
+CLEAR_MUST = ("CLEAR holds the lift of each listed step until every name in its wait_for is recorded done; a name it "
+              "cannot read, or a list it cannot hold whole, still holds the lift")
+EXECUTOR_CARRIES = ("The executor shows the incident lead, before the hold decision is answered, which names of "
+                    "wait_for are recorded done in HARDEN's ledger; the plan carries no answer and no state")
+WAIT_CAP = 20
+
+
+def wait_names(verify, cut=False):
+    """The `wait_for` of a CLEAR-lifted row, written out from the design (3.3): the final verifications of the covering
+    measures, one `scope-unhandled@plan` where a scope was cut, at most WAIT_CAP names, the overflow one name."""
+    names = sorted(verify)
+    extra = ["scope-unhandled@plan"] if cut else []
+    room = WAIT_CAP - len(extra)
+    if len(names) > room:
+        names = names[:room - 1] + ["review-coverage@%d" % (len(names) - (room - 1))]
+    return sorted(names + extra)
+
+
+def sync_handback(plan):
+    """Sets `handover.hardening_handback` as the design says: present exactly where some clear[] row has a wait_for."""
+    ho = plan["handover"]
+    rows = sorted(e["clear_step"] for e in ho["clear"] if e["wait_for"])
+    if rows:
+        ho["hardening_handback"] = {"clear_plan_sha256": plan["input"]["clear_plan_sha256"], "rows": rows,
+                                    "clear_must": CLEAR_MUST, "executor_carries": EXECUTOR_CARRIES}
+    else:
+        ho.pop("hardening_handback", None)
+    return plan
+
+
 X1 = "isolate-host@device:fs-02"
 X2 = "disable-account@user:adm.kline"
 X3 = "block-egress@network:dmz"
@@ -208,7 +239,7 @@ def finish(steps, decisions, **top):
 
 
 def _base_top(measures, normalize, incomplete=(), clear_incomplete=0):
-    return {
+    top = {
         "schema": "harden-plan/1", "library": "harden", "version": "0.1.0", "as_of": AS_OF, "min_status": "drafted",
         "input": {"clear_plan_sha256": CLEAR_PLAN["sha256"], "clear_plan_hash_ok": True, "clear_version": "0.1.0",
                   "record_id": "rec-1", "record_sha256": "b" * 64, "record_confirmed": True,
@@ -231,6 +262,7 @@ def _base_top(measures, normalize, incomplete=(), clear_incomplete=0):
                                {"clear_step": X3, "clear_lifts": False, "clear_lift": None, "wait_for": []}],
                      "hunt": []},
     }
+    return sync_handback(top)
 
 
 def whole(incomplete=False):
@@ -324,7 +356,12 @@ seal(SUSPECTED)
 def mutated(base, change, reseal=True):
     """A deep copy of `base` with `change(plan)` applied, sealed again unless the break is the seal."""
     plan = copy.deepcopy(base)
+    named = plan["input"].get("clear_plan_sha256")
     change(plan)
+    back = plan.get("handover", {}).get("hardening_handback") if isinstance(plan.get("handover"), dict) else None
+    if isinstance(back, dict) and back.get("clear_plan_sha256") == named \
+            and plan["input"].get("clear_plan_sha256") != named:
+        back["clear_plan_sha256"] = plan["input"]["clear_plan_sha256"]  # the hand-back follows the input it names
     return seal(plan) if reseal else plan
 
 
@@ -392,6 +429,7 @@ def scaled(temporaries, measures=0, hosts=0, filler=0):
             plan["edges"].append({"from": a, "to": d["id"], "kind": "decision", "rule": None, "why": "H00 order"})
     seal(clear)
     plan["input"]["clear_plan_sha256"] = clear["sha256"]
+    sync_handback(plan)
     plan["standing"] = {"weakest": "skeleton", "counts": {"skeleton": len(plan["measures"]) - 1, "drafted": 1},
                         "rules": "drafted"}
     rewave(plan)

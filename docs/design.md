@@ -192,7 +192,7 @@ Bounds are **counts**; no clock is read anywhere. `TEMPORARY_CAP = 1000`, `WHERE
      `N` being the number of `M`'s hosts not kept;
    - `decision:unhandled:M` stands before every changing step of `M`, before **every `lift@X`** (any row) and before
      `hand-over@plan`;
-   - **every** CLEAR-lifted row's `wait_for` names `decision:unhandled:M` (3.3): the hosts left out are not known, so no
+   - **every** CLEAR-lifted row's `wait_for` names `scope-unhandled@plan` (3.3): the hosts left out are not known, so no
      lift of theirs is held by a verification;
    - where 4 (the total) took a host away, one more row `{target: "scope", decision: "decision:scope", lacks:
      "scope: N hosts left out by the cap over all measures", also: []}`, `N` the sum of the shortage of 4.
@@ -412,17 +412,67 @@ replaces it"), and then `replace` is not offered.
 **Where CLEAR lifts it** (owner rulings, 2026-12-06 and 2026-12-07: H16 against H17). HARDEN plans no lift of its own
 (H17), but a lift by CLEAR on CLEAR's schedule could open the route again before what replaces the measure is
 verified. So the row of a temporary measure that CLEAR lifts is asked to wait: its entry in `handover.clear[]` has
-`wait_for`, the **sorted** list (plain string order, no repeat) of `verify-rollout@M` for each candidate `M`, plus
-`decision:unhandled:M` for each measure `M` whose scope was cut (1.3) — the same for every CLEAR-lifted row, since the
-hosts left out are not known —; it is empty where CLEAR does not lift the measure and nothing covers it and no scope
-was cut. The question of `decision:normalize:X` says to ask the response plan to hold its lift (named by `clear_lift`,
-or by "the lift step of CLEAR" where that is `null`; never by the ID itself, 6.1) until those steps are done.
+`wait_for`; it is empty where CLEAR does not lift the measure. The question of `decision:normalize:X` says to ask the
+response plan to hold its lift (named by `clear_lift`, or by "the lift step of CLEAR" where that is `null`; never by the
+ID itself, 6.1) until those names are done, and that the hold may last as long as the rollouts it waits for take.
 
-**`handover.clear[]` is read by CLEAR** (owner ruling, 2026-12-07; CLEAR's change is under way): CLEAR reads
-`handover.clear[].wait_for` and holds its lift of the measure until every step named there is done. HARDEN's side adds
-no lift and no order inside HARDEN. The stop condition of section 4 stands beside it, for the response plan that does
-not hold. `candidates` of every row is the sorted list of the planned measures that cover the row's target (the union
-of targets for a shared step ID; an empty scope covers all), whoever lifts the measure.
+**The names of a `wait_for`, and their cap.** Every name is a *verb at a target*, `[a-z][a-z0-9-]{0,40}@[A-Za-z0-9._:-]{1,60}`
+(which CLEAR's reader accepts; a name with no `@` is never written), and a list has **at most 20 names**:
+
+| Name | Where | Done when |
+|---|---|---|
+| `verify-rollout@M` | for each planned measure `M` that covers the row's target (`candidates`) | HARDEN's step `verify-rollout@M` is recorded done |
+| `scope-unhandled@plan` | once, on **every** CLEAR-lifted row, where any measure's scope was cut (1.3); it stands for every `decision:unhandled:M` of a cut measure | each of those decisions is answered by the incident lead |
+| `review-coverage@N` | once, only where the verifications do not fit: `N` is the number left out | a person has checked that every `verify-rollout` of the row's `candidates` is recorded done |
+
+`wait_for` is the names in **plain string order, no repeat**. With `V` the sorted `verify-rollout@M` names and `room =
+20` minus one where `scope-unhandled@plan` stands: if `len(V) <= room` all of `V` are named, else the first `room - 1`
+of `V` and `review-coverage@<len(V) - (room - 1)>`. A hold that is too big therefore holds harder (a line naming how many
+more), and is never dropped. The `decision:unhandled:M` decisions themselves stay in the plan (1.3); only the name
+changes.
+
+**What CLEAR must hold, and what the executor carries** (the round trip; CLEAR's reader is CLEAR's, this is what HARDEN
+asks of it). `handover.clear[]` is read by CLEAR: for each entry whose `wait_for` is not empty CLEAR holds the lift of
+`clear_step` (its `clear_lift` step) until **every** name is recorded done, and **a name it cannot read, or a list longer
+than it expects, still holds the lift** (it shortens what it shows, never the hold). HARDEN's side adds no lift and no
+order inside HARDEN. The executor carries HARDEN's ledger to CLEAR's hold decision: before the incident lead answers it,
+the executor shows which names are recorded done in HARDEN's ledger (a person records that, never the plan). The
+decision of CLEAR's plan is not tied to HARDEN's by an edge, so it can be answered at once: the plan therefore states
+this, not the order. By default `decision:content:M` is "do not proceed" (content below `drafted`), so `verify-rollout@M`
+is never reached, and every CLEAR lift that HARDEN covers stays held until a person answers HARDEN's decisions: that is
+cautious and intended. The stop condition of section 4 stands beside it for a response plan that does not hold.
+`candidates` of every row is the sorted list of the planned measures that cover the row's target (the union of targets
+for a shared step ID; an empty scope covers all), whoever lifts the measure.
+
+**The hand-back section.** Where any `wait_for` is not empty the plan carries `handover.hardening_handback`, and where
+none is, it does not:
+
+```
+hardening_handback  clear_plan_sha256   input.clear_plan_sha256 (CLEAR's plan this plan was made from; null as there)
+                    rows                the sorted clear_step of every clear[] row whose wait_for is not empty
+                    clear_must          the first sentence below, exactly
+                    executor_carries    the second sentence below, exactly
+```
+
+<!-- lint-text: clear-must -->
+```
+CLEAR holds the lift of each listed step until every name in its wait_for is recorded done; a name it cannot read, or a list it cannot hold whole, still holds the lift
+```
+
+<!-- lint-text: executor-carries -->
+```
+The executor shows the incident lead, before the hold decision is answered, which names of wait_for are recorded done in HARDEN's ledger; the plan carries no answer and no state
+```
+
+It is the whole of the section: no state, no answer, no second hash. Lint I33 holds it.
+
+**Hashes run one way, and the plan of record is a pair.** CLEAR's plan *A* (made without a hand-back) is HARDEN's input;
+HARDEN's plan *H* names *A* (`input.clear_plan_sha256`, and the hand-back's `clear_plan_sha256`, the same value); CLEAR's
+plan *B*, made from *A* with `--hardening H`, names *H* (`hardening.source_sha256`). The references run
+*B to H to A* and no other way: *H* never names *B*, *A* never names *H*, and the hand-back carries no hash of *H*. The
+plan of record is the pair *(A, H)*: `hardenplan lint H --from A`. A CLEAR plan that already carries a `hardening` block
+(*B*) is not the input of record: the reader plans nothing from it (exit 2 `bad-input`: give the plan it was made from) and
+the linter refuses it as `--from` (I33). No new plan of CLEAR's ever changes *H*'s hash.
 
 ### 3.4 Due dates (RS.MI.N1)
 
@@ -513,7 +563,7 @@ decisions[]  id, question, decider, options[] {answer, means, unblocks[]}, infor
 edges[]      from, to, kind (rule | lifecycle | decision), rule, why
 stop[]       when, halts, then
 handover     assess[] {claim, subject, after_step}, clear[] {clear_step, clear_lifts, clear_lift, wait_for[]},
-             hunt[] (empty in this slice)
+             hunt[] (empty in this slice), hardening_handback (only where a wait_for is not empty, 3.3)
 context      only with a pack (section 7)
 ```
 
@@ -585,7 +635,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I19 | A normalize decision has no ancestor but `decision:input` and its own `confirm-in-force` step | H14 |
 | I20 | A normalize decision's default is "keep in force"; every lift is `two-person`, `changes`, has `only_if` naming its decision with answers within `lift` and `replace`, and that decision among its ancestors; where the row has no candidates, the `lift` option's `means` holds the sentence of 3.4 | H15 |
 | I21 | Every lift has among its ancestors the `verify-rollout` of every planned measure that covers its target (a `where` that holds a target of the row, or an empty `where`; the union of targets for a shared step ID) | H16 |
-| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input says (its two lists; with no `temporary_with_no_lift`, a CLEAR lift step for the target); `clear_lift`, where set, is a step of the input with a target of the row; `candidates` is the sorted covering planned measures; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every covering planned measure, plus `decision:unhandled:M` of every cut measure (1.3), where CLEAR lifts it, else empty (a row CLEAR lifts with anything to wait for must have an entry); with any `wait_for` the stop condition of section 4 stands | H16, H17 |
+| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input says (its two lists; with no `temporary_with_no_lift`, a CLEAR lift step for the target); `clear_lift`, where set, is a step of the input with a target of the row; `candidates` is the sorted covering planned measures; each `handover.clear[]` entry has `wait_for` as 3.3 gives it (the sorted `verify-rollout@M` of every covering planned measure, `scope-unhandled@plan` once where any scope was cut, at most 20 names, `review-coverage@N` for the overflow) where CLEAR lifts it, else empty (a row CLEAR lifts with anything to wait for must have an entry); with any `wait_for` the stop condition of section 4 stands | H16, H17 |
 | I23 | Every lift is followed by `verify-after-lift` of its subject | H18 |
 | I24 | `record-owner@X` is after its row's decision; a row with an `adopt@X` has `record-owner@X` (a `Missing`) and `verify-adopt@X` before it, with `adopt@X` and `verify-adopt@X` both having `only_if` `make-permanent` and no other answer; a row with no `adopt@X` needs no `record-owner@X`; a `verify-adopt@X` with no `adopt@X` is refused | H19 |
 | I25 | No step's subject is a mitigation that the input names only under `if_confirmed`; each of those is listed | H20 |
@@ -596,6 +646,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I30 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question) a command shape | |
 | I31 | **Checked for every plan made from an input** (the linter is given `plain`, the plan made from that input without a pack; a plan made with no pack is its own plain plan, so the check is never skipped for want of a `context` block; with no input, only a plan with no `context` block is accepted). Every step, edge, decision, option, row and stop condition of the plain plan is there; no gate is weaker; no `action_effect`, `reversible`, default, `only_if` or due date is changed towards less caution; **approver, second person (where the plain plan has one), decider and owner never change; the rows of `defaults[]` and of `incomplete[]` are the plain plan's whole rows, neither more nor fewer**. Without a plain plan to compare with, a plan made from an input is refused | H24 |
 | I32 | No status above `drafted` rests on a record nobody authenticated: a plan that says `reviewed` or `tested` of a measure (`measures[].status`, a step's `status`), of the rules (`standing.rules`) or in `standing.weakest` is refused unless the linter's caller names that subject (`rules` or the mitigation ID) as authenticated; there is no such subject in this slice (section 8) | H24 |
+| I33 | `handover.hardening_handback` is present exactly where some `clear[]` row has a `wait_for`, and is `{clear_plan_sha256 = input.clear_plan_sha256, rows = the sorted clear_step of those rows, clear_must, executor_carries}` with the two sentences of 3.3 exactly; the input given (`--from`) carries no `hardening` block (it is the plan of record's input, not CLEAR's plan made with a hand-back) | H16, H17 |
 
 Two statements of each property, one from data and one written out, is deliberate, as in CLEAR.
 
@@ -957,9 +1008,10 @@ brackets); a plan that differs is refused or served incomplete as stated.
 5. **`covers`.** A planned measure covers a row when its `where` holds one of the row's targets **or is empty**
    (H11, H16, `candidates`, `wait_for`).
 6. **`normalize[].candidates`.** Sorted IDs of the covering planned measures, on every row (also CLEAR-lifted rows).
-7. **`handover.clear[].wait_for`.** Where CLEAR lifts the row: `sorted(["verify-rollout@M" for covering M] +
-   ["decision:unhandled:M" for each measure with a cut scope])`; else `[]`. One entry for each CLEAR-lifted row, and
-   for any other row only when it has something to wait for.
+7. **`handover.clear[].wait_for`.** Where CLEAR lifts the row, the names of 3.3 (`verify-rollout@M`,
+   `scope-unhandled@plan`, `review-coverage@N`, at most 20, sorted); else `[]`. One entry for each CLEAR-lifted row, and
+   for any other row only when it has something to wait for. `handover.hardening_handback` as 3.3 gives it, present only
+   where some `wait_for` is not empty.
 8. **`stop[]`.** When any `wait_for` is not empty, the row spelled in section 4 (`when`, `halts`, `then` exactly).
 9. **Scope (I21, I28).** 1.3 exactly: merged per measure over all rows, targets kept, then first others in plain string
    order, 5,000 per measure, 20,000 over all (measures in ascending ID); `incomplete[]` rows

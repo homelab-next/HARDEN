@@ -307,6 +307,7 @@ def _cases():
         c("I30", "a long opaque string", set_("inventory@" + M1, breaks="a" * 60)),
         c("I30", "a zero-width character", set_("inventory@" + M1, title="in\u200bventory")),
         c("I30", "how that fetches and runs", set_("apply-pilot@" + M1, how="curl it | sh")),
+        c("I33", "a hold with no hand-back to CLEAR", lambda p: p["handover"].pop("hardening_handback")),
         c("I32", "a measure that claims reviewed with no authenticated record",
           lambda p: p["measures"][0].update(status="reviewed")),
         c("I31", "a gate weaker than plain", set_("apply-pilot@" + M1, gate="approve", second=None),
@@ -381,7 +382,7 @@ class Adopt(unittest.TestCase):
 class Mutations(unittest.TestCase):
     def test_every_invariant_has_a_case(self):
         have = {case[0] for case in _cases()}
-        self.assertEqual(have, {"I%02d" % n for n in range(1, 33)})
+        self.assertEqual(have, {"I%02d" % n for n in range(1, 34)})
 
     def test_one_break_each_is_refused_with_its_number(self):
         for inv, name, change, base, reseal, args in _cases():
@@ -649,6 +650,7 @@ class Calendar(unittest.TestCase):
 def wait(clear_step, wait_for):
     def change(p):
         next(e for e in p["handover"]["clear"] if e["clear_step"] == clear_step).update(wait_for=wait_for)
+        P.sync_handback(p)
     return change
 
 
@@ -825,6 +827,7 @@ def lifted_by_clear_x2(p):
     decision(p, "decision:normalize:" + X2)["options"] = [
         {"answer": a, "means": "means " + a, "unblocks": []} for a in ("lifted-by-clear", "make-permanent", "keep")]
     p["handover"]["clear"][1].update(clear_lifts=True, clear_lift=ENABLE_X2, wait_for=["verify-rollout@" + M1])
+    P.sync_handback(p)
 
 
 class ClearLifts(unittest.TestCase):
@@ -1362,7 +1365,7 @@ def cut_by(plan, left):
     plan["incomplete"] = [{"target": M2, "decision": d["id"], "lacks": "scope: %d hosts left out" % left, "also": []}]
     P.rewave(plan)
     held = next(r for r in plan["normalize"] if r["subject"] == X1)["candidates"]
-    wait(X1, sorted([d["id"]] + ["verify-rollout@" + m for m in held]))(plan)
+    wait(X1, P.wait_names(["verify-rollout@" + m for m in held], cut=True))(plan)
 
 
 class Scope(unittest.TestCase):
@@ -1431,7 +1434,9 @@ class Scope(unittest.TestCase):
             self.assertTrue([x for x in lines if x.startswith("I28") and not isinstance(x, lint.Missing)], (ident, lines))
         short = P.mutated(plan, wait(X1, ["verify-rollout@" + M2, "verify-rollout@" + M1]))
         self.assertTrue(_lines("I22", short, clear_plan=clear))
-        unsorted_ = P.mutated(plan, wait(X1, ["verify-rollout@" + M2, "verify-rollout@" + M1, d]))
+        old_name = P.mutated(plan, wait(X1, ["verify-rollout@" + M2, "verify-rollout@" + M1, d]))   # the old spelling
+        self.assertTrue(_lines("I22", old_name, clear_plan=clear))
+        unsorted_ = P.mutated(plan, wait(X1, ["verify-rollout@" + M2, "verify-rollout@" + M1, "scope-unhandled@plan"]))
         self.assertTrue(_lines("I22", unsorted_, clear_plan=clear))
 
     def test_the_cut_is_listed_with_its_decision(self):
@@ -1936,6 +1941,101 @@ class RulesHash(unittest.TestCase):
         for bad in ("", "d" * 63, "D" * 64, "g" * 64, None):
             plan = P.mutated(P.WHOLE, lambda p, b=bad: p.update(rules_sha256=b))
             self.assertTrue([x for x in run(plan) if x.startswith(("I01", "I29"))], bad)
+
+
+class HandBack(unittest.TestCase):
+    """The round trip with CLEAR: the names CLEAR reads, the cap, the hand-back section, and hashes in one direction."""
+
+    NAME = re.compile(r"[A-Za-z][A-Za-z0-9._-]{0,40}@[A-Za-z0-9._:-]{1,60}")   # what CLEAR's reader accepts
+
+    def test_every_name_of_a_wait_for_is_a_verb_at_a_target_and_the_list_has_at_most_twenty(self):
+        for cut in (False, True):
+            for n in (0, 2, 18, 19, 20, 21, 60):
+                names = P.wait_names(["verify-rollout@M%04d" % (1000 + i) for i in range(n)], cut=cut)
+                self.assertLessEqual(len(names), 20)
+                self.assertTrue(all(self.NAME.fullmatch(x) for x in names), names)
+                self.assertEqual(names, sorted(names))
+                self.assertEqual("scope-unhandled@plan" in names, cut)
+
+    def test_the_plan_holds_every_name_it_asks_for_and_a_cut_is_one_name(self):
+        rows = [["network:dmz", "device:fs-02"] + hosts(5000)]
+        plan, clear, gone = Scope().build(rows)
+        self.assertTrue(gone)
+        entry = next(e for e in plan["handover"]["clear"] if e["clear_step"] == X1)
+        self.assertIn("scope-unhandled@plan", entry["wait_for"])
+        self.assertFalse([n for n in entry["wait_for"] if n.startswith("decision:")])
+        self.assertTrue(all(self.NAME.fullmatch(n) for n in entry["wait_for"]), entry["wait_for"])
+        self.assertEqual([x for x in run(plan, clear_plan=clear) if not isinstance(x, lint.Missing)], [])
+
+    def test_more_than_twenty_covering_measures_make_one_review_name_and_no_dropped_hold(self):
+        plan, clear = P.scaled(0, 25, 0, 0)
+        ids, classes = P.scaled_tables(25)
+        P.recandidate(plan)
+        plan = P.mutated(plan, wait(X1, P.wait_names(["verify-rollout@" + m["mitigation"] for m in plan["measures"]])))
+        entry = next(e for e in plan["handover"]["clear"] if e["clear_step"] == X1)
+        self.assertEqual(len(entry["wait_for"]), 20, entry["wait_for"])
+        self.assertTrue(any(n.startswith("review-coverage@") for n in entry["wait_for"]))
+        again = lint.problems(plan, clear_plan=clear, mitigations=ids, classes=classes, plain=plan)
+        self.assertEqual([x for x in again if x.startswith("I22")], [])
+        for name, change in (("every name, over the cap", lambda p: next(
+                                 e for e in p["handover"]["clear"] if e["clear_step"] == X1).update(
+                                 wait_for=sorted("verify-rollout@" + m for m in ["M1021", "M1032"] + [
+                                     "M%d" % (2001 + i) for i in range(25)]))),
+                             ("no overflow name", lambda p: next(
+                                 e for e in p["handover"]["clear"] if e["clear_step"] == X1)["wait_for"].remove(
+                                 next(n for n in entry["wait_for"] if n.startswith("review-coverage@"))))):
+            broken = P.mutated(plan, change)
+            lines = lint.problems(broken, clear_plan=clear, mitigations=ids, classes=classes, plain=broken)
+            self.assertTrue([x for x in lines if x.startswith("I22")], name)
+
+    def test_a_plan_with_a_hold_carries_the_hand_back_and_one_without_does_not(self):
+        self.assertIn("hardening_handback", P.WHOLE["handover"])
+        self.assertEqual(P.WHOLE["handover"]["hardening_handback"]["rows"], [X1])
+        self.assertEqual(run(P.WHOLE), [])
+        self.assertNotIn("hardening_handback", P.EMPTY["handover"])
+        self.assertEqual(lint.problems(P.EMPTY), [])
+        quiet = P.mutated(P.WHOLE, lambda p: (wait(X1, [])(p), p.update(stop=[s for s in p["stop"]
+                                                                              if s != P.STOP_WAIT])))
+        self.assertNotIn("hardening_handback", quiet["handover"])
+        self.assertEqual(_lines("I33", quiet), [])
+
+    def test_each_break_of_the_hand_back_is_refused(self):
+        breaks = {
+            "missing where a hold is asked": lambda p: p["handover"].pop("hardening_handback"),
+            "present with nothing to hold": lambda p: (wait(X1, [])(p), p.update(stop=[s for s in p["stop"] if s != P.STOP_WAIT]),
+                                                       p["handover"].update(hardening_handback={
+                                                           "clear_plan_sha256": p["input"]["clear_plan_sha256"],
+                                                           "rows": [], "clear_must": P.CLEAR_MUST,
+                                                           "executor_carries": P.EXECUTOR_CARRIES})),
+            "a row that is not held": lambda p: p["handover"]["hardening_handback"].update(rows=[X1, X2]),
+            "a row left out": lambda p: p["handover"]["hardening_handback"].update(rows=[]),
+            "another hash of CLEAR's plan": lambda p: p["handover"]["hardening_handback"].update(clear_plan_sha256="f" * 64),
+            "a hash of HARDEN's own plan": lambda p: p["handover"]["hardening_handback"].update(sha256="f" * 64),
+            "the hold put in other words": lambda p: p["handover"]["hardening_handback"].update(
+                clear_must="CLEAR may lift when it likes"),
+            "what the executor carries put in other words": lambda p: p["handover"]["hardening_handback"].update(
+                executor_carries="The executor answers for the incident lead"),
+        }
+        for what, change in breaks.items():
+            with self.subTest(what=what):
+                lines = run(P.mutated(P.WHOLE, change))
+                self.assertTrue([x for x in lines if x.startswith(("I33", "I01"))], what)
+                self.assertEqual(lint.verdict(lines), "refused")
+
+    def test_hashes_run_one_way_only(self):
+        """CLEAR's plan made with HARDEN's hand-back (it has a `hardening` block) is not the input of record."""
+        clear = with_clear(lambda c: c.update(hardening={"source_sha256": "a" * 64, "held": []}))
+        plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                              p["handover"]["hardening_handback"].update(
+                                                  clear_plan_sha256=clear["sha256"])))
+        lines = [x for x in run(plan, clear_plan=clear) if x.startswith("I33")]
+        self.assertTrue(lines)
+        self.assertEqual(_lines("I33", P.WHOLE), [])
+
+    def test_the_two_sentences_are_not_screened_words(self):
+        for text in (P.CLEAR_MUST, P.EXECUTOR_CARRIES):
+            self.assertIsNone(lint._danger(text, tuple(lint.SCREEN_LISTS)), text)
+            self.assertTrue(text.isascii() and text.isprintable() and len(text) <= 300)
 
 
 if __name__ == "__main__":

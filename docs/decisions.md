@@ -84,3 +84,10 @@ Dated 2026-12-06.
   evidence: no record authenticates anything in this slice, so no plan states `reviewed` or `tested`; the linter
   refuses one unless its caller names the authenticated subject (I32). There is one rules hash, the plan's
   `rules_sha256`, which `hash rules` prints and a review of the rules must name (design 8).
+- **The round trip with CLEAR is stated, one way, and never drops a hold (final gate).** Every `wait_for` name is a
+  verb at a target (`verify-rollout@M`, `scope-unhandled@plan`, `review-coverage@N`: the last two replace
+  `decision:unhandled:M` and the overflow), at most 20 names, so CLEAR's reader keeps every row; CLEAR holds a lift it
+  cannot read whole; the executor carries HARDEN's ledger to the hold decision; `handover.hardening_handback` is the
+  minimal section that says so, required where a `wait_for` is (I22, I33). Hashes run CLEAR's plan with holds to
+  HARDEN's plan to CLEAR's plan without holds, and never back; the plan of record is that last pair, and a CLEAR plan
+  with a `hardening` block is not an input (design 3.3). This replaces the `decision:unhandled:M` name of B3-2/B3-3.

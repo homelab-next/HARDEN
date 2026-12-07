@@ -43,10 +43,10 @@ NOT_YET_IN_DATA = ("verify-adopt",)
 DESIGN = Path(__file__).resolve().parent.parent / "docs" / "design.md"
 
 
-def _design_block(name):
+def _design_block(name, kind="lint-list"):
     """The lines of the fenced block that follows the marker `<!-- lint-list: name -->` in the design."""
     lines = DESIGN.read_text(encoding="utf-8").splitlines()
-    start = lines.index("<!-- lint-list: %s -->" % name)
+    start = lines.index("<!-- %s: %s -->" % (kind, name))
     assert lines[start + 1].startswith("```"), name
     found = []
     for line in lines[start + 2:]:
@@ -88,6 +88,11 @@ class Words(unittest.TestCase):
                          _design_block("grants-access") + _design_block("grants-everyone"))
         self.assertEqual(list(lint.SCREEN_LISTS["command-shape"]), _design_block("command-shape"))
         self.assertEqual(set(lint.SCREEN_LISTS), set(lint.DANGER_CLASSES))
+
+    def test_the_two_sentences_of_the_hand_back_are_the_designs_exactly(self):
+        self.assertEqual([lint.CLEAR_MUST], _design_block("clear-must", "lint-text"))
+        self.assertEqual([lint.EXECUTOR_CARRIES], _design_block("executor-carries", "lint-text"))
+        self.assertEqual(lint.WAIT_CAP, 20)
 
     def test_the_design_has_no_list_the_linter_lacks(self):
         text = DESIGN.read_text(encoding="utf-8")
