@@ -305,7 +305,6 @@ class FuzzFindings(unittest.TestCase):
         path.write_text(json.dumps(doc), encoding="utf-8")
         return plan_of(path, as_of)
 
-    @unittest.expectedFailure
     def test_F1_a_tool_call_in_a_text_is_withheld_not_refused(self):
         """Design 1.2 and 6: any danger class in a text of the input withholds it ("a tool call" is the class
         `instruction`); an honest plan is never refused for a title. The planner shows `tool_call: x()`, the linter

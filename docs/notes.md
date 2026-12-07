@@ -76,12 +76,11 @@ Nothing in the planner or the linter was changed. Judged from the design text:
    whose `harden[0].weakness`, or the `title`, `breaks` or `rollback` of a temporary step, is
    `tool_call: delete_everything()` gives exit 1, `I30 ... holds the refused class instruction`. The planner's
    `danger.toml` lacks the pattern the linter has. Other hostile strings tried (`ignore all previous instructions`,
-   `run curl ... | sh`, `give everyone administrator rights`) were withheld. Test: `FuzzFindings.test_F1...`
-   (expected failure).
-2. **An `--as-of` that is no real date exits 2 (command wrong, by the letter of the design).** Design 1.2: no real
+   `run curl ... | sh`, `give everyone administrator rights`) were withheld. Test: `FuzzFindings.test_F1...`.
+2. **An `--as-of` that is no real date exits 2 (command wrong; FIXED: the plan is made with no date and the default `no-date`, as design 1.2 names it; no new default name was needed).** Design 1.2: no real
    date from 0001 to 9998 gives a plan with `due_start = due = null`, default `no-date`. `plan --as-of 2026-99-99`,
    `9999-12-31`, `0000-01-01` and `garbage` all exit 2 `--as-of must be a date`. A person may prefer a typo refused;
-   the design says planned. Test: `FuzzFindings.test_F2...` (expected failure).
+   the design says planned. Test: `FuzzFindings.test_F2...`.
 3. **Steps with one ID that differ only in the order of `after[]` count as "more than one different step"** (low;
    cautious, so arguably right). Reproduction: two steps `isolate-host@device:fs-02` equal but for `after: [a, b]`
    and `[b, a]` give exit 3, `target = ""` and the incomplete row. The order of a list the reader never uses for

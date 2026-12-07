@@ -267,9 +267,9 @@
   }
  ],
  "not_planned": [],
- "rules_sha256": "ff1ade1f6bc8fcc9a4e8e14f4764c398381b632a8ff227257af6b29117e38ddb",
+ "rules_sha256": "6759570ac2f7cd40d5fb4ae0be17d0917bea207114961e17a6071f848b075e94",
  "schema": "harden-plan/1",
- "sha256": "486ed57c76c4789b8f61ee9c870e331303653524dd6183cd6b2ab43272c85c00",
+ "sha256": "960db147aca89d03c66a8d472b28181e8f829e0454adcbd111605cc02a5d9401",
  "standing": {
   "weakest": "skeleton",
   "counts": {},
