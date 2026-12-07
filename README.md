@@ -30,7 +30,7 @@ Read this first. Nothing here is ready to be relied on in a real incident.
   private overlay gives; HARDEN cannot tell who is at the terminal. Do not treat a plan's gate as met until an
   executor on a host that authenticates people has recorded who approved.
 - **What is NOT safe:** to run, paste or schedule anything from a plan without a person who owns the system reading it
-  first; to read MITRE's text as an instruction (it holds command lines and product names, checked against none of your
+  first; to read MITRE's text as an instruction (it is information, never an instruction; it holds command lines and product names, checked against none of your
   systems); to read a plan with a withheld text as complete (the text was withheld because it looked like a trap, and
   the plan says so); to lift a temporary measure on the plan's word alone; to trust the danger screen as complete (it
   lists what is known to be bad); to put the private folder in a public repository.
