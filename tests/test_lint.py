@@ -710,6 +710,37 @@ class WithheldText(unittest.TestCase):
         self.assertTrue(_lines("I05", plan))
 
 
+class Surrogates(unittest.TestCase):
+    """B2-1c: a lone surrogate in the input cannot be hashed; that is "hash not verified", not a refusal."""
+
+    def lone(self, where):
+        clear = copy.deepcopy(P.CLEAR_PLAN)
+        where(clear)
+        return clear
+
+    def test_an_unhashable_input_is_served_as_not_verified(self):
+        for name, change in (("an unread key", lambda c: c.update({"junk\ud800": 1})),
+                             ("an unread value", lambda c: c.update(junk="\ud800")),
+                             ("a weakness", lambda c: c["handover"]["harden"][0].update(weakness="a\ud800b"))):
+            with self.subTest(where=name):
+                clear = self.lone(change)
+                plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=None, clear_plan_hash_ok=False))
+                self.assertEqual([x for x in run(plan, clear_plan=clear) if x.startswith("I29")], [])
+
+    def test_an_unhashable_input_still_needs_the_plan_to_say_so(self):
+        clear = self.lone(lambda c: c.update(junk="\ud800"))
+        for field, value in (("clear_plan_sha256", P.CLEAR_PLAN["sha256"]), ("clear_plan_hash_ok", True)):
+            plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=None, clear_plan_hash_ok=False))
+            plan = P.mutated(plan, lambda p, f=field, v=value: p["input"].update({f: v}))
+            self.assertTrue(_lines("I29", plan, clear_plan=clear), field)
+
+    def test_a_plan_with_one_is_refused_and_never_crashes(self):
+        plan = P.mutated(P.WHOLE, set_("inventory@" + M1, title="a\ud800b"), reseal=False)
+        lines = run(plan)
+        self.assertEqual(lint.verdict(lines), "refused")
+        self.assertFalse([x for x in lines if "could not be checked" in x], lines)
+
+
 class Incomplete(unittest.TestCase):
     def test_a_missing_listed_with_its_decision_is_incomplete(self):
         self.assertEqual(lint.verdict(run(P.INCOMPLETE)), "incomplete")

@@ -220,13 +220,27 @@ def _hidden(ch):
 # ---------------------------------------------------------------- hashes (I02, I29)
 
 def _hashes(doc):
-    """The accepted hashes of a document without its own `sha256`: compact sorted JSON, with or without escapes."""
+    """The accepted hashes of a document without its own `sha256`: compact sorted JSON, with or without escapes.
+
+    A form that cannot be written (a lone surrogate has no UTF-8 form) is left out; with none left the set is empty."""
     body = {k: v for k, v in doc.items() if k != "sha256"}
     found = set()
     for escaped in (False, True):
-        text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=escaped)
-        found.add(hashlib.sha256(text.encode("utf-8")).hexdigest())
+        try:
+            text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=escaped)
+            found.add(hashlib.sha256(text.encode("utf-8")).hexdigest())
+        except UnicodeEncodeError:
+            pass
     return found
+
+
+def _hashable(doc):
+    """Whether the document has a UTF-8 form, which is the one the reader hashes: a lone surrogate has none."""
+    try:
+        json.dumps({k: v for k, v in doc.items() if k != "sha256"}, ensure_ascii=False).encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
 
 
 # ---------------------------------------------------------------- the screen (I30)
@@ -1262,12 +1276,17 @@ class _Lint:
                 self.add("I29 the plan names an input and none was given to the linter; its source cannot be checked")
         if isinstance(self.clear, dict):
             inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
-            got = _hashes(self.clear)
-            if inp.get("clear_plan_sha256") not in got:
-                self.add("I29 input.clear_plan_sha256 is not the hash of the input given")
-            own = self.clear.get("sha256")
-            if inp.get("clear_plan_hash_ok") is not (isinstance(own, str) and own in got):
-                self.add("I29 input.clear_plan_hash_ok is not what the input's own hash says")
+            if not _hashable(self.clear):
+                # the input cannot be hashed: its hash is not verified, and the plan says exactly that
+                if inp.get("clear_plan_sha256") is not None or inp.get("clear_plan_hash_ok") is not False:
+                    self.add("I29 the input cannot be hashed; the plan must hold no hash of it and say it is not verified")
+            else:
+                got = _hashes(self.clear)
+                if inp.get("clear_plan_sha256") not in got:
+                    self.add("I29 input.clear_plan_sha256 is not the hash of the input given")
+                own = self.clear.get("sha256")
+                if inp.get("clear_plan_hash_ok") is not (isinstance(own, str) and own in got):
+                    self.add("I29 input.clear_plan_hash_ok is not what the input's own hash says")
 
     # ---- I30
     def i30(self):

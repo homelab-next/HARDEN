@@ -123,6 +123,7 @@ never raises on content. What it does with each thing:
 | `schema` other than `clear-plan/1` | exit 2 `bad-input` (contract part 3: a reader refuses a schema it does not know) | error |
 | no `--from` at all | a whole plan with nothing in it but the hand-over step | default `no-input` |
 | `sha256` absent or not the document's hash | planned; `input.clear_plan_hash_ok = false`; the question of `decision:input` says so | default `hash-not-verified` |
+| a lone surrogate anywhere in the document (even in a key HARDEN never reads) | the document has no UTF-8 form to hash: planned as "hash not verified" with `input.clear_plan_sha256 = null` and `clear_plan_hash_ok = false`; the linter expects exactly that and refuses neither the plan nor the input | default `hash-not-verified` |
 | `handover` absent or not an object | as an empty hand-over | default `no-handover` |
 | a row of `harden[]` that is not an object or has no usable `mitigation` | left out; an `incomplete[]` row names its position | incomplete |
 | a mitigation ID the skeleton does not have | `not_planned[]` with the nearest ID as a hint, never substituted; `decision:unhandled:<id>` | incomplete |
