@@ -13,7 +13,7 @@ import tomllib
 from . import context as overlay
 from . import intake, lint, plan
 from .graph import Cycle, Graph
-from .model import STOP, BadInput
+from .model import STATUSES, STOP, BadInput
 
 NOT_LISTED = re.compile(r"I28 .*not listed under incomplete")
 
@@ -101,6 +101,19 @@ def build(raw, library, rules, screen, *, as_of=None, min_status="drafted", miti
     if verdict == "refused" or (verdict == "incomplete" and not laid["incomplete"]):
         return None, found, 1
     return laid, found, code
+
+
+def lint_plan(document, raw, library, rules, screen):
+    """(the lines as text, clean | incomplete | refused, the lines) of a plan, held against the response plan `raw` it
+    was made from where that is given. A plan with a pack is also held against the plain plan that the response plan
+    gives, made here again: the plan's own `context` block is never trusted."""
+    parsed = intake.parse(raw) if raw is not None else None
+    plain = None
+    if isinstance(document, dict) and "context" in document and raw is not None:
+        as_of, status = document.get("as_of"), document.get("min_status")
+        plain = _serve(raw, library, rules, screen, as_of=as_of if isinstance(as_of, str) else None,
+                       min_status=status if status in STATUSES else "drafted", mitigations=())[0]
+    return check(document, parsed, library, plain=plain)
 
 
 def _serve(raw, library, rules, screen, *, as_of, min_status, mitigations):

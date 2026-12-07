@@ -22,9 +22,10 @@ import time
 import traceback
 from collections import Counter, deque
 
-from . import __version__, cli, contract, describe, status
+from . import __version__, cli, context, contract, danger, describe, plan, render, rules, status
+from . import serve as serving
 from .library import DATA, Library
-from .model import SECTIONS, STATUSES, UnknownId, UnknownPlatform, UnknownSection
+from .model import SECTIONS, STATUSES, BadInput, UnknownId, UnknownPlatform, UnknownSection
 
 MODERN = "2026-07-28"
 # the handshake revisions, the newest first
@@ -72,9 +73,10 @@ def words(text):
 class ToolError(Exception):
     """What a tool answers instead of a result; the message says what would be right. code: the contract's."""
 
-    def __init__(self, said, head=None, code="bad-input", nearest=()):
+    def __init__(self, said, head=None, code="bad-input", nearest=(), problems=(), private=False):
         super().__init__(said)
         self.head, self.code, self.nearest = head, code, list(nearest)
+        self.problems, self.private = list(problems), private
 
 
 class ProtocolError(Exception):
@@ -102,10 +104,13 @@ def limit_argument(arguments, default, most):
 
 
 class Tools:
-    def __init__(self, data_dir, private=False):
-        """private: whether the answers may hold more than the package's own data."""
-        self.library, self.private = Library(data_dir), private
+    def __init__(self, data_dir, private=False, flag=None):
+        """private: whether the answers may hold more than the package's own data. flag: the context folder the
+        operator started the server with (else FAMILY_PRIVATE_DIR names it): never a tool's argument."""
+        self.library, self.private, self.flag = Library(data_dir), private, flag
         self._words = None
+        self._rules = self._screen = None
+        self.meta = None          # what the last plan or lint call says beside its answer: {"private", "notes"}
 
     def line(self, number):
         measure = self.library.measure(number)
@@ -217,6 +222,72 @@ class Tools:
             lines.append(f"and {len(found) - limit} more, not shown at limit {limit}")
         return "\n".join(lines), cli.gaps_answer(self.library, found, limit, self.private)
 
+    # plan and lint: the caller hands over a document; nothing is read from a place the caller names
+
+    def made(self):
+        """The rules and the screen of the library, loaded once."""
+        if self._rules is None:
+            self._rules, self._screen = rules.load(self.library.data_dir), danger.load(self.library.data_dir)
+        return self._rules, self._screen
+
+    def pack(self, screen):
+        """The pack of the folder the operator named, as it is now; None where none is named."""
+        where = context.folder(self.flag, os.environ)
+        return None if where is None else context.read(where, self.library, screen)
+
+    def document_argument(self, arguments, name, schema=None, required=True):
+        """A document the caller gave as an object, as the bytes the command would have read."""
+        value = arguments.get(name)
+        if value is None and not required:
+            return None
+        if not isinstance(value, dict):
+            raise ToolError(f"{name} must be a {schema or 'document'} as a JSON object", private=True)
+        if schema is not None and value.get("schema") != schema:
+            raise ToolError(f"{name} must be a {schema} document", private=True)
+        try:
+            return json.dumps(value, allow_nan=False).encode("utf-8")
+        except (ValueError, RecursionError):
+            raise ToolError(f"{name} cannot be read as JSON", private=True) from None
+
+    def harden_plan(self, arguments):
+        raw = self.document_argument(arguments, "plan", "clear-plan/1")
+        as_of, wanted = text_argument(arguments, "as_of"), text_argument(arguments, "min_status")
+        if as_of is not None and plan.day_number(as_of) is None:
+            raise ToolError("as_of must be a date as YYYY-MM-DD", private=True)
+        if wanted is not None and wanted not in STATUSES:
+            raise ToolError(f"unknown status {wanted[:30]!r}; valid: {', '.join(STATUSES)}", private=True)
+        loaded, screen = self.made()
+        try:
+            made, lines, code = serving.build(raw, self.library, loaded, screen, as_of=as_of,
+                                            min_status=wanted or "drafted", context=self.pack(screen))
+        except BadInput as error:
+            raise ToolError(str(error), private=True) from None
+        if code == 2:
+            raise ToolError(lines[0], private=True)
+        if made is None:
+            raise ToolError("the plan fails its checks and is not served", code="rejected", problems=lines, private=True)
+        shown = json.loads(render.dumps(made))
+        notes = ["incomplete: the list at the top of the plan is what is missing"] if code == 3 else []
+        head = f"status: {made['standing']['weakest']} (the weakest content the plan rests on)"
+        body = render.markdown(made)
+        self.meta = {"private": True, "notes": notes}
+        return f"{head}\n{body}", shown
+
+    def harden_lint(self, arguments):
+        document = json.loads(self.document_argument(arguments, "plan", "harden-plan/1"))
+        raw = self.document_argument(arguments, "response_plan", "clear-plan/1", required=False)
+        loaded, screen = self.made()
+        try:
+            lines, verdict, _ = serving.lint_plan(document, raw, self.library, loaded, screen)
+        except BadInput as error:
+            raise ToolError(str(error), private=True) from None
+        head = "status: none (no measure is in this answer)"
+        if verdict == "refused":
+            raise ToolError("the plan fails the linter", code="rejected", problems=lines, private=True)
+        self.meta = {"private": True, "notes": ["incomplete: the plan is served with its list of what is missing"]
+                     if verdict == "incomplete" else []}
+        return f"{head}\n{verdict}", contract.answer("lint", {"verdict": verdict, "problems": lines}, private=True)
+
 
 def _tool(name, description, properties, required=()):
     schema = {"type": "object", "properties": properties, "additionalProperties": False}
@@ -246,12 +317,25 @@ TOOL_LIST = [
           {"id": _string("ATT&CK mitigation ID, for example M1032"),
            "section": _string("every section that has text if absent", enum=list(SECTIONS)),
            "platform": _string("an ATT&CK platform the measure lists, for example Windows")}, ["id"]),
+    _tool("harden_lint", "Check a hardening plan (harden-plan/1, as an object) with the linter, against the response plan it "
+                         "was made from where that is given. Read only: nothing is recorded. The answer is private.",
+          {"plan": {"type": "object", "description": "the harden-plan/1 document"},
+           "response_plan": {"type": "object", "description": "the clear-plan/1 document it was made from"}}, ["plan"]),
     _tool("harden_list", "Mitigation IDs and names that match every filter given, each with its status per platform.",
           {"technique": _string("an ATT&CK technique ID, for example T1021.001"),
            "platform": _string("for example Linux"),
            "status": _string("a trust status", enum=list(STATUSES)),
            "kind": _string("the only kind is measure", enum=["measure"]), "limit": _limit(200, 200)}),
 ]
+TOOL_LIST.append(_tool(
+    "harden_plan", "The hardening plan of a response plan (clear-plan/1, as an object): temporary measures made permanent, "
+                   "replaced, lifted or kept by a named owner, and the route closed by measures, in an order a linter has "
+                   "checked. Read only: it takes no action and records no decision; every gate and decision is a person's. "
+                   "The answer is private. An incomplete plan is served with the list of what is missing first.",
+    {"plan": {"type": "object", "description": "the clear-plan/1 document of the response"},
+     "as_of": _string("the date the plan is made for, YYYY-MM-DD; none if absent"),
+     "min_status": _string("hold changing steps that rest on content below this status", enum=list(STATUSES))}, ["plan"]))
+TOOL_LIST.sort(key=lambda tool: tool["name"])
 ARGUMENTS = {tool["name"]: set(tool["inputSchema"]["properties"]) for tool in TOOL_LIST}
 
 
@@ -265,9 +349,9 @@ class Unavailable:
         return fail
 
 
-def load_tools(data_dir, private):
+def load_tools(data_dir, private, flag=None):
     try:
-        return Tools(data_dir, private)
+        return Tools(data_dir, private, flag)
     except Exception:
         log(traceback.format_exc())
         return Unavailable()
@@ -370,10 +454,11 @@ class Server:
                 raise ToolError(f"unknown argument {unknown[0][:60]!r}; {name} takes: "
                                 f"{', '.join(sorted(ARGUMENTS[name])) or 'none'}", code="unknown-argument")
             self.rate_limit()
+            self.tools.meta = None
             text, structured = getattr(self.tools, name)(arguments)
             text = clean(text, TEXT_CAP)
         except ToolError as error:
-            return self.refused(command, str(error), error.head, error.code, error.nearest)
+            return self.refused(command, str(error), error.head, error.code, error.nearest, error.problems, error.private)
         except (ValueError, LookupError) as error:
             # the library's own words for a wrong filter, section or platform
             code = "unknown-platform" if isinstance(error, UnknownPlatform) \
@@ -384,13 +469,18 @@ class Server:
             log(traceback.format_exc())
             return self.refused(command, "the files could not be read; the server's stderr has the detail", None,
                                 "internal")
-        return {"content": [{"type": "text", "text": text}], "structuredContent": structured, "isError": False}
+        found = {"content": [{"type": "text", "text": text}], "structuredContent": structured, "isError": False}
+        meta = getattr(self.tools, "meta", None)
+        if meta is not None:
+            found["_meta"] = meta
+        return found
 
-    def refused(self, command, said, head, code, nearest=()):
-        structured = contract.failure(command, code, clean(said, ERROR_CAP), nearest=nearest,
-                                      private=self.tools.private)
+    def refused(self, command, said, head, code, nearest=(), problems=(), private=False):
+        structured = contract.failure(command, code, clean(said, ERROR_CAP), nearest=nearest, problems=problems,
+                                      private=private or self.tools.private)
+        lines = "\n".join(clean(str(p), 300) for p in problems[:50])
         return {"content": [{"type": "text", "text": f"{head or 'status: none (no measure was read)'}\n"
-                                                      f"{clean(said, ERROR_CAP)}"}],
+                                                      f"{clean(said, ERROR_CAP)}" + (f"\n{lines}" if lines else "")}],
                 "structuredContent": structured, "isError": True}
 
     def rate_limit(self):
@@ -435,13 +525,15 @@ def serve(server, source, sink):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="hardenplan-mcp", description="The measures as an MCP server over stdio.")
     parser.add_argument("--data", help="a data folder other than the package's")
+    parser.add_argument("--context", help="the private folder the plan tool reads (also FAMILY_PRIVATE_DIR); never a "
+                                          "tool's argument")
     args = parser.parse_args(argv)
     # the protocol keeps the real stdout; anything else that is printed goes to stderr
     sys.stdout.flush()
     sink = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
     sys.stdout = sys.stderr
-    tools = load_tools(args.data or DATA, args.data is not None)
+    tools = load_tools(args.data or DATA, args.data is not None, args.context)
     log(f"serving {len(tools.library.ids())} measures, read-only" if isinstance(tools, Tools)
         else "the library could not be loaded: every call is answered with an error")
     try:

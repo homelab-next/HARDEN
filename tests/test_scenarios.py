@@ -86,6 +86,15 @@ class Shipped(unittest.TestCase):
                 self.assertNotIn(b, before[a], (name, a, b))
 
 
+class Example(unittest.TestCase):
+    def test_the_plan_that_describe_gives_to_lint_and_handover_is_what_the_planner_makes_today(self):
+        # regenerate it with: hardenplan plan --from <scenario>/clear-plan.json --as-of 2026-12-06 --json > <scenario>/harden-plan.json
+        base = folder("hunt-outcome-only")
+        code, out, _ = run("plan", "--from", str(base / "clear-plan.json"), "--as-of", "2026-12-06", "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual((base / "harden-plan.json").read_text(encoding="utf-8"), out)
+
+
 class Said(unittest.TestCase):
     def test_hostile_handover_exits_3_with_every_planted_text_withheld(self):
         made, lines, code = planned("hostile-handover")

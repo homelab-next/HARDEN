@@ -1,0 +1,439 @@
+{
+ "as_of": "2026-12-06",
+ "attack_version": "20.1",
+ "content_sha256": "2ed97082e629a26f9adf8b7de42477813e8a57a8d84a9f6e7ea16539c9e36ffe",
+ "decisions": [
+  {
+   "id": "decision:input",
+   "question": "Is this the response plan to harden from, whole and unaltered, and is its record confirmed? Its record has not been confirmed: confirm that too.",
+   "decider": "incident-lead",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "confirm-in-force@isolate-host@device:ws-0377",
+      "decision:scope"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [],
+   "default": "do not proceed",
+   "blocks": [
+    "confirm-in-force@isolate-host@device:ws-0377",
+    "decision:scope"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:normalize:isolate-host@device:ws-0377",
+   "question": "Who owns this temporary measure, and what becomes of it: made permanent, replaced, lifted or kept? No measure of this plan replaces it. The response plan lifts it.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "lifted-by-clear",
+     "means": "The response plan lifts it, by the step it names, and this plan does not.",
+     "unblocks": [
+      "record-owner@isolate-host@device:ws-0377"
+     ]
+    },
+    {
+     "answer": "make-permanent",
+     "means": "The temporary measure becomes a permanent one with an owner.",
+     "unblocks": [
+      "adopt@isolate-host@device:ws-0377",
+      "record-owner@isolate-host@device:ws-0377"
+     ]
+    },
+    {
+     "answer": "keep",
+     "means": "The temporary measure stays in force, with its owner and a new date to decide again.",
+     "unblocks": [
+      "record-owner@isolate-host@device:ws-0377"
+     ]
+    }
+   ],
+   "informed_by": [
+    "confirm-in-force@isolate-host@device:ws-0377"
+   ],
+   "default": "keep in force",
+   "blocks": [
+    "adopt@isolate-host@device:ws-0377"
+   ],
+   "due": "2026-12-13"
+  },
+  {
+   "id": "decision:scope",
+   "question": "Is the response settled where the measures apply, so that nothing the attacker may still hold is hardened?",
+   "decider": "incident-lead",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "adopt@isolate-host@device:ws-0377"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [],
+   "default": "do not proceed",
+   "blocks": [
+    "adopt@isolate-host@device:ws-0377"
+   ],
+   "due": null
+  }
+ ],
+ "defaults": [
+  {
+   "what": "due-start",
+   "used": "the period counts from the date of this plan, as the response plan has no date",
+   "why": "the response plan states no start for a temporary measure",
+   "closes": "the start of each temporary measure, from the executor's record"
+  },
+  {
+   "what": "no-clear-date",
+   "used": "the period counts from the date of this plan",
+   "why": "the response plan has no date that is a real date",
+   "closes": "as_of in the response plan"
+  }
+ ],
+ "edges": [
+  {
+   "from": "adopt@isolate-host@device:ws-0377",
+   "to": "record-owner@isolate-host@device:ws-0377",
+   "kind": "lifecycle",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "confirm-in-force@isolate-host@device:ws-0377",
+   "to": "decision:normalize:isolate-host@device:ws-0377",
+   "kind": "rule",
+   "rule": "H13",
+   "why": "H13: Every temporary measure has a look at whether it is in force before the decision on it."
+  },
+  {
+   "from": "decision:input",
+   "to": "confirm-in-force@isolate-host@device:ws-0377",
+   "kind": "decision",
+   "rule": "H14",
+   "why": "H14: The decisions on temporary measures wait for nothing but the confirmed input and their own look."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:scope",
+   "kind": "decision",
+   "rule": "H01",
+   "why": "H01: A person confirms the input before any step that changes anything."
+  },
+  {
+   "from": "decision:normalize:isolate-host@device:ws-0377",
+   "to": "adopt@isolate-host@device:ws-0377",
+   "kind": "decision",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "decision:scope",
+   "to": "adopt@isolate-host@device:ws-0377",
+   "kind": "decision",
+   "rule": "H02",
+   "why": "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+  },
+  {
+   "from": "record-owner@isolate-host@device:ws-0377",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  }
+ ],
+ "handover": {
+  "assess": [],
+  "clear": [
+   {
+    "clear_step": "isolate-host@device:ws-0377",
+    "clear_lifts": true,
+    "clear_lift": "lift-isolation@device:ws-0377",
+    "wait_for": []
+   }
+  ],
+  "hunt": []
+ },
+ "if_confirmed": [
+  {
+   "mitigation": "M1026",
+   "name": "Privileged Account Management",
+   "techniques": [
+    "T1059.001"
+   ],
+   "where": [
+    "device:ws-0377"
+   ],
+   "weakness": "An account with more rights than its work needs ran the interpreter."
+  },
+  {
+   "mitigation": "M1038",
+   "name": "Execution Prevention",
+   "techniques": [
+    "T1059.001"
+   ],
+   "where": [
+    "device:ws-0377"
+   ],
+   "weakness": "Any script could run: nothing restricted which."
+  },
+  {
+   "mitigation": "M1042",
+   "name": "Disable or Remove Feature or Program",
+   "techniques": [
+    "T1059.001"
+   ],
+   "where": [
+    "device:ws-0377"
+   ],
+   "weakness": "The interpreter was available where the work does not need it."
+  },
+  {
+   "mitigation": "M1045",
+   "name": "Code Signing",
+   "techniques": [
+    "T1059.001"
+   ],
+   "where": [
+    "device:ws-0377"
+   ],
+   "weakness": "Unsigned scripts were allowed to run."
+  }
+ ],
+ "incomplete": [],
+ "input": {
+  "clear_plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+  "clear_plan_hash_ok": true,
+  "clear_version": "0.1.0",
+  "record_id": "INC-0052",
+  "record_sha256": "18b92b01e4ec1f28fa0a5616796fbfb8808369fbd44bf1e333fbe42aad1e3e82",
+  "record_confirmed": false,
+  "attack_version": "20.1",
+  "severity": "LOW",
+  "return_to_hunt": false,
+  "clear_incomplete": 0,
+  "as_of": "2026-12-06",
+  "clear_as_of": null
+ },
+ "library": "harden",
+ "measures": [],
+ "min_status": "drafted",
+ "normalize": [
+  {
+   "subject": "isolate-host@device:ws-0377",
+   "clear_step": "isolate-host@device:ws-0377",
+   "action": "isolate-host",
+   "target": "device:ws-0377",
+   "title": "Isolate the device from the network",
+   "state": "assumed-in-force",
+   "owner": "system-owner",
+   "due": "2026-12-13",
+   "due_start": "2026-12-06",
+   "due_in_days": 7,
+   "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
+   "overdue": false,
+   "clear_lifts": true,
+   "clear_lift": "lift-isolation@device:ws-0377",
+   "decision": "decision:normalize:isolate-host@device:ws-0377",
+   "candidates": [],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "rollback": "Reconnect the device.",
+   "labels_defaulted": []
+  }
+ ],
+ "not_planned": [],
+ "rules_sha256": "313073948832c13478dc4d5a40fcc0574d07f9d7f201c651a0081825ece73a36",
+ "schema": "harden-plan/1",
+ "sha256": "56935c7698968fee554491cd0e7fb3a7acb3d304c5d865fd8208ae4e1cb93558",
+ "standing": {
+  "weakest": "skeleton",
+  "counts": {},
+  "rules": "drafted"
+ },
+ "steps": [
+  {
+   "id": "confirm-in-force@isolate-host@device:ws-0377",
+   "action": "confirm-in-force",
+   "subject": "isolate-host@device:ws-0377",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 1,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "decision:input"
+   ],
+   "only_if": null,
+   "title": "Confirm in force",
+   "do": "Look at whether the temporary measure of the response is still in force, and say what it is holding back.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "What is seen is written down: in force, not in force, or not known.",
+    "assess": null
+   },
+   "because": [
+    "H14"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "look"
+   ]
+  },
+  {
+   "id": "adopt@isolate-host@device:ws-0377",
+   "action": "adopt",
+   "subject": "isolate-host@device:ws-0377",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 3,
+   "action_effect": "changes",
+   "reversible": "partly",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:normalize:isolate-host@device:ws-0377",
+    "decision:scope"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:ws-0377",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Adopt",
+   "do": "Make the temporary measure a permanent one with an owner, as the decision on it said.",
+   "how": null,
+   "breaks": "Nothing more than the temporary measure already did.",
+   "rollback": "Return it to a temporary measure with a date to decide again.",
+   "verify": {
+    "text": "The measure is written as a permanent one, and its owner has accepted it.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "adopt"
+   ]
+  },
+  {
+   "id": "record-owner@isolate-host@device:ws-0377",
+   "action": "record-owner",
+   "subject": "isolate-host@device:ws-0377",
+   "kind": "normalize",
+   "phase": "record",
+   "wave": 4,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "adopt@isolate-host@device:ws-0377"
+   ],
+   "only_if": null,
+   "title": "Record owner",
+   "do": "Record who owns the temporary measure, whether it was made permanent, kept or lifted by the response, and the date it is next looked at.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names the owner, the answer given, and the next date.",
+    "assess": null
+   },
+   "because": [
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "hand-over@plan",
+   "action": "hand-over",
+   "subject": "plan",
+   "kind": "coordinate",
+   "phase": "handover",
+   "wave": 5,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "incident-lead",
+   "second": null,
+   "after": [
+    "record-owner@isolate-host@device:ws-0377"
+   ],
+   "only_if": null,
+   "title": "Hand over",
+   "do": "Give the finished plan, what was done and what is left, to the person who checks the result, and say what to test again.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The person who checks has the plan, the records and the list of what is left.",
+    "assess": null
+   },
+   "because": [
+    "H22"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "handover"
+   ]
+  }
+ ],
+ "stop": [
+  {
+   "when": "a verification fails",
+   "halts": "the step after it and everything that waits for it",
+   "then": "do not go on; return the change by its rollback, and make the plan again once it is understood"
+  },
+  {
+   "when": "a step breaks more than its breaks said",
+   "halts": "the measure and everything that waits for it",
+   "then": "return the change by its rollback and ask the approver of the measure"
+  },
+  {
+   "when": "the lock-out check fails",
+   "halts": "the pilot of the measure and every measure whose scope overlaps it",
+   "then": "do not change anything on that path until emergency access is shown to work by another"
+  },
+  {
+   "when": "attacker activity is seen again",
+   "halts": "every step that changes anything",
+   "then": "go back to the response; this plan is made again when the response says the scope is settled"
+  },
+  {
+   "when": "a new response plan exists for the record",
+   "halts": "every step not yet taken",
+   "then": "make this plan again; the step IDs are stable, so a comparison shows what moved"
+  }
+ ],
+ "version": "0.1.0"
+}

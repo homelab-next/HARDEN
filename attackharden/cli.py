@@ -268,15 +268,9 @@ def run_plan(library, args, private):
 def run_lint(library, args, private):
     from . import serve
     plan = plan_document(read_file(args.plan, "plan"))
-    clear = intake.parse(read_file(args.source, "response plan")) if args.source is not None else None
-    plain = None
-    if "context" in plan and args.source is not None:
-        # a plan with a pack is held against the plan the response plan gives without one, which is made here again
-        from . import danger, rules
-        plain = serve.build(read_file(args.source, "response plan"), library, rules.load(library.data_dir),
-                            danger.load(library.data_dir), as_of=plan.get("as_of") if isinstance(plan.get("as_of"), str) else None,
-                            min_status=plan.get("min_status") if plan.get("min_status") in STATUSES else "drafted")[0]
-    lines, verdict, _ = serve.check(plan, clear, library, plain=plain)
+    raw = read_file(args.source, "response plan") if args.source is not None else None
+    from . import danger, rules
+    lines, verdict, _ = serve.lint_plan(plan, raw, library, rules.load(library.data_dir), danger.load(library.data_dir))
     code = {"clean": 0, "incomplete": 3, "refused": 1}[verdict]
     if args.json:
         if verdict == "refused":
