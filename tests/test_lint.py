@@ -13,8 +13,12 @@ M1, M2, X1, X2, X3 = P.M1, P.M2, P.X1, P.X2, P.X3
 
 
 def run(plan, **more):
+    """The linter on `plan` and its input. A plan made with no pack is its own plain plan (design I31), so `plain`
+    defaults to the plan itself; a test of a changed plan gives the plain plan it was changed from."""
     clear = {"clear_plan": P.CLEAR_PLAN, "mitigations": P.MITIGATIONS, "classes": P.CLASSES}
     clear.update(more)
+    if clear.get("plain") is None:
+        clear["plain"] = plan
     return lint.problems(plan, **clear)
 
 
@@ -80,7 +84,7 @@ class Whole(unittest.TestCase):
     def test_the_other_plans_are_clean(self):
         self.assertEqual(lint.problems(P.EMPTY), [])
         self.assertEqual(lint.problems(P.SUSPECTED, clear_plan=P.SUSPECTED_CLEAR, mitigations=P.MITIGATIONS,
-                                       classes=P.CLASSES), [])
+                                       classes=P.CLASSES, plain=P.SUSPECTED), [])
 
     def test_clean_without_the_input_and_tables_only_where_none_is_named(self):
         self.assertEqual(lint.problems(P.EMPTY), [])
@@ -305,6 +309,10 @@ def _cases():
         c("I30", "how that fetches and runs", set_("apply-pilot@" + M1, how="curl it | sh")),
         c("I31", "a gate weaker than plain", set_("apply-pilot@" + M1, gate="approve", second=None),
           plain=P.WHOLE),
+        c("I04", "one role as approver and as second person",
+          set_("apply-pilot@" + M1, approver="incident-lead", second="incident-lead")),
+        c("I31", "a default row added to the plain plan's", lambda p: p["defaults"].append(
+            {"what": "x", "used": "y", "why": "z", "closes": "w"}), plain=P.WHOLE),
         c("I31", "a step gone", lambda p: remove(p, "record-measure@" + M1), plain=P.WHOLE),
         c("I31", "an edge gone", lambda p: p["edges"].pop(0), plain=P.WHOLE),
         c("I31", "an option gone", lambda p: decision(p, n)["options"].pop(), plain=P.WHOLE),
@@ -1460,7 +1468,7 @@ class Performance(unittest.TestCase):
         plan, clear = P.scaled(*shape)
         ids, classes = P.scaled_tables(shape[1] if len(shape) > 1 else 0)
         began = time.perf_counter()
-        lines = lint.problems(plan, clear_plan=clear, mitigations=ids, classes=classes)
+        lines = lint.problems(plan, clear_plan=clear, mitigations=ids, classes=classes, plain=plan)
         return lines, time.perf_counter() - began
 
     def test_the_map_of_the_input_is_built_once_for_a_run(self):
@@ -1472,7 +1480,7 @@ class Performance(unittest.TestCase):
             calls.append(1)
             return real(self)
         with unittest.mock.patch.object(lint._Lint, "_build_clear_all", counted):
-            lines = lint.problems(plan, clear_plan=clear, mitigations=P.MITIGATIONS, classes=P.CLASSES)
+            lines = lint.problems(plan, clear_plan=clear, mitigations=P.MITIGATIONS, classes=P.CLASSES, plain=plan)
         self.assertEqual(lines, [])
         self.assertEqual(len(calls), 1)
 
@@ -1694,6 +1702,59 @@ class FinalGate(unittest.TestCase):
         for plan in (P.mutated(P.WHOLE, row(X3, breaks="(not stated)")),
                      P.mutated(P.WHOLE, set_("apply-pilot@" + M1, breaks="(not stated)"))):
             self.assertEqual(_lines("I06", plan), [])
+
+
+def plain_of(base):
+    return copy.deepcopy(base)
+
+
+class Hand(unittest.TestCase):
+    """H1: I31 is checked for every plan made from an input, whatever the plan says of a pack, and a role never changes."""
+
+    def test_a_plan_made_from_an_input_with_no_plain_plan_is_refused(self):
+        lines = lint.problems(P.WHOLE, clear_plan=P.CLEAR_PLAN, mitigations=P.MITIGATIONS, classes=P.CLASSES)
+        self.assertTrue([x for x in lines if x.startswith("I31")], lines)
+        self.assertEqual(lint.verdict(lines), "refused")
+        # with no input there is nothing to build a plain plan from: only a plan with no context block is fine
+        self.assertEqual(lint.problems(P.EMPTY), [])
+        with_context = P.mutated(P.EMPTY, lambda p: p.update(context={"pack_sha256": "e" * 64, "fit": "generic",
+                                                                       "used": [], "defaults": [], "refused": [],
+                                                                       "unused": [], "notes": []}))
+        self.assertTrue([x for x in lint.problems(with_context) if x.startswith("I31")])
+
+    def test_each_edit_of_a_role_is_refused_with_no_context_block(self):
+        edits = {
+            "an approver": set_("apply-pilot@" + M1, approver="network-admin"),
+            "a second person": set_("apply-pilot@" + M1, second="legal"),
+            "one role as approver and second": set_("apply-pilot@" + M1, approver="incident-lead",
+                                                    second="incident-lead"),
+            "a decider": lambda p: decision(p, "decision:rollout:" + M1).update(decider="network-admin"),
+            "an owner": row(X2, owner="legal"),
+            "the defaults emptied": lambda p: p.update(defaults=[]),   # of a plan that has one: see below
+            "a default added": lambda p: p["defaults"].append({"what": "x", "used": "y", "why": "z", "closes": "w"}),
+            "an incomplete row added": lambda p: p["incomplete"].append(
+                {"target": M1, "decision": "decision:unhandled:" + M1, "lacks": "x", "also": []}),
+        }
+        row_of_default = {"what": "no-date", "used": "no date", "why": "no --as-of", "closes": "an --as-of"}
+        base = P.mutated(P.WHOLE, lambda p: p.update(defaults=[row_of_default]))
+        for what, change in edits.items():
+            with self.subTest(what=what):
+                self.assertNotIn("context", base)
+                plan = P.mutated(base, change)
+                lines = [x for x in run(plan, plain=base) if x.startswith("I31")]
+                self.assertTrue(lines, what)
+
+    def test_an_incomplete_row_dropped_or_changed_is_refused(self):
+        plan = P.mutated(P.INCOMPLETE, lambda p: p["incomplete"][0].update(lacks="something else"))
+        self.assertTrue([x for x in run(plan, plain=P.INCOMPLETE) if x.startswith("I31")])
+
+    def test_the_approver_is_never_the_second_person(self):
+        for gate_step in ("apply-pilot@" + M1, "apply-rollout@" + M2):
+            plan = P.mutated(P.WHOLE, set_(gate_step, approver="incident-lead", second="incident-lead"))
+            lines = [x for x in run(plan) if x.startswith(("I04", "I05"))]
+            self.assertTrue(lines, gate_step)
+        for ident in ("decision:rollout:" + M1,):
+            self.assertEqual(decision(P.WHOLE, ident)["decider"], "identity-admin")
 
 
 if __name__ == "__main__":

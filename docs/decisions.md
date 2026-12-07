@@ -69,3 +69,7 @@ Dated 2026-12-06.
   CRITICAL; only an absent key is LOW (design 1.2).
 - **No false comfort in the texts (F6).** The `lift` option does not claim covering measures are verified where there
   are none, and an empty `breaks` reads `(not stated)`, never "breaks nothing" (design 3.4, lint I06, I20).
+- **The plain plan is always compared (final gate, H1).** I31 runs for every plan made from an input, with or without a
+  `context` block; the caller builds the plan without a pack and passes it (a plan made with no pack is its own plain
+  plan). Approver, second person, decider, owner and the rows of `defaults[]` and `incomplete[]` never change, and
+  the approver of a step is never its second person (I04, I31).

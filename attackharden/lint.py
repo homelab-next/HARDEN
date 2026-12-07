@@ -723,6 +723,8 @@ class _Lint:
                 self.add("I04 %s has the approver %s, which is no role" % (i, _q(s.get("approver"))))
             if s.get("second") is not None and s.get("second") not in ROLES:
                 self.add("I04 %s has the second %s, which is no role" % (i, _q(s.get("second"))))
+            if s.get("second") is not None and s.get("second") == s.get("approver"):
+                self.add("I04 %s has the same role as approver and as second person" % i)
             if s.get("kind") == "halt" and s.get("status") not in STATUSES:
                 self.add("I04 %s has the unknown status %s" % (i, _q(s.get("status"))))
         for d in self.decs:
@@ -1660,6 +1662,10 @@ class _Lint:
     def i31(self):
         old = self.plain
         if not isinstance(old, dict):
+            # without the plain plan nothing can be compared: a plan made from an input must come with the plan made
+            # without a pack (a plan with no pack is its own plain plan), and a plan with a pack must always have one
+            if isinstance(self.clear, dict) or "context" in self.plan:
+                self.add("I31 no plain plan was given to compare with, so the plan cannot be shown to hold nothing back")
             return
         new_steps = {s["id"]: s for s in self.steps}
         for s in _dicts(old.get("steps")):
@@ -1717,10 +1723,15 @@ class _Lint:
             if r.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(r["due"])):
                 self.add("I31 the due date of the row %s is later than in the plain plan" % _q(r.get("subject")))
         for key, ident in (("defaults", "what"), ("incomplete", "target")):
-            have = {(i.get(ident), i.get("used", i.get("decision"))) for i in _dicts(self.plan.get(key))}
+            # the rows of defaults[] and incomplete[] never change: the same whole rows, neither more nor fewer
+            mine = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(self.plan.get(key))}
+            theirs = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(old.get(key))}
             for i in _dicts(old.get(key)):
-                if (i.get(ident), i.get("used", i.get("decision"))) not in have:
-                    self.add("I31 the %s entry %s of the plain plan is gone" % (key, _q(i.get(ident))))
+                if json.dumps(i, sort_keys=True, default=str) not in mine:
+                    self.add("I31 the %s row %s of the plain plan is gone or changed" % (key, _q(i.get(ident))))
+            for i in _dicts(self.plan.get(key)):
+                if json.dumps(i, sort_keys=True, default=str) not in theirs:
+                    self.add("I31 the %s row %s is not one of the plain plan's" % (key, _q(i.get(ident))))
         for key, ident in (("measures", "mitigation"), ("if_confirmed", "mitigation"), ("not_planned", "mitigation"),
                            ("stop", "when")):
             have = {i.get(ident) for i in _dicts(self.plan.get(key))}

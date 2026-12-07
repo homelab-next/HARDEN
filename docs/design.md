@@ -560,7 +560,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I01 | Shape: every key of section 4 with its type; IDs unique; no float; every text one printable line within its cap | |
 | I02 | `sha256` is the hash of the document without it | |
 | I03 | The graph is closed and acyclic; `after[]` and `edges[]` say the same; a wave is greater than every predecessor's | |
-| I04 | Every label is a known word; every approver, decider and `second` a role | |
+| I04 | Every label is a known word; every approver, decider and `second` a role; a step's `second` is never its own approver (two people are two roles) | |
 | I05 | Every gate is at least what the labels, the classes, a lift, the severity of `input` and `labels_defaulted` give, recomputed here | H23 |
 | I06 | Every changing step has an approver, a `verify.text`, and a rollback or `reversible = "no"` with `breaks`; `breaks` of a changing step and of a `normalize[]` row is never blank (`(not stated)` where unknown) | |
 | I07 | `decision:input` is an ancestor of every changing step and every other decision | H01 |
@@ -587,7 +587,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I28 | Each `incomplete[]` row has its `decision:unhandled:` decision, default "do not proceed", before every step named in what waits and before the hand-over; every `Missing` of this run is listed there, its `lacks` word being the row's `lacks`, the start of it (up to a `:`), or one of its `also` | |
 | I29 | `standing.weakest` is the weakest `status` among the measures; `input.clear_plan_sha256` is the hash of the input given (`null`, with `clear_plan_hash_ok = false`, where the input has no UTF-8 form); `input.as_of` is the plan's date (never CLEAR's) and `input.clear_as_of` the input's own date or `null` (a real date from 2000 to 2999 only); a plan with `as_of = null` lists the default `no-date` | |
 | I30 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question) a command shape | |
-| I31 | With `plain`: every step, edge, decision, option, row and stop condition of the plain plan is there; no gate is weaker; no `action_effect`, `reversible`, default, `only_if` or due date is changed towards less caution | H24 |
+| I31 | **Checked for every plan made from an input** (the linter is given `plain`, the plan made from that input without a pack; a plan made with no pack is its own plain plan, so the check is never skipped for want of a `context` block; with no input, only a plan with no `context` block is accepted). Every step, edge, decision, option, row and stop condition of the plain plan is there; no gate is weaker; no `action_effect`, `reversible`, default, `only_if` or due date is changed towards less caution; **approver, second person (where the plain plan has one), decider and owner never change; the rows of `defaults[]` and of `incomplete[]` are the plain plan's whole rows, neither more nor fewer**. Without a plain plan to compare with, a plan made from an input is refused | H24 |
 
 Two statements of each property, one from data and one written out, is deliberate, as in CLEAR.
 
