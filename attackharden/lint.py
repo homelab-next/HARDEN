@@ -374,6 +374,10 @@ def _sid(action, subject):
     return "%s@%s" % (action, subject)
 
 
+def _usable(m):
+    return isinstance(m, str) and m.isascii() and bool(_MIT.fullmatch(m))
+
+
 def _table_row(classes, m):
     """The class words of a mitigation in the parsed classes table, or None where it has no row."""
     if not isinstance(classes, dict):
@@ -1055,7 +1059,7 @@ class _Lint:
         if isinstance(self.clear, dict):
             for r in _dicts(self.clear_handover().get("harden")):
                 m = r.get("mitigation")
-                if m in self.measures and isinstance(r.get("where"), list):
+                if isinstance(m, str) and m in self.measures and isinstance(r.get("where"), list):
                     have = set(map(str, _list(self.measures[m].get("where"))))
                     for w in r["where"]:
                         if isinstance(w, str) and w not in have and _safe(w) not in have:
@@ -1136,7 +1140,15 @@ class _Lint:
     # ---- I25, I26
     def _clear_rows(self, key):
         h = self.clear_handover()
-        return [r["mitigation"] for r in _dicts(h.get(key)) if isinstance(r.get("mitigation"), str)]
+        return [r["mitigation"] for r in _dicts(h.get(key)) if _usable(r.get("mitigation"))]
+
+    def _unusable_rows(self, key):
+        """The names of the hand-over rows with no usable mitigation ID: a position, never the row's own text."""
+        rows = self.clear_handover().get(key)
+        if not isinstance(rows, list):
+            return []
+        return ["%s[%d]" % (key, i) for i, r in enumerate(rows)
+                if not isinstance(r, dict) or not _usable(r.get("mitigation"))]
 
     def i25(self):
         listed = {r.get("mitigation") for r in _dicts(self.plan.get("if_confirmed"))}
@@ -1157,6 +1169,11 @@ class _Lint:
         planned = set(self.measures)
         np = {r.get("mitigation"): r for r in _dicts(self.plan.get("not_planned"))}
         wanted = self._clear_rows("harden") if isinstance(self.clear, dict) else []
+        if isinstance(self.clear, dict):
+            for key in ("harden", "if_confirmed"):
+                for where in self._unusable_rows(key):
+                    self.miss("I26", where, "mitigation", ["hand-over@plan"],
+                              "the hand-over row %s has no usable mitigation ID and is left out" % where)
         for m in sorted(set(wanted)):
             if m not in planned and m not in np:
                 self.add("I26 the mitigation %s of the hand-over is in neither measures nor not_planned" % m)

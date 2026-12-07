@@ -699,6 +699,35 @@ class Incomplete(unittest.TestCase):
         self.assertTrue(any(isinstance(x, lint.Missing) for x in mine), lines)
         self.assertEqual(lint.verdict(lines), "refused")
 
+    def test_an_unusable_hand_over_row_is_named_by_position(self):
+        for junk in ("harmless", "M1021\u200b", {"x": 1}, 7, ["M1021"]):
+            clear = with_clear(lambda c, j=junk: c["handover"]["harden"].append({"mitigation": j}))
+            idx = len(clear["handover"]["harden"]) - 1
+            tgt = "harden[%d]" % idx
+
+            def named(p, tgt=tgt, clear=clear):
+                p["input"]["clear_plan_sha256"] = clear["sha256"]
+                p["incomplete"].append({"target": tgt, "decision": "decision:unhandled:" + tgt,
+                                        "lacks": "mitigation"})
+                p["decisions"].append(copy.deepcopy(decision(p, "decision:unhandled:" + M2)))
+                p["decisions"][-1]["id"] = "decision:unhandled:" + tgt
+                p["decisions"][-1]["informed_by"] = ["decision:input"]
+                add_edge(p, "decision:input", p["decisions"][-1]["id"])
+                add_edge(p, "decision:unhandled:" + tgt, "hand-over@plan")
+            lines = run(P.mutated(P.INCOMPLETE, named), clear_plan=clear)
+            self.assertFalse([x for x in lines if "could not be checked" in x], lines)
+            self.assertTrue([x for x in lines if x.startswith("I26") and isinstance(x, lint.Missing)], (junk, lines))
+            self.assertEqual(lint.verdict(lines), "incomplete", (junk, lines))
+            unnamed = run(P.INCOMPLETE, clear_plan=clear)
+            self.assertEqual(lint.verdict(unnamed), "refused", (junk, unnamed))
+
+    def test_an_object_where_an_id_is_expected_does_not_crash(self):
+        clear = with_clear(lambda c: c["handover"]["harden"].append({"mitigation": {"id": "M1021"}, "where": ["x"]}))
+        lines = run(P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"])),
+                    clear_plan=clear)
+        self.assertFalse([x for x in lines if "could not be checked" in x], lines)
+        self.assertNotEqual(lint.verdict(lines), "clean")
+
     def test_unknown_values_are_read_cautiously(self):
         for severity in ("SEV-0", "", "low"):
             plan = P.mutated(P.WHOLE, lambda p, s=severity: p["input"].update(severity=s))
