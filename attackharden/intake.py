@@ -240,7 +240,8 @@ class _Reader:
                 self.not_planned[number] = {"mitigation": number, "why": "the skeleton has no such ID",
                                             "nearest": self.library.nearest(number)}
                 self.lack(number, f"decision:unhandled:{number}", "the ID is not in the skeleton")
-                continue
+                if name == "harden":
+                    continue                     # one that is only suspected is still listed, under its own words
             into = merged.setdefault(number, {"techniques": set(), "where": set(), "findings": set(), "weakness": set()})
             into["techniques"].update(self.items(row.get("techniques"), TECHNIQUE, f"{name}[{number}].techniques"))
             into["where"].update(self.items(row.get("where"), TARGET, f"{name}[{number}].where", WHERE_CAP))
@@ -251,7 +252,8 @@ class _Reader:
             weakness, _ = self.prose(row.get("weakness"), WEAKNESS_CAP, f"{name}[{number}].weakness")
             if weakness:
                 into["weakness"].add(weakness)
-        return [{"mitigation": number, "name": self.library.measure(number).name,
+        known = set(self.library.ids())
+        return [{"mitigation": number, "name": self.library.measure(number).name if number in known else "not in the skeleton",
                  "techniques": sorted(row["techniques"]), "where": sorted(row["where"]),
                  "weakness": one_line(" ".join(sorted(row["weakness"])), WEAKNESS_CAP)[0],
                  "findings": sorted(row["findings"])} for number, row in sorted(merged.items())]

@@ -103,6 +103,11 @@ words = ["wipe", "wipes", "wiping", "reformat*", "repartition*", "recursively", 
 
 [[pattern]]
 class = "wipe"
+why = "A drive formatted or a file system made, or a tree removed by force."
+words = ["format c:", "format d:", "format e:", "mkfs", "shred", "rm -rf", "del /f", "diskpart"]
+
+[[pattern]]
+class = "wipe"
 why = "Snapshots or backups deleted."
 lead = ["delete*", "remov*", "erase*", "destroy*", "drop*", "expire*"]
 near = ["snapshot", "snapshots", "backup", "backups", "shadow copy", "shadow copies"]
