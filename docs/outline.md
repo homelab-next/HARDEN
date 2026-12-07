@@ -8,7 +8,7 @@ and the CSF 2.0 outcomes it profiles.
 HARDEN turns "how did they get in, and what is only held shut for now" into an ordered set of **hardening measures**,
 each stated as a plan an executor carries out. Third of four: HUNT finds it, CLEAR removes it, **HARDEN closes the
 route**, ASSESS checks the result. Like the others it **takes no action**: no network contact, no credentials, no
-change to any system. CASE, another agent framework or a person executes, with a person passing every gate.
+change to any system. An executor (an agent framework or a person) executes, with a person passing every gate.
 
 The three words, as jobs:
 
@@ -34,7 +34,7 @@ Medium with "N1: Lowering the number of incidents" (PR). HARDEN owns the *plan* 
 | PR.PS-01..06 | configuration, software and hardware maintenance, **PR.PS-04** "Logs are particularly important", execution control | configuration and execution-control measures; **telemetry measures** from HUNT gaps (PR.PS-04) |
 | PR.IR-01..04 | networks and environments protected, resilience | segmentation and path restriction measures (the "routes" in Halt Attack Routes) |
 | ID.RA-05 (High) | C1 "threat modeling ... lateral paths through organizational assets" | route analysis: from a technique chain to the measures that cut it (later stage) |
-| ID.RA-06 (High) | risk responses; R1 "criteria for making decisions regarding appropriate risk responses"; N2 accept, mitigate, transfer, avoid | HARDEN plans *mitigate* and *avoid*; *accept* is CASE's exceptions register, *transfer* is people |
+| ID.RA-06 (High) | risk responses; R1 "criteria for making decisions regarding appropriate risk responses"; N2 accept, mitigate, transfer, avoid | HARDEN plans *mitigate* and *avoid*; *accept* is an executor's exceptions register, *transfer* is people |
 | ID.IM-03 (High) | N2 improvements include "identifying TTPs that are not currently being blocked by safeguards or flagged by detection technologies" | input side: CLEAR handover and HUNT evasion gaps become HARDEN requirements |
 | RS.MI (High) | N1 duration of containment measures | Normalize: each temporary measure from CLEAR's `handover.harden` is made permanent, replaced or lifted |
 
@@ -123,7 +123,7 @@ Start from HUNT once it conforms (contract plan, "HARDEN and ASSESS"): copy `con
 | HUNT `gaps` | missing data types ranked, OCSF classes | telemetry items and Deploy steps |
 | HUNT `evasion` / `blind` | how a step is avoided and what would still show it | `residual` and neighbouring measures |
 | HUNT LOL lists | binaries an attacker lives off | execution-control measures (M1038, M1042) |
-| CASE registers | exceptions (accepted risk) | a measure excepted is shown, not planned, with its expiry |
+| Executor registers | exceptions (accepted risk) | a measure excepted is shown, not planned, with its expiry |
 | Strat2Task | objectives and effects tagged `csf` / `attack` | a measure matched to a task: tasking points at it |
 
 ## 6. What it hands on
@@ -131,7 +131,7 @@ Start from HUNT once it conforms (contract plan, "HARDEN and ASSESS"): copy `con
 - **To ASSESS:** for each step, the check that shows it in place (`verify` id) and the claim to re-test later;
   each Normalize decision's due date as a sustainment check.
 - **To HUNT:** techniques whose telemetry was just enabled: re-run the hunt to set a baseline.
-- **To CASE:** taskings / action requests (CASE's AR report kind) per gated step; register entries for measures a
+- **To the executor:** taskings / action requests per gated step; register entries for measures a
   person decides to except (accept) instead.
 - **To Strat2Task:** `harden-outcome/1` as an executor outcome for the task that asked for it.
 
@@ -140,7 +140,7 @@ Start from HUNT once it conforms (contract plan, "HARDEN and ASSESS"): copy `con
 - Plans only. Never applies a setting, never holds credentials, never contacts a system.
 - No command lines in public content; vendor-neutral words (HUNT's denied-term list).
 - Not a benchmark: it does not reproduce CIS or STIG text (licences), it may reference their ids.
-- Not risk acceptance: an exception is a person's decision recorded by CASE.
+- Not risk acceptance: an exception is a person's decision recorded by the executor.
 - No offensive content: `residual` says what still works in defender's terms, never how to do it.
 
 ## 8. Trust and review

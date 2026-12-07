@@ -93,3 +93,25 @@ Nothing in the planner or the linter was changed. Judged from the design text:
 5. **Oracle limits.** Rows whose targets are not plain IDs (their `x-` form) are not checked for `candidates` and
    `wait_for`; H03 and H09 read `measures[].status` and `min_status` as printed; H24 (a pack) is not checked, no pack
    exists in this slice. Scope cuts are rare in the default run (about 1 seed in 150); `HARDEN_FUZZ=1500` meets them.
+
+## The fix round after the final gate (planner side)
+
+Built against design 14 and the three reviews of the gate; the linter was written apart and not read by this side.
+
+- **Done as the design says:** overlapping measures re-checked one after another (the later's baseline, lock-out check and
+  notice follow the earlier's last verification); no `--as-of` is no date and CLEAR's date is never the plan's; the years
+  2000 to 2999; the shortest period for a row whose step cannot be told; a damaged severity is `CRITICAL`; the `lift`
+  option and an empty `breaks` say what is not known; a second person is never the approver (the system owner where the
+  approver is the incident lead); `wait_for` names are verbs at targets, at most 20 (`scope-unhandled@plan`,
+  `review-coverage@N`) with `handover.hardening_handback`; the plain plan is always the comparison for the linter; one
+  rules hash (`hash rules`, CLI and MCP); no `reviewed` or `tested` from a file; the screen is the design's lists, with
+  spacing, fillers, look-alikes and underscores read through; a pack is shown in Markdown, cannot refuse a plan, is opened
+  without a link race and counts what it leaves out.
+- **A choice the design left open:** the mark that a plan was made with a pack is a line in `context.notes`, as the linter
+  refuses an unknown key of the plan or of the block. The commands' and the server's answers carry `private` as before.
+- **A rule that was only in the reader's table is gone:** the reader's old extra patterns ("stop the antivirus service",
+  "delete all backups" and the like) are no longer withheld, since the design's rule is that the reader holds the linter's
+  lists and no others. A text of that kind is data under its own key and a person approves the step.
+- **Oracle and tests rewritten, not loosened:** the oracle knows the new dates, the periods, the names of `wait_for` and
+  the re-checks; the pinned bytes of the scenarios are the new ones; the tests that encoded the old reading are changed
+  in the same commits as the behaviour.

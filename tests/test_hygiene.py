@@ -42,8 +42,11 @@ def private_v6(text):
 
 
 def tracked():
-    out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=REPO, capture_output=True, text=True,
-                         check=True)
+    try:
+        out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=REPO, capture_output=True, text=True,
+                             check=True)
+    except (OSError, subprocess.CalledProcessError):
+        raise unittest.SkipTest("the hygiene tests list the tracked files, and this is not a git checkout") from None
     for name in out.stdout.splitlines():
         path = REPO / name
         data = path.read_bytes() if path.is_file() else b""

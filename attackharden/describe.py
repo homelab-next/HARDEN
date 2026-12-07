@@ -83,7 +83,7 @@ COMMANDS = (
     {"name": "plan", "emits": "harden-plan/1",
      "arguments": ["from", "mitigation", "as-of", "min-status", "format", "context"],
      "example": ["plan", "--from", f"{PLAN_EXAMPLE}/clear-plan.json", "--as-of", "2026-12-06", "--json"]},
-    {"name": "lint", "emits": contract.ANSWER, "arguments": ["plan", "from", "context"],
+    {"name": "lint", "emits": contract.ANSWER, "arguments": ["plan", "from"],
      "example": ["lint", f"{PLAN_EXAMPLE}/harden-plan.json", "--from", f"{PLAN_EXAMPLE}/clear-plan.json", "--json"]},
     {"name": "handover", "emits": contract.ANSWER, "arguments": ["plan", "to"],
      "example": ["handover", f"{PLAN_EXAMPLE}/harden-plan.json", "--to", "clear", "--json"]},

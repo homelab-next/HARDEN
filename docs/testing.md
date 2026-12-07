@@ -9,6 +9,8 @@ python3 -B -m unittest discover -t . -s tests
 python3 -B -m attackharden check
 ```
 
+The suite needs a git checkout for its hygiene tests (they list the tracked files); in an unpacked archive they are skipped.
+
 ## What each kind of testing shows
 
 | What | How | What it shows | What it does not |
@@ -26,7 +28,8 @@ python3 -B -m attackharden check
 `skeleton`, `external`, `rejected`, `drafted`, `reviewed`, `tested` (design section 8). A status is computed from records
 (`data/records/<ID>.toml`, `[[review]]` rows added at the end) that name a hash; it is never typed. A review counts only
 from a `person:` who is not the author; a model's review never counts; a later fail stands until a different person
-passes it. `tested` cannot be reached until ASSESS exists. With shipped content every measure is `skeleton`.
+passes it, and only where the caller has authenticated the record (none can be here, so nothing is `reviewed`). `tested`
+cannot be reached until ASSESS exists. With shipped content every measure is `skeleton`, but two are `external`.
 
 ## Scenarios
 
@@ -37,7 +40,7 @@ it names. `python3 -m attackharden scenarios` lists them.
 
 ## The independent oracle and the fuzz
 
-`tests/oracle.py` was written from `docs/design.md` alone and imports `datetime` and `re` only. The linter was written
+`tests/oracle.py` was written from `docs/design.md` alone and imports `datetime`, `json` and `re` only. The linter was written
 apart from the planner. Where the fuzz found a disagreement it is written up in `docs/notes.md` (Fuzz findings) and has
 a test. The linter's tests and the oracle's are not read by whoever writes the planner.
 

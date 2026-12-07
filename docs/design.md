@@ -843,6 +843,16 @@ alone, with a note and the default it stands for. A key that would relax anythin
 The linter holds it (I31) by comparing with the plain plan, never trusting the block. No MCP tool takes a folder: the
 server's environment names it.
 
+What is built of it (reviews of the final gate): `--context ""` is no folder and never falls back to `FAMILY_PRIVATE_DIR`
+(only an absent flag does); `--context` belongs to `plan` alone, as the other commands read no folder; the binding is opened
+without following a link and its kind is asked of the open file, so no link swapped in between a check and the open is read;
+items of one kind past 200 are left out with a note that counts them; a protected target in no planned scope is not
+`used` and a note counts it; a plan made with a pack carries, in `context.notes`, the line that it holds private text (the
+plan's shape has no key for a mark); the Markdown and the MCP text show the pack (a `Private context` section with `used`,
+`refused`, `notes`, `defaults` and `unused`, and `how`, `window` and `approver holder` under their steps, as data); a text of
+a pack is screened by the lists of 6.3, so one that holds a pattern of a class refused in its field is left out of the pack and
+named under `refused`, and never makes the plan refuse.
+
 ---
 
 ## 8. Trust
@@ -852,9 +862,9 @@ server's environment names it.
 | Word | Tier | Means |
 |---|---|---|
 | `skeleton` | none | MITRE's text only |
-| `external` | none | MITRE says nothing is done on the defender's own systems (`no-measure`) |
+| `external` | none | the classes table (a model's draft until a person has read it) says there is no measure to take (`no-measure`); never "MITRE says" |
 | `rejected` | none | a written measure fails its checks; MITRE's text is served |
-| `drafted` | draft | written and passes its checks |
+| `drafted` | draft | written and passes its checks; a model's draft that no person has read, the highest word of this slice |
 | `reviewed` | checked | the latest review of this hash passes, by a `person:` who is not the author, **and the record is authenticated** (none can be in this slice: below) |
 | `tested` | proven | not reachable before ASSESS exists (H4); the word is declared so that the vocabulary does not change |
 

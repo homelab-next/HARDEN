@@ -1,11 +1,10 @@
 # HARDEN — build plan of the first slice
 
-Date: 2026-12-06. Builds `design.md` (H1 only). `decisions.md` overrides both. Nothing here is built yet.
+Date: 2026-12-06. Builds `design.md` (H1 only). `decisions.md` overrides both. The first slice is built; this file is the history of how it was built.
 
 ## How to run this plan
 
-- One task to one agent (Sonnet is enough for every task; the briefs below are written to be handed over as they
-  are, with `design.md`). Tasks are in order; a task starts when those under **Needs** are merged.
+- One task to one implementer (the briefs below are written to be handed over as they are, with `design.md`). Tasks are in order; a task starts when those under **Needs** are merged.
 - **Test first.** Each task writes its tests from the assertions listed, sees them fail, then writes the code. A task
   is done when its tests and the whole suite pass: `python3 -B -m unittest discover -s tests -t .`
 - Standard library only, Python 3.11+. No network, no process started by the package. Run with
@@ -16,7 +15,7 @@ Date: 2026-12-06. Builds `design.md` (H1 only). `decisions.md` overrides both. N
   wildcard delete, never a folder the agent did not make; leftovers of others are reported, not removed. Every brief
   carries this paragraph.
 - CLEAR, HUNT and Strat2Task are read only. Nothing is written into them, not even bytecode.
-- No commit and no push by an agent unless the owner's session says so; a push is gated on the privacy scan.
+- Nothing is pushed until the history and the tree have passed a scan for private paths, addresses and names.
 - `[REVIEW]` marks a task after which an **adversarial review** by an agent that did not write the code must pass
   before the next task starts. The reviewer gets the design and the code, not the author's notes, and is asked to
   make the thing serve something wrong. Findings are fixed test first; a finding is never closed by loosening an

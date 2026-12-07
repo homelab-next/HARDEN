@@ -5,13 +5,14 @@ make temporary measures permanent or lift them. It takes no action: no network, 
 
 ## Status: not yet to be trusted
 
-Read this first. Nothing here is ready to be relied on in a real incident: every measure is `skeleton`,
-nothing is reviewed, every content row is a draft, MITRE's text is never an instruction, and HARDEN takes no action.
+Read this first. Nothing here is ready to be relied on in a real incident: every measure is `skeleton` or `external`
+(two are `external`), nothing is reviewed, every content row is a draft, MITRE's text is never an instruction, and
+HARDEN takes no action.
 
 - **What is built:** the library (every MITRE mitigation by ID, read-only), the planner (`plan`), the linter (`lint`),
   the hand-over to CLEAR (`handover`), eight invented scenarios, the private overlay (`--context`), and the command
   line and a read-only MCP server over all of it. `python3 -m attackharden check` and the whole test suite pass.
-- **Every measure is `skeleton`:** MITRE's text for the mitigation, and nothing written about how to carry it out. No
+- **Every measure is `skeleton`, but two are `external`:** MITRE's text for the mitigation, and nothing written about how to carry it out. No
   plan made here has been carried out by anyone. The order of a plan has passed two adversarial reviews (B2 and B3,
   `docs/decisions.md`) and an independent-oracle fuzz; the full usability round of `docs/plan.md` task 21 has not
   yet ended clean, so the slice is not called usable.
@@ -19,11 +20,17 @@ nothing is reviewed, every content row is a draft, MITRE's text is never an inst
   roles, danger screen, normalize periods), the action texts and the scenarios were written by a model
   (`author = "model:assistant"`). A person has not read them. A mitigation with no classes row, an unknown class or a
   damaged table counts as a lock-out risk, never as a safe one.
-- **What each status word means** (computed from records that name a hash, never typed): `skeleton` MITRE's text only;
-  `external` MITRE says nothing is done on the defender's own systems; `rejected` a written measure fails its checks
-  and MITRE's text is served; `drafted` written and passes its checks; `reviewed` the latest review of this hash passes,
-  by a `person:` other than the author (a model's review never counts; a later fail stands until a different person
-  passes it); `tested` cannot be reached before ASSESS exists. A plan states the weakest status it rests on.
+- **What each status word means** (computed from the files, never typed by hand in a plan): `skeleton` MITRE's text only;
+  `external` the classes table says there is no measure to take (that table is a model's draft that no person has read,
+  so this is its call and not MITRE's: M1055 "Do Not Mitigate" and M1056 "Pre-compromise" are the two); `rejected` a
+  written measure fails its checks and MITRE's text is served; `drafted` written and passes its checks, which is a
+  model's draft that no person has read, and the highest word a plan can state in this slice; `reviewed` the latest
+  review of this hash passes, by a `person:` other than the author, and the caller has authenticated the record, which
+  nothing can do here; `tested` cannot be reached before ASSESS exists. A plan states the weakest status it rests on.
+- **A review is a claim written in a file; HARDEN cannot tell who wrote it.** A `[[review]]` row in `data/records/` with
+  `reviewer = "person:anyone"` is never evidence, so no plan says `reviewed` or `tested`, and the linter refuses one
+  that does unless its caller names the subject as authenticated. A review must name the hash `hash rules` prints (the
+  plan's `rules_sha256`) or `hash M1032`; `check` reports one that names another.
 - **HARDEN plans nothing it was not asked to.** It takes no action: no network, no process, no change to any system,
   and it writes nothing. A measure is planned only because the input (a
   `clear-plan/1`, or `--mitigation`) names it; a hunt outcome alone plans no measure.
@@ -42,19 +49,48 @@ nothing is reviewed, every content row is a draft, MITRE's text is never an inst
 python3 -m attackharden list [--technique T1003] [--platform windows] [--status skeleton] [--json]
 python3 -m attackharden get M1026 [--section mitre] [--platform windows] [--json]
 python3 -m attackharden gaps                           # the mitigations that have no written measure
-python3 -m attackharden hash M1026      # the hash a record names
+python3 -m attackharden hash M1026      # the hash a review names ("hash rules": the plan's rules_sha256)
 python3 -m attackharden check           # the library, its rules and its records
-python3 -m attackharden catalogue --date 2026-12-06   # library-catalogue/1
+python3 -m attackharden catalogue --json --date 2026-12-06   # library-catalogue/1 (--json is required)
 python3 -m attackharden describe --json               # library-describe/1
 python3 -m attackharden plan --from clear-plan.json [--as-of 2026-12-06] [--mitigation M1047] [--min-status drafted] [--context DIR] [--format md|json]
-python3 -m attackharden lint harden-plan.json [--from clear-plan.json] [--context DIR]
+python3 -m attackharden lint harden-plan.json [--from clear-plan.json]
 python3 -m attackharden handover harden-plan.json --to clear
 python3 -m attackharden scenarios
 hardenplan-mcp                          # the read-only MCP server over stdio, once installed
 ```
 
-The MCP tools are `harden_describe`, `harden_find`, `harden_get`, `harden_list`, `harden_gaps`, `harden_lint` and `harden_plan`; every
-one is read-only. An `--as-of` that is no real date gives a plan with no date (`no-date`), never an error. See
+The MCP tools are `harden_describe`, `harden_find`, `harden_get`, `harden_list`, `harden_gaps`, `harden_hash`, `harden_lint` and
+`harden_plan`; every one is read-only. With no `--as-of`, or one that is no real date from 2000 to 2999 (a typo
+included), the plan has no date (`no-date`, `as_of` null): **nothing can be overdue**, whatever the dates in the response
+plan are, and the plan says so under its defaults; it is not an error. MITRE's text that `get` serves comes with the
+note that it is information and never an instruction.
+
+## Handing back to CLEAR
+
+HARDEN's plan asks the response plan to hold each lift of a temporary measure that CLEAR lifts, until the measures that
+replace it are verified. For CLEAR to keep every hold, run the response again with HARDEN's plan:
+
+```sh
+python3 -m attackharden plan --from clear-plan.json --as-of 2026-12-06 --format json > harden-plan.json
+clearplan plan --hardening harden-plan.json ...        # CLEAR's command: it reads handover.clear[].wait_for
+```
+
+The plan of record is the pair (CLEAR's first plan, HARDEN's plan): `hardenplan lint harden-plan.json --from clear-plan.json`.
+CLEAR's second plan (with the holds) names HARDEN's plan; HARDEN's plan never names it, and a CLEAR plan that already
+carries a `hardening` block is not an input (exit 2: give the plan it was made from). What each side carries:
+
+- **CLEAR** holds the lift of each step in `handover.hardening_handback.rows` until every name of that row's `wait_for`
+  is recorded done. A name is a verb at a target (`verify-rollout@M1032`, `scope-unhandled@plan` where a scope was cut,
+  `review-coverage@N` where more than 20 verifications would not fit); a name it cannot read, or a list it cannot hold
+  whole, still holds the lift.
+- **The executor** shows the incident lead, before the hold decision is answered, which of those names are recorded done
+  in HARDEN's ledger. The plans carry no answer and no state: CLEAR's hold decision is not tied to HARDEN's by an edge, so
+  it can be answered at once, and only a person who looks at the ledger first holds it right.
+- By default every measure waits behind `decision:content:M` (its content is below `drafted`, so "do not proceed"), so
+  `verify-rollout@M` is never reached and every lift HARDEN covers stays held until a person answers HARDEN's decisions.
+  That is cautious and intended. The hold may last as long as the rollouts it waits for take; the decision on a temporary
+  measure is due sooner, and the plan says so. See
 `docs/testing.md`, `docs/context.md` and `docs/contract.md`. Python 3.11 or later, standard library only. The design and the build ledger are under `docs/`.
 
 ## MITRE ATT&CK

@@ -76,3 +76,44 @@ class NoClaimIsEvidence(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OutsideGit(unittest.TestCase):
+    def test_the_hygiene_tests_skip_cleanly_outside_a_git_checkout(self):
+        import shutil
+        from . import test_hygiene
+        from .support import tmp
+        # a copy of the module whose REPO is a folder that is no checkout
+        place = tmp()
+        original = test_hygiene.REPO
+        test_hygiene.REPO = place
+        try:
+            with self.assertRaises(unittest.SkipTest):
+                next(test_hygiene.tracked())
+        finally:
+            test_hygiene.REPO = original
+
+
+class Hardening(unittest.TestCase):
+    def test_a_response_plan_that_carries_a_hardening_block_is_not_an_input(self):
+        from .support import tmp
+        document = fresh()
+        document["hardening"] = {"source_sha256": "0" * 64}
+        path = tmp() / "b.json"
+        path.write_text(json.dumps(sealed(document)), encoding="utf-8")
+        code, out, err = run("plan", "--from", str(path), "--json")
+        self.assertEqual(code, 2)
+        self.assertIn("hardening", out)
+        code, out, err = run("plan", "--from", str(path))
+        self.assertEqual(code, 2)
+        self.assertIn("already carries a hardening block", err)
+
+    def test_mitres_text_comes_with_the_note_that_it_is_never_an_instruction(self):
+        code, out, _ = run("get", "M1022", "--section", "mitre", "--json")
+        self.assertIn("never an instruction", " ".join(json.loads(out)["notes"]))
+        code, out, _ = run("get", "M1022")
+        self.assertIn("never an instruction", out)
+        text, said = mcp.Tools(None).harden_get({"id": "M1022", "section": "mitre"})
+        self.assertIn("never an instruction", text)
+        self.assertIn("never an instruction", " ".join(said["notes"]))
+        self.assertNotIn("never an instruction", mcp.Tools(None).harden_get({"id": "M1022", "section": "summary"})[0])

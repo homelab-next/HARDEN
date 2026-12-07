@@ -160,7 +160,8 @@ class Tools:
         cut = len(text) > room
         said = cli.get_answer(measure, records, section, platform, clean(body, room) if cut else body, missing,
                               self.private, cut)
-        return f"{head}\n{text}", said
+        note = f"note: {cli.MITRE_NOTE}\n" if cli.says_mitre(section, body) else ""
+        return f"{head}\n{note}{text}", said
 
     def harden_hash(self, arguments):
         """The hash a review names: of a mitigation, or of `rules` (the plan's `rules_sha256`)."""
@@ -487,7 +488,7 @@ class Server:
     def refused(self, command, said, head, code, nearest=(), problems=(), private=False):
         structured = contract.failure(command, code, clean(said, ERROR_CAP), nearest=nearest, problems=problems,
                                       private=private or self.tools.private)
-        lines = "\n".join(clean(str(p), 300) for p in problems[:50])
+        lines = "\n".join(" ".join(clean(str(p), 300).split()) for p in problems[:50])      # one line for each
         return {"content": [{"type": "text", "text": f"{head or 'status: none (no measure was read)'}\n"
                                                       f"{clean(said, ERROR_CAP)}" + (f"\n{lines}" if lines else "")}],
                 "structuredContent": structured, "isError": True}
