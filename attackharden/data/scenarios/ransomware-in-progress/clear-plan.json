@@ -1,0 +1,5352 @@
+{
+ "as_of": null,
+ "assumptions": [
+  {
+   "finding": "compromised",
+   "from": [
+    "f3"
+   ],
+   "id": "i:compromised:user:adm.vega:T1021.002",
+   "kind": "inferred",
+   "standing": "probable",
+   "target": "user:adm.vega",
+   "technique": "T1021.002"
+  },
+  {
+   "assumed": "no",
+   "kind": "cautious",
+   "question": "backups_clean"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "data_left"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "identity_plane_compromised"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "management_plane_compromised"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "privileged_credential_exposed"
+  }
+ ],
+ "attack_version": "20.1",
+ "binding": null,
+ "binding_sha256": null,
+ "comms": [],
+ "comms_note": "not declared: no communications decision points are listed and no deadline can be computed; declare the incident to have them",
+ "content_sha256": "f5b8ae3f27135c7b5d6a471cff248fa139fc10fa15fbf5da585753a8b6ecfe1f",
+ "contradictions": [],
+ "decisions": [
+  {
+   "about": [
+    "device:192.0.2.77"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:cleared:device:192.0.2.77",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "it was cleaned or rebuilt by other means: say how",
+     "unblocks": [
+      "lift-isolation@device:192.0.2.77",
+      "return-to-service@device:192.0.2.77",
+      "verify-host@device:192.0.2.77"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "add what was found to the record and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "hand-over@incident",
+      "lift-isolation@device:192.0.2.77",
+      "monitor-entity@device:192.0.2.77",
+      "return-to-service@device:192.0.2.77",
+      "verify-host@device:192.0.2.77"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Nothing in this plan removes anything from this or rebuilds it. Which is it: it was cleaned or rebuilt by other means, what was found is to be added to the record and the plan made again, or neither?",
+   "rules": [
+    "R13"
+   ],
+   "wave": 5,
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "about": [
+    "device:bk-03"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:cleared:device:bk-03",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "it was cleaned or rebuilt by other means: say how",
+     "unblocks": [
+      "lift-isolation@device:bk-03",
+      "return-to-service@device:bk-03",
+      "verify-host@device:bk-03"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "add what was found to the record and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "enable-account@user:adm.vega",
+      "hand-over@incident",
+      "lift-isolation@device:bk-03",
+      "monitor-entity@device:bk-03",
+      "reestablish-recovery@dataset:recovery-copies",
+      "return-to-service@device:bk-03",
+      "verify-host@device:bk-03"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Nothing in this plan removes anything from this or rebuilds it. Which is it: it was cleaned or rebuilt by other means, what was found is to be added to the record and the plan made again, or neither?",
+   "rules": [
+    "R13"
+   ],
+   "wave": 4,
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "about": [
+    "device:ws-0310"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:cleared:device:ws-0310",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "it was cleaned or rebuilt by other means: say how",
+     "unblocks": [
+      "lift-isolation@device:ws-0310",
+      "return-to-service@device:ws-0310",
+      "verify-host@device:ws-0310"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "add what was found to the record and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "enable-account@user:adm.vega",
+      "hand-over@incident",
+      "lift-isolation@device:ws-0310",
+      "monitor-entity@device:ws-0310",
+      "return-to-service@device:ws-0310",
+      "verify-host@device:ws-0310"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Nothing in this plan removes anything from this or rebuilds it. Which is it: it was cleaned or rebuilt by other means, what was found is to be added to the record and the plan made again, or neither?",
+   "rules": [
+    "R13"
+   ],
+   "wave": 4,
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "about": [
+    "device:192.0.2.77"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:identify",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "it is the device the plan means: proceed",
+     "unblocks": [
+      "isolate-host@device:192.0.2.77",
+      "lift-isolation@device:192.0.2.77",
+      "return-to-service@device:192.0.2.77"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "add its name to the record and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "decision:cleared:device:192.0.2.77",
+      "decision:scope-settled",
+      "decision:unconfirmed:user:adm.vega",
+      "enable-account@user:adm.vega",
+      "hand-over@incident",
+      "isolate-host@device:192.0.2.77",
+      "lift-isolation@device:192.0.2.77",
+      "lift-isolation@device:bk-03",
+      "lift-isolation@device:fs-11",
+      "lift-isolation@device:ws-0310",
+      "monitor-entity@device:192.0.2.77",
+      "monitor-entity@device:bk-03",
+      "monitor-entity@device:fs-11",
+      "monitor-entity@device:ws-0310",
+      "rebuild-host@device:fs-11",
+      "reestablish-recovery@dataset:recovery-copies",
+      "reset-credential@user:adm.vega",
+      "restore-data@dataset:finance",
+      "return-to-service@device:192.0.2.77",
+      "return-to-service@device:bk-03",
+      "return-to-service@device:fs-11",
+      "return-to-service@device:ws-0310",
+      "verify-credential-dead@user:adm.vega",
+      "verify-host@device:192.0.2.77",
+      "verify-host@device:fs-11"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "The device is known by an address only. Has it been identified (then add its name to the record)?",
+   "rules": [
+    "R19"
+   ],
+   "wave": 0,
+   "why": "R19: A device known by address only gets no change until a person says which it is."
+  },
+  {
+   "about": [
+    "device:192.0.2.77",
+    "device:bk-03",
+    "device:fs-11",
+    "device:ws-0310",
+    "user:adm.vega"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:identity-plane",
+   "informed_by": [
+    "hunt@technique:T1003.006",
+    "hunt@technique:T1558.001",
+    "hunt@technique:T1558.002"
+   ],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "the foothold, if any, is in the record and this plan deals with it: change the credentials",
+     "unblocks": [
+      "enable-account@user:adm.vega",
+      "lift-isolation@device:192.0.2.77",
+      "lift-isolation@device:bk-03",
+      "lift-isolation@device:fs-11",
+      "lift-isolation@device:ws-0310",
+      "reset-credential@user:adm.vega",
+      "return-to-service@device:192.0.2.77",
+      "return-to-service@device:bk-03",
+      "return-to-service@device:fs-11",
+      "return-to-service@device:ws-0310"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "a foothold the record does not hold: add it and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "enable-account@user:adm.vega",
+      "hand-over@incident",
+      "lift-isolation@device:192.0.2.77",
+      "lift-isolation@device:bk-03",
+      "lift-isolation@device:fs-11",
+      "lift-isolation@device:ws-0310",
+      "monitor-entity@device:192.0.2.77",
+      "monitor-entity@device:bk-03",
+      "monitor-entity@device:fs-11",
+      "monitor-entity@device:ws-0310",
+      "reestablish-recovery@dataset:recovery-copies",
+      "reset-credential@user:adm.vega",
+      "return-to-service@device:192.0.2.77",
+      "return-to-service@device:bk-03",
+      "return-to-service@device:fs-11",
+      "return-to-service@device:ws-0310",
+      "verify-credential-dead@user:adm.vega"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Is the directory or identity provider compromised, and if so where is the foothold? (Hunts: replication of the directory, forged tickets.)",
+   "rules": [
+    "R10",
+    "R79",
+    "R80"
+   ],
+   "wave": 1,
+   "why": "R10: No credential is changed while the identity plane may be held."
+  },
+  {
+   "about": [
+    "incident"
+   ],
+   "decider": "legal",
+   "default": "do not proceed",
+   "id": "decision:notification",
+   "informed_by": [
+    "establish-data-left@incident"
+   ],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "who must be told, and by when, is decided: hand over",
+     "unblocks": [
+      "hand-over@incident"
+     ]
+    },
+    {
+     "answer": "no data involved",
+     "by": "incident-lead",
+     "means": "the incident lead says that no data was involved, so nobody is to be told: hand over without legal (say what shows it)",
+     "unblocks": [
+      "hand-over@incident"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "hand-over@incident"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Does what is known about the data require anyone to be told, and by when?",
+   "rules": [
+    "R67"
+   ],
+   "wave": 2,
+   "why": "R20: The notification decision is made before handover."
+  },
+  {
+   "about": [
+    "dataset:finance"
+   ],
+   "decider": "system-owner",
+   "default": "do not proceed",
+   "id": "decision:restore-point",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "a point earlier than anything the attacker did is chosen: restore from it",
+     "unblocks": [
+      "restore-data@dataset:finance"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "restore-data@dataset:finance"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Which restore point is earlier than the earliest known compromise and can be trusted?",
+   "rules": [
+    "R14"
+   ],
+   "wave": 0,
+   "why": "R14: Unless the backups are known clean, a person chooses the restore point."
+  },
+  {
+   "about": [
+    "device:192.0.2.77",
+    "device:bk-03",
+    "device:fs-11",
+    "device:ws-0310",
+    "user:adm.vega"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:scope-settled",
+   "informed_by": [
+    "hunt@technique:T1003.006",
+    "hunt@technique:T1021.002",
+    "hunt@technique:T1078",
+    "hunt@technique:T1486",
+    "hunt@technique:T1490",
+    "hunt@technique:T1558.001",
+    "hunt@technique:T1558.002"
+   ],
+   "one_step": false,
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "every locate step is closed and the record holds all it found: eradicate",
+     "unblocks": [
+      "enable-account@user:adm.vega",
+      "lift-isolation@device:192.0.2.77",
+      "lift-isolation@device:bk-03",
+      "lift-isolation@device:fs-11",
+      "lift-isolation@device:ws-0310",
+      "rebuild-host@device:fs-11",
+      "reset-credential@user:adm.vega",
+      "return-to-service@device:192.0.2.77",
+      "return-to-service@device:bk-03",
+      "return-to-service@device:fs-11",
+      "return-to-service@device:ws-0310"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "a hunt found more: add it to the record and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "decision:unconfirmed:user:adm.vega",
+      "enable-account@user:adm.vega",
+      "hand-over@incident",
+      "lift-isolation@device:192.0.2.77",
+      "lift-isolation@device:bk-03",
+      "lift-isolation@device:fs-11",
+      "lift-isolation@device:ws-0310",
+      "monitor-entity@device:192.0.2.77",
+      "monitor-entity@device:bk-03",
+      "monitor-entity@device:fs-11",
+      "monitor-entity@device:ws-0310",
+      "rebuild-host@device:fs-11",
+      "reestablish-recovery@dataset:recovery-copies",
+      "reset-credential@user:adm.vega",
+      "restore-data@dataset:finance",
+      "return-to-service@device:192.0.2.77",
+      "return-to-service@device:bk-03",
+      "return-to-service@device:fs-11",
+      "return-to-service@device:ws-0310",
+      "verify-credential-dead@user:adm.vega",
+      "verify-host@device:fs-11"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Is the scope settled: is every locate step closed?",
+   "rules": [
+    "R12",
+    "R77",
+    "R78"
+   ],
+   "wave": 5,
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "about": [
+    "user:adm.vega"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:unconfirmed:user:adm.vega",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "the evidence is enough: do what cannot be wholly undone",
+     "unblocks": [
+      "reset-credential@user:adm.vega"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "the record is wrong or short: correct it and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "enable-account@user:adm.vega",
+      "hand-over@incident",
+      "lift-isolation@device:bk-03",
+      "lift-isolation@device:fs-11",
+      "lift-isolation@device:ws-0310",
+      "monitor-entity@device:bk-03",
+      "monitor-entity@device:fs-11",
+      "monitor-entity@device:ws-0310",
+      "reestablish-recovery@dataset:recovery-copies",
+      "reset-credential@user:adm.vega",
+      "return-to-service@device:bk-03",
+      "return-to-service@device:fs-11",
+      "return-to-service@device:ws-0310",
+      "verify-credential-dead@user:adm.vega"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "This cannot be wholly undone and what it rests on is not confirmed. Is the evidence enough? It rests on: an implied compromised (probable) from f3; f3 (probable).",
+   "rules": [
+    "R18"
+   ],
+   "wave": 6,
+   "why": "R18: A step that cannot be undone, resting on less than confirmed, waits for a person."
+  }
+ ],
+ "declaration": {
+  "at": null,
+  "by": null,
+  "category": null,
+  "deadline_percent": 100,
+  "declared": false,
+  "gate_floor": "none",
+  "not_stated": [],
+  "note": "not declared; the default LOW applies, which adds no caution",
+  "points": {},
+  "raised_gates": [],
+  "score": 0,
+  "severity": "LOW",
+  "status": null
+ },
+ "done_unmatched": [],
+ "earliest_compromise": "2026-03-13T02:30:55Z",
+ "edges": [
+  {
+   "from": "approve-procedure@procedure:rebuild-host/exampleos-server/12.4",
+   "kind": "ensure",
+   "rule": "R24",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+  },
+  {
+   "from": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "kind": "ensure",
+   "rule": "R24",
+   "to": "group:resets",
+   "why": "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+  },
+  {
+   "from": "approve-procedure@procedure:restore-data/exampleos-server/12.4",
+   "kind": "ensure",
+   "rule": "R24",
+   "to": "restore-data@dataset:finance",
+   "why": "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+  },
+  {
+   "from": "capture-volatile@device:fs-11",
+   "kind": "rule",
+   "rule": "R03",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R03: Memory is captured before anything destroys it."
+  },
+  {
+   "from": "check-clean-admin-path@incident",
+   "kind": "ensure",
+   "rule": "R68",
+   "to": "group:resets",
+   "why": "R11: Credentials are changed from a clean path."
+  },
+  {
+   "from": "choose-restore-point@dataset:finance",
+   "kind": "rule",
+   "rule": "R59",
+   "to": "restore-data@dataset:finance",
+   "why": "R14: The point is chosen before restoring."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "enable-account@user:adm.vega",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "group:containment",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "group:resets",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "isolate-host@device:192.0.2.77",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "lift-isolation@device:bk-03",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "lift-isolation@device:fs-11",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "reestablish-recovery@dataset:recovery-copies",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "restore-data@dataset:finance",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "return-to-service@device:bk-03",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "return-to-service@device:fs-11",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "return-to-service@device:ws-0310",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "decision:cleared:device:192.0.2.77",
+   "kind": "gate",
+   "rule": "R13",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:192.0.2.77",
+   "kind": "gate",
+   "rule": "R13",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:192.0.2.77",
+   "kind": "gate",
+   "rule": "R15",
+   "to": "verify-host@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:bk-03",
+   "kind": "gate",
+   "rule": "R13",
+   "to": "lift-isolation@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:bk-03",
+   "kind": "gate",
+   "rule": "R13",
+   "to": "return-to-service@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:bk-03",
+   "kind": "gate",
+   "rule": "R15",
+   "to": "verify-host@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:ws-0310",
+   "kind": "gate",
+   "rule": "R13",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:ws-0310",
+   "kind": "gate",
+   "rule": "R13",
+   "to": "return-to-service@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:cleared:device:ws-0310",
+   "kind": "gate",
+   "rule": "R15",
+   "to": "verify-host@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "decision:identify",
+   "kind": "gate",
+   "rule": "R19",
+   "to": "isolate-host@device:192.0.2.77",
+   "why": "R19: A device known by address only gets no change until a person says which it is."
+  },
+  {
+   "from": "decision:identify",
+   "kind": "gate",
+   "rule": "R19",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "R19: A device known by address only gets no change until a person says which it is."
+  },
+  {
+   "from": "decision:identify",
+   "kind": "gate",
+   "rule": "R19",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "R19: A device known by address only gets no change until a person says which it is."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R80",
+   "to": "enable-account@user:adm.vega",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R10",
+   "to": "group:resets",
+   "why": "R10: No credential is changed while the identity plane may be held."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R80",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R80",
+   "to": "lift-isolation@device:bk-03",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R80",
+   "to": "lift-isolation@device:fs-11",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R80",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R10",
+   "to": "reset-credential@user:adm.vega",
+   "why": "R10: No credential is changed while the identity plane may be held."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R79",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R79",
+   "to": "return-to-service@device:bk-03",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R79",
+   "to": "return-to-service@device:fs-11",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R79",
+   "to": "return-to-service@device:ws-0310",
+   "why": "R16: What is compromised comes back only after the identity plane is dealt with."
+  },
+  {
+   "from": "decision:notification",
+   "kind": "gate",
+   "rule": "R67",
+   "to": "hand-over@incident",
+   "why": "R20: The notification decision is made before handover."
+  },
+  {
+   "from": "decision:restore-point",
+   "kind": "gate",
+   "rule": "R14",
+   "to": "restore-data@dataset:finance",
+   "why": "R14: Unless the backups are known clean, a person chooses the restore point."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R18",
+   "to": "decision:unconfirmed:user:adm.vega",
+   "why": "R18: A step that cannot be undone, resting on less than confirmed, waits for a person."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R78",
+   "to": "enable-account@user:adm.vega",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "group:resets",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R78",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R78",
+   "to": "lift-isolation@device:bk-03",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R78",
+   "to": "lift-isolation@device:fs-11",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R78",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "reset-credential@user:adm.vega",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R77",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R77",
+   "to": "return-to-service@device:bk-03",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R77",
+   "to": "return-to-service@device:fs-11",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R77",
+   "to": "return-to-service@device:ws-0310",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:unconfirmed:user:adm.vega",
+   "kind": "gate",
+   "rule": "R18",
+   "to": "group:resets",
+   "why": "R18: A step that cannot be undone, resting on less than confirmed, waits for a person."
+  },
+  {
+   "from": "decision:unconfirmed:user:adm.vega",
+   "kind": "gate",
+   "rule": "R18",
+   "to": "reset-credential@user:adm.vega",
+   "why": "R18: A step that cannot be undone, resting on less than confirmed, waits for a person."
+  },
+  {
+   "from": "disable-account@user:adm.vega",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "establish-data-left@incident",
+   "kind": "gate",
+   "rule": "R67",
+   "to": "decision:notification",
+   "why": "R20: The notification decision is made before handover."
+  },
+  {
+   "from": "establish-product-of-account@user:adm.vega",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "why": "R24: What is researched is first named: its product and version."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "disable-account@user:adm.vega",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "isolate-host@device:bk-03",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "isolate-host@device:fs-11",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "isolate-host@device:ws-0310",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "revoke-sessions@user:adm.vega",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R13",
+   "to": "decision:cleared:device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R13",
+   "to": "decision:cleared:device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R64",
+   "to": "enable-account@user:adm.vega",
+   "why": "R16: A measure is lifted only after it was put in place."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "group:resets",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R08",
+   "to": "group:resets",
+   "why": "R08: A credential is changed only after every compromised device it was used on is contained."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R09",
+   "to": "group:resets",
+   "why": "R09: Disabling and ending sessions are containment and come first; changing the credential is eradication."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R69",
+   "to": "hand-over@incident",
+   "why": "R16: The handover tells what is still in force, so containment comes first."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "group",
+   "rule": "R07",
+   "to": "isolate-host@device:192.0.2.77",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R64",
+   "to": "lift-isolation@device:bk-03",
+   "why": "R16: A measure is lifted only after it was put in place."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:fs-11",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R64",
+   "to": "lift-isolation@device:fs-11",
+   "why": "R16: A measure is lifted only after it was put in place."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R64",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "R16: A measure is lifted only after it was put in place."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "return-to-service@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "return-to-service@device:fs-11",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "return-to-service@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-host@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-host@device:fs-11",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-host@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "group:resets",
+   "kind": "group",
+   "rule": "R11",
+   "to": "reset-credential@user:adm.vega",
+   "why": "R11: Credentials of one identity system are changed in one window."
+  },
+  {
+   "from": "group:resets:done",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-credential-dead@user:adm.vega",
+   "why": "A verification that does not follow an eradication does not verify it."
+  },
+  {
+   "from": "group:resets:done",
+   "kind": "rule",
+   "rule": "R61",
+   "to": "verify-credential-dead@user:adm.vega",
+   "why": "R15: A credential change is verified."
+  },
+  {
+   "from": "hunt@technique:T1003.006",
+   "kind": "gate",
+   "rule": "R10",
+   "to": "decision:identity-plane",
+   "why": "R10: No credential is changed while the identity plane may be held."
+  },
+  {
+   "from": "hunt@technique:T1003.006",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1021.002",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1078",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1486",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1490",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1558.001",
+   "kind": "gate",
+   "rule": "R10",
+   "to": "decision:identity-plane",
+   "why": "R10: No credential is changed while the identity plane may be held."
+  },
+  {
+   "from": "hunt@technique:T1558.001",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1558.002",
+   "kind": "gate",
+   "rule": "R10",
+   "to": "decision:identity-plane",
+   "why": "R10: No credential is changed while the identity plane may be held."
+  },
+  {
+   "from": "hunt@technique:T1558.002",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "image-disk@device:fs-11",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "rebuild-host@device:fs-11",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "image-disk@device:fs-11",
+   "kind": "rule",
+   "rule": "R50",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R05: A disk is imaged before it is destroyed."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R13",
+   "to": "decision:cleared:device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "decision:scope-settled",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "group:resets",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "group:resets",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R69",
+   "to": "hand-over@incident",
+   "why": "R16: The handover tells what is still in force, so containment comes first."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R64",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "R16: A measure is lifted only after it was put in place."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "rebuild-host@device:fs-11",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-host@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "isolate-host@device:bk-03",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "isolate-host@device:fs-11",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "isolate-host@device:ws-0310",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "lift-isolation@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R66",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "R16: A device's isolation is lifted as it returns."
+  },
+  {
+   "from": "lift-isolation@device:bk-03",
+   "kind": "rule",
+   "rule": "R66",
+   "to": "return-to-service@device:bk-03",
+   "why": "R16: A device's isolation is lifted as it returns."
+  },
+  {
+   "from": "lift-isolation@device:fs-11",
+   "kind": "rule",
+   "rule": "R66",
+   "to": "return-to-service@device:fs-11",
+   "why": "R16: A device's isolation is lifted as it returns."
+  },
+  {
+   "from": "lift-isolation@device:ws-0310",
+   "kind": "rule",
+   "rule": "R66",
+   "to": "return-to-service@device:ws-0310",
+   "why": "R16: A device's isolation is lifted as it returns."
+  },
+  {
+   "from": "monitor-entity@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R71",
+   "to": "hand-over@incident",
+   "why": "R16: The handover closes the plan: it comes after the monitoring period."
+  },
+  {
+   "from": "monitor-entity@device:bk-03",
+   "kind": "rule",
+   "rule": "R71",
+   "to": "hand-over@incident",
+   "why": "R16: The handover closes the plan: it comes after the monitoring period."
+  },
+  {
+   "from": "monitor-entity@device:fs-11",
+   "kind": "rule",
+   "rule": "R71",
+   "to": "hand-over@incident",
+   "why": "R16: The handover closes the plan: it comes after the monitoring period."
+  },
+  {
+   "from": "monitor-entity@device:ws-0310",
+   "kind": "rule",
+   "rule": "R71",
+   "to": "hand-over@incident",
+   "why": "R16: The handover closes the plan: it comes after the monitoring period."
+  },
+  {
+   "from": "open-responder-channel@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "group:containment",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "open-responder-channel@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "isolate-host@device:192.0.2.77",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "preserve-incident-logs@incident",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "preserve-incident-logs@incident",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "rebuild-host@device:fs-11",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-logs@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "preserve-logs@device:bk-03",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "preserve-logs@device:fs-11",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "preserve-logs@device:fs-11",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "rebuild-host@device:fs-11",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-logs@device:fs-11",
+   "kind": "rule",
+   "rule": "R52",
+   "to": "rebuild-host@device:fs-11",
+   "why": "R05: A device's logs are kept before it is wiped."
+  },
+  {
+   "from": "preserve-logs@device:ws-0310",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "rebuild-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R58",
+   "to": "restore-data@dataset:finance",
+   "why": "R13: Rebuilds come before any restore."
+  },
+  {
+   "from": "rebuild-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R56",
+   "to": "return-to-service@device:fs-11",
+   "why": "R13: A device to be rebuilt returns only after it."
+  },
+  {
+   "from": "rebuild-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-host@device:fs-11",
+   "why": "A verification that does not follow an eradication does not verify it."
+  },
+  {
+   "from": "rebuild-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-host@device:fs-11",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "rebuild-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R60",
+   "to": "verify-host@device:fs-11",
+   "why": "R15: A rebuild is verified."
+  },
+  {
+   "from": "research-procedure@procedure:rebuild-host/exampleos-server/12.4",
+   "kind": "ensure",
+   "rule": "R76",
+   "to": "approve-procedure@procedure:rebuild-host/exampleos-server/12.4",
+   "why": "R24: What is approved is first looked up in source documentation."
+  },
+  {
+   "from": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "kind": "ensure",
+   "rule": "R76",
+   "to": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "why": "R24: What is approved is first looked up in source documentation."
+  },
+  {
+   "from": "research-procedure@procedure:restore-data/exampleos-server/12.4",
+   "kind": "ensure",
+   "rule": "R76",
+   "to": "approve-procedure@procedure:restore-data/exampleos-server/12.4",
+   "why": "R24: What is approved is first looked up in source documentation."
+  },
+  {
+   "from": "reset-credential@user:adm.vega",
+   "kind": "group",
+   "rule": "R11",
+   "to": "group:resets:done",
+   "why": "R11: Credentials of one identity system are changed in one window."
+  },
+  {
+   "from": "return-to-service@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "monitor-entity@device:192.0.2.77",
+   "why": "R16: Return to service comes before the monitoring period."
+  },
+  {
+   "from": "return-to-service@device:bk-03",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "monitor-entity@device:bk-03",
+   "why": "R16: Return to service comes before the monitoring period."
+  },
+  {
+   "from": "return-to-service@device:bk-03",
+   "kind": "rule",
+   "rule": "R82",
+   "to": "reestablish-recovery@dataset:recovery-copies",
+   "why": "R13: Recovery is set up again on the host that holds it only once that host is back in service."
+  },
+  {
+   "from": "return-to-service@device:fs-11",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "monitor-entity@device:fs-11",
+   "why": "R16: Return to service comes before the monitoring period."
+  },
+  {
+   "from": "return-to-service@device:ws-0310",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "monitor-entity@device:ws-0310",
+   "why": "R16: Return to service comes before the monitoring period."
+  },
+  {
+   "from": "revoke-sessions@user:adm.vega",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "test-responder-access@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "group:containment",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "test-responder-access@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "isolate-host@device:192.0.2.77",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R65",
+   "to": "enable-account@user:adm.vega",
+   "why": "R16: A temporary measure is lifted only after the verification of the thing itself."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R75",
+   "to": "lift-isolation@device:bk-03",
+   "why": "R16: A temporary measure is lifted only after the verification of what the account used or what used the device."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R75",
+   "to": "lift-isolation@device:fs-11",
+   "why": "R16: A temporary measure is lifted only after the verification of what the account used or what used the device."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R75",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "R16: A temporary measure is lifted only after the verification of what the account used or what used the device."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R73",
+   "to": "return-to-service@device:bk-03",
+   "why": "R15: Return to service waits for the verification of the accounts used on it."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R73",
+   "to": "return-to-service@device:fs-11",
+   "why": "R15: Return to service waits for the verification of the accounts used on it."
+  },
+  {
+   "from": "verify-credential-dead@user:adm.vega",
+   "kind": "rule",
+   "rule": "R73",
+   "to": "return-to-service@device:ws-0310",
+   "why": "R15: Return to service waits for the verification of the accounts used on it."
+  },
+  {
+   "from": "verify-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R65",
+   "to": "lift-isolation@device:192.0.2.77",
+   "why": "R16: A temporary measure is lifted only after the verification of the thing itself."
+  },
+  {
+   "from": "verify-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "R63",
+   "to": "return-to-service@device:192.0.2.77",
+   "why": "R15: Return to service waits for the verification of itself."
+  },
+  {
+   "from": "verify-host@device:bk-03",
+   "kind": "rule",
+   "rule": "R75",
+   "to": "enable-account@user:adm.vega",
+   "why": "R16: A temporary measure is lifted only after the verification of what the account used or what used the device."
+  },
+  {
+   "from": "verify-host@device:bk-03",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-host@device:bk-03",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "lift-isolation@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:bk-03",
+   "kind": "rule",
+   "rule": "R65",
+   "to": "lift-isolation@device:bk-03",
+   "why": "R16: A temporary measure is lifted only after the verification of the thing itself."
+  },
+  {
+   "from": "verify-host@device:bk-03",
+   "kind": "rule",
+   "rule": "R81",
+   "to": "reestablish-recovery@dataset:recovery-copies",
+   "why": "R13: Recovery is set up again only on a host that has been verified clean."
+  },
+  {
+   "from": "verify-host@device:bk-03",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "return-to-service@device:bk-03",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:bk-03",
+   "kind": "rule",
+   "rule": "R63",
+   "to": "return-to-service@device:bk-03",
+   "why": "R15: Return to service waits for the verification of itself."
+  },
+  {
+   "from": "verify-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R75",
+   "to": "enable-account@user:adm.vega",
+   "why": "R16: A temporary measure is lifted only after the verification of what the account used or what used the device."
+  },
+  {
+   "from": "verify-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "lift-isolation@device:fs-11",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R65",
+   "to": "lift-isolation@device:fs-11",
+   "why": "R16: A temporary measure is lifted only after the verification of the thing itself."
+  },
+  {
+   "from": "verify-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "return-to-service@device:fs-11",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:fs-11",
+   "kind": "rule",
+   "rule": "R63",
+   "to": "return-to-service@device:fs-11",
+   "why": "R15: Return to service waits for the verification of itself."
+  },
+  {
+   "from": "verify-host@device:ws-0310",
+   "kind": "rule",
+   "rule": "R75",
+   "to": "enable-account@user:adm.vega",
+   "why": "R16: A temporary measure is lifted only after the verification of what the account used or what used the device."
+  },
+  {
+   "from": "verify-host@device:ws-0310",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-host@device:ws-0310",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:ws-0310",
+   "kind": "rule",
+   "rule": "R65",
+   "to": "lift-isolation@device:ws-0310",
+   "why": "R16: A temporary measure is lifted only after the verification of the thing itself."
+  },
+  {
+   "from": "verify-host@device:ws-0310",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "return-to-service@device:ws-0310",
+   "why": "What was compromised comes back only once something has cleaned it and that has been verified."
+  },
+  {
+   "from": "verify-host@device:ws-0310",
+   "kind": "rule",
+   "rule": "R63",
+   "to": "return-to-service@device:ws-0310",
+   "why": "R15: Return to service waits for the verification of itself."
+  }
+ ],
+ "groups": [
+  {
+   "done_wave": 3,
+   "gate": "approve",
+   "held_out": [
+    {
+     "doubt": "weak-identity",
+     "step": "isolate-host@device:192.0.2.77"
+    }
+   ],
+   "id": "containment",
+   "if_not_at_once": {
+    "order": [
+     {
+      "steps": [
+       "disable-account@user:adm.vega",
+       "revoke-sessions@user:adm.vega"
+      ],
+      "tier": "identity"
+     },
+     {
+      "steps": [],
+      "tier": "network"
+     },
+     {
+      "steps": [
+       "isolate-host@device:bk-03",
+       "isolate-host@device:fs-11",
+       "isolate-host@device:ws-0310"
+      ],
+      "tier": "machines"
+     }
+    ],
+    "warning": "If this is not done at once the attacker may notice: contain identities first, then network paths, then machines."
+   },
+   "members": [
+    "disable-account@user:adm.vega",
+    "isolate-host@device:bk-03",
+    "isolate-host@device:fs-11",
+    "isolate-host@device:ws-0310",
+    "revoke-sessions@user:adm.vega"
+   ],
+   "partial": true,
+   "rule": "R07",
+   "warning": "Containment is partial: the attacker may notice.",
+   "wave": 1,
+   "why": "R07: Containment is one move.",
+   "window": "one change window, as close together as can be done"
+  },
+  {
+   "done_wave": 9,
+   "gate": "two-person",
+   "held_out": [],
+   "id": "resets",
+   "members": [
+    "reset-credential@user:adm.vega"
+   ],
+   "partial": false,
+   "rule": "R11",
+   "wave": 7,
+   "why": "R11: Credentials of one identity system are changed in one window.",
+   "window": "one change window, from the clean path"
+  }
+ ],
+ "handover": {
+  "assess": {
+   "claims": [
+    {
+     "after_step": "verify-host@device:192.0.2.77",
+     "claim": "Verify the device is clean",
+     "target": "device:192.0.2.77"
+    },
+    {
+     "after_step": "verify-host@device:bk-03",
+     "claim": "No single account can delete every recovery copy.",
+     "target": "device:bk-03"
+    },
+    {
+     "after_step": "verify-host@device:bk-03",
+     "claim": "Verify the device is clean",
+     "target": "device:bk-03"
+    },
+    {
+     "after_step": "verify-host@device:fs-11",
+     "claim": "A recovery copy of the shared files exists that no account used for administration can delete.",
+     "target": "device:fs-11"
+    },
+    {
+     "after_step": "verify-host@device:fs-11",
+     "claim": "A restore of the shared files from that copy has been done and the files read.",
+     "target": "device:fs-11"
+    },
+    {
+     "after_step": "verify-host@device:fs-11",
+     "claim": "A workstation cannot open the administrative shares of a file server.",
+     "target": "device:fs-11"
+    },
+    {
+     "after_step": "verify-host@device:fs-11",
+     "claim": "The account used for administration cannot sign in to a workstation.",
+     "target": "device:fs-11"
+    },
+    {
+     "after_step": "verify-host@device:fs-11",
+     "claim": "Verify the device is clean",
+     "target": "device:fs-11"
+    },
+    {
+     "after_step": "verify-host@device:ws-0310",
+     "claim": "Verify the device is clean",
+     "target": "device:ws-0310"
+    },
+    {
+     "after_step": "verify-credential-dead@user:adm.vega",
+     "claim": "A workstation cannot open the administrative shares of a file server.",
+     "target": "user:adm.vega"
+    },
+    {
+     "after_step": "verify-credential-dead@user:adm.vega",
+     "claim": "No single account can delete every recovery copy.",
+     "target": "user:adm.vega"
+    },
+    {
+     "after_step": "verify-credential-dead@user:adm.vega",
+     "claim": "The account used for administration cannot sign in to a workstation.",
+     "target": "user:adm.vega"
+    },
+    {
+     "after_step": "verify-credential-dead@user:adm.vega",
+     "claim": "Verify the old credential is refused",
+     "target": "user:adm.vega"
+    }
+   ],
+   "monitor": {
+    "also_watch": [
+     "user:adm.vega"
+    ],
+    "days": 30,
+    "exit": [
+     "No sign of the attacker on anything watched for the whole period.",
+     "Every verification of the plan has passed.",
+     "Each temporary measure is lifted, or kept by a named owner."
+    ],
+    "watched": [
+     "device:192.0.2.77",
+     "device:bk-03",
+     "device:fs-11",
+     "device:ws-0310"
+    ]
+   },
+   "undetected": [
+    "T1021.002",
+    "T1486",
+    "T1490"
+   ]
+  },
+  "harden": [
+   {
+    "findings": [
+     "f10",
+     "f8"
+    ],
+    "mitigation": "M1018",
+    "name": "User Account Management",
+    "techniques": [
+     "T1490"
+    ],
+    "weakness": "The account that was taken could delete recovery copies.",
+    "where": [
+     "dataset:recovery-copies",
+     "device:bk-03",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1026",
+    "name": "Privileged Account Management",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "An administrative account opened a share from a workstation.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1027",
+    "name": "Password Policies",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "One password opened administrative shares on several machines.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1035",
+    "name": "Limit Access to Resource Over Network",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "File sharing was reachable from machines that never need it.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f3"
+    ],
+    "mitigation": "M1037",
+    "name": "Filter Network Traffic",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "The network let a workstation reach the file server's shares.",
+    "where": [
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f10",
+     "f8"
+    ],
+    "mitigation": "M1038",
+    "name": "Execution Prevention",
+    "techniques": [
+     "T1490"
+    ],
+    "weakness": "The tool that deletes recovery copies could be run by anyone with administrator rights.",
+    "where": [
+     "dataset:recovery-copies",
+     "device:bk-03",
+     "user:adm.vega"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f2"
+    ],
+    "mitigation": "M1040",
+    "name": "Behavior Prevention on Endpoint",
+    "techniques": [
+     "T1486"
+    ],
+    "weakness": "The program that encrypts was not stopped as it ran.",
+    "where": [
+     "dataset:finance",
+     "device:fs-11"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f10",
+     "f2",
+     "f8"
+    ],
+    "mitigation": "M1053",
+    "name": "Data Backup",
+    "techniques": [
+     "T1486",
+     "T1490"
+    ],
+    "weakness": "Recovery copies were reachable by the account that was taken. The copies of the data could be reached and deleted by the account that was taken.",
+    "where": [
+     "dataset:finance",
+     "dataset:recovery-copies",
+     "device:bk-03",
+     "device:fs-11",
+     "user:adm.vega"
+    ]
+   }
+  ],
+  "hunt": [
+   {
+    "carry": {
+     "entities": [
+      "device:192.0.2.77",
+      "device:bk-03",
+      "device:fs-11",
+      "device:ws-0310",
+      "user:adm.vega"
+     ],
+     "from": "2026-03-13T02:30:55Z",
+     "to": "2026-03-13T02:38:14Z"
+    },
+    "technique": "T1003.006",
+    "why": "locate"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:192.0.2.77",
+      "device:bk-03",
+      "device:fs-11",
+      "device:ws-0310",
+      "user:adm.vega"
+     ],
+     "from": "2026-03-13T02:30:55Z",
+     "to": "2026-03-13T02:38:14Z"
+    },
+    "known_on": [
+     "device:fs-11",
+     "user:adm.vega"
+    ],
+    "scope": "elsewhere",
+    "technique": "T1021.002",
+    "why": "elsewhere"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:192.0.2.77",
+      "device:bk-03",
+      "device:fs-11",
+      "device:ws-0310",
+      "user:adm.vega"
+     ],
+     "from": "2026-03-13T02:30:55Z",
+     "to": "2026-03-13T02:38:14Z"
+    },
+    "technique": "T1078",
+    "why": "locate"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:192.0.2.77",
+      "device:bk-03",
+      "device:fs-11",
+      "device:ws-0310",
+      "user:adm.vega"
+     ],
+     "from": "2026-03-13T02:30:55Z",
+     "to": "2026-03-13T02:38:14Z"
+    },
+    "known_on": [
+     "dataset:finance",
+     "device:fs-11"
+    ],
+    "scope": "elsewhere",
+    "technique": "T1486",
+    "why": "elsewhere"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:192.0.2.77",
+      "device:bk-03",
+      "device:fs-11",
+      "device:ws-0310",
+      "user:adm.vega"
+     ],
+     "from": "2026-03-13T02:30:55Z",
+     "to": "2026-03-13T02:38:14Z"
+    },
+    "known_on": [
+     "dataset:recovery-copies",
+     "device:bk-03",
+     "user:adm.vega"
+    ],
+    "scope": "elsewhere",
+    "technique": "T1490",
+    "why": "elsewhere"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:192.0.2.77",
+      "device:bk-03",
+      "device:fs-11",
+      "device:ws-0310",
+      "user:adm.vega"
+     ],
+     "from": "2026-03-13T02:30:55Z",
+     "to": "2026-03-13T02:38:14Z"
+    },
+    "technique": "T1558.001",
+    "why": "locate"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:192.0.2.77",
+      "device:bk-03",
+      "device:fs-11",
+      "device:ws-0310",
+      "user:adm.vega"
+     ],
+     "from": "2026-03-13T02:30:55Z",
+     "to": "2026-03-13T02:38:14Z"
+    },
+    "technique": "T1558.002",
+    "why": "locate"
+   }
+  ],
+  "if_confirmed": [],
+  "open_research": [
+   {
+    "key": "rebuild-host/exampleos-server/12.4",
+    "steps": [
+     "rebuild-host@device:fs-11"
+    ]
+   },
+   {
+    "key": "reset-credential/unknown/unknown",
+    "steps": [
+     "reset-credential@user:adm.vega"
+    ]
+   },
+   {
+    "key": "restore-data/exampleos-server/12.4",
+    "steps": [
+     "restore-data@dataset:finance"
+    ]
+   }
+  ],
+  "temporary": [
+   "disable-account@user:adm.vega",
+   "isolate-host@device:192.0.2.77",
+   "isolate-host@device:bk-03",
+   "isolate-host@device:fs-11",
+   "isolate-host@device:ws-0310"
+  ],
+  "temporary_with_no_lift": []
+ },
+ "incomplete": [],
+ "library": "clear",
+ "min_status": null,
+ "missing_here": [],
+ "no_group": null,
+ "not_planned": [],
+ "procedures_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+ "record_confirmed": false,
+ "record_id": "INC-0046",
+ "record_sha256": "a9bb5587b7326b0741968595d2983fdbc0d69710a1749ec20f4f31fb9627ed24",
+ "recovery_order": {
+  "note": "gap: the record states no business priority (a criticality of critical, high, medium or low) for what is restored or returned, so no order by business priority is given; the order of the plan stands",
+  "order": [],
+  "stated": false
+ },
+ "reference_sha256": null,
+ "repeated": [],
+ "research": [
+  {
+   "key": "rebuild-host/exampleos-server/12.4",
+   "missing": [],
+   "refused": [],
+   "request": "rq-aa27cc747753",
+   "request_sha256": "aa27cc747753f70ea168e83bbf2806bdce0dbe5f02fef746333307c8ec2c029a",
+   "sha256": null,
+   "state": "needed",
+   "steps": [
+    "rebuild-host@device:fs-11"
+   ],
+   "why": []
+  },
+  {
+   "key": "reset-credential/unknown/unknown",
+   "missing": [
+    "product",
+    "version"
+   ],
+   "refused": [],
+   "request": "rq-6d87adbddf53",
+   "request_sha256": "6d87adbddf53e499fc6f88441c0f5238c59286fbbbbd16aeb35a0afffbcc77c2",
+   "sha256": null,
+   "state": "needed",
+   "steps": [
+    "reset-credential@user:adm.vega"
+   ],
+   "why": []
+  },
+  {
+   "key": "restore-data/exampleos-server/12.4",
+   "missing": [],
+   "refused": [],
+   "request": "rq-2daa3e4eefac",
+   "request_sha256": "2daa3e4eeface6aaa7396da82ad0b77f1b54bef05b710e0be3d0f903a600aef7",
+   "sha256": null,
+   "state": "needed",
+   "steps": [
+    "restore-data@dataset:finance"
+   ],
+   "why": []
+  }
+ ],
+ "return_to_hunt": false,
+ "schema": "clear-plan/1",
+ "sha256": "b9f80bb2c3557a866989143f2e2316a432830197a574319d10dc15711db7e4ad",
+ "standing": {
+  "counts": {
+   "drafted": 32
+  },
+  "rules": "drafted",
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action": "confirm-record",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "",
+   "do": "A person reads the record against its sources and confirms it, or corrects it and plans again.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "confirm-record@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Confirm the incident record",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "open-responder-channel",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Agree how responders talk and share files without using any account, mail, chat or machine that may be part of the incident, and name who is in it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "open-responder-channel@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Open an out-of-band channel for responders",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "test-responder-access",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Show that the break-glass and responder accounts still sign in and still reach what they must, before anything is cut off or disabled.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "test-responder-access@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Test the access responders depend on",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "check-clean-admin-path",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "identity-admin",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "",
+   "do": "Name the machine and the account that credential changes are made from, and show that neither is among the suspected or compromised ones.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "check-clean-admin-path@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Check a clean path to administer from",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-incident-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [],
+   "breaks": "",
+   "do": "Extend retention of, or export, the central logs that cover the incident window: identity and sign-in, administration, cloud, network, mail and data access. Keep them where the incident cannot reach.",
+   "domain": "data",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-incident-logs@incident",
+   "needs": [],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Preserve the logs held centrally",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "capture-volatile",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "f7"
+   ],
+   "breaks": "",
+   "do": "While the machine stays powered, capture memory, the running processes, open connections and signed-in sessions. Store the capture off the machine with its hash and the time.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f7": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "capture-volatile@device:192.0.2.77",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:192.0.2.77",
+   "title": "Capture volatile evidence",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "capture-volatile",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1490",
+    "f10",
+    "f8",
+    "f9"
+   ],
+   "breaks": "",
+   "do": "While the machine stays powered, capture memory, the running processes, open connections and signed-in sessions. Store the capture off the machine with its hash and the time.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1490": [
+     "S2:L5"
+    ],
+    "f10": [
+     "S2:L5"
+    ],
+    "f8": [
+     "S1:L5",
+     "S2:L5"
+    ],
+    "f9": [
+     "S2:L5"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "capture-volatile@device:bk-03",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1490": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:bk-03",
+   "title": "Capture volatile evidence",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "capture-volatile",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1486",
+    "f1",
+    "f2",
+    "f5"
+   ],
+   "breaks": "",
+   "do": "While the machine stays powered, capture memory, the running processes, open connections and signed-in sessions. Store the capture off the machine with its hash and the time.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f5": [
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "capture-volatile@device:fs-11",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Capture volatile evidence",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "capture-volatile",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "f6"
+   ],
+   "breaks": "",
+   "do": "While the machine stays powered, capture memory, the running processes, open connections and signed-in sessions. Store the capture off the machine with its hash and the time.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f6": [
+     "S1:L3",
+     "S3:R1#/attacks/0/technique/uid",
+     "S3:R1#/device/hostname"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "capture-volatile@device:ws-0310",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:ws-0310",
+   "title": "Capture volatile evidence",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "image-disk",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "Take a forensic image or full snapshot of the storage of the device and record its hash, before anything wipes or rebuilds it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "image-disk@device:fs-11",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Take an image of the disk",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Copy the logs held on the device to storage the incident cannot reach, with hashes, and stop them from rolling over or being cleared.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f7": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-logs@device:192.0.2.77",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:192.0.2.77",
+   "title": "Preserve the logs of this device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1490",
+    "f10",
+    "f8",
+    "f9"
+   ],
+   "breaks": "",
+   "do": "Copy the logs held on the device to storage the incident cannot reach, with hashes, and stop them from rolling over or being cleared.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1490": [
+     "S2:L5"
+    ],
+    "f10": [
+     "S2:L5"
+    ],
+    "f8": [
+     "S1:L5",
+     "S2:L5"
+    ],
+    "f9": [
+     "S2:L5"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-logs@device:bk-03",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1490": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:bk-03",
+   "title": "Preserve the logs of this device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1021.002",
+    "T1486",
+    "f1",
+    "f2",
+    "f3",
+    "f5"
+   ],
+   "breaks": "",
+   "do": "Copy the logs held on the device to storage the incident cannot reach, with hashes, and stop them from rolling over or being cleared.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "f5": [
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-logs@device:fs-11",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted",
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Preserve the logs of this device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "f6"
+   ],
+   "breaks": "",
+   "do": "Copy the logs held on the device to storage the incident cannot reach, with hashes, and stop them from rolling over or being cleared.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f6": [
+     "S1:L3",
+     "S3:R1#/attacks/0/technique/uid",
+     "S3:R1#/device/hostname"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-logs@device:ws-0310",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:ws-0310",
+   "title": "Preserve the logs of this device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1021.002"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1003.006",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1003.006",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1021.002",
+    "T1486"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1021.002",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted",
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1021.002",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1021.002",
+    "T1486",
+    "T1490"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "T1490": [
+     "S2:L5"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1078",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted",
+    "T1486": "drafted",
+    "T1490": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1078",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1021.002",
+    "T1486",
+    "T1490"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "T1490": [
+     "S2:L5"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1486",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted",
+    "T1486": "drafted",
+    "T1490": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1486",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1486",
+    "T1490"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "T1490": [
+     "S2:L5"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1490",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted",
+    "T1490": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1490",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1558.001",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "technique:T1558.001",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1558.002",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "technique:T1558.002",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "research-procedure",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "Give a researcher the research request and nothing else. The researcher reads the product's own documentation from outside the affected network, captures every page used as text, and writes an answer that cites those pages.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "research-procedure@procedure:rebuild-host/exampleos-server/12.4",
+   "needs": [
+    "No tool or credential of the environment in the researcher's reach."
+   ],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:rebuild-host/exampleos-server/12.4",
+   "title": "Research how this is done, from source documentation",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "research-procedure",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "Give a researcher the research request and nothing else. The researcher reads the product's own documentation from outside the affected network, captures every page used as text, and writes an answer that cites those pages.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "research-procedure@procedure:restore-data/exampleos-server/12.4",
+   "needs": [
+    "No tool or credential of the environment in the researcher's reach."
+   ],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:restore-data/exampleos-server/12.4",
+   "title": "Research how this is done, from source documentation",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "establish-product-of-account",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Read the product name and version from the system itself or from its inventory, add them to the record with where they were read, and plan again.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "establish-product-of-account@user:adm.vega",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "user:adm.vega",
+   "title": "Establish which identity system holds the account",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "choose-restore-point",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "Choose a copy made before the earliest the compromise can have begun, and check that it is readable and holds none of what the attacker did.",
+   "domain": "data",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "choose-restore-point@dataset:finance",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "dataset:finance",
+   "title": "Choose the point to restore from",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "approve-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "research-procedure@procedure:rebuild-host/exampleos-server/12.4"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "A person who knows the product reads each statement of the procedure beside what its source says, and approves it for this product and version or refuses it. Refusing, or finding nothing trustworthy, leaves what waits blocked.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "approve-procedure@procedure:rebuild-host/exampleos-server/12.4",
+   "needs": [
+    "An approver who did not do the research."
+   ],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:rebuild-host/exampleos-server/12.4",
+   "title": "Approve the procedure that was found",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "approve-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "research-procedure@procedure:restore-data/exampleos-server/12.4"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "A person who knows the product reads each statement of the procedure beside what its source says, and approves it for this product and version or refuses it. Refusing, or finding nothing trustworthy, leaves what waits blocked.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "approve-procedure@procedure:restore-data/exampleos-server/12.4",
+   "needs": [
+    "An approver who did not do the research."
+   ],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:restore-data/exampleos-server/12.4",
+   "title": "Approve the procedure that was found",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "research-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "establish-product-of-account@user:adm.vega"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "",
+   "do": "Give a researcher the research request and nothing else. The researcher reads the product's own documentation from outside the affected network, captures every page used as text, and writes an answer that cites those pages.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "needs": [
+    "No tool or credential of the environment in the researcher's reach."
+   ],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "procedure:reset-credential/unknown/unknown",
+   "title": "Research how this is done, from source documentation",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "establish-data-left",
+   "action_effect": "read-only",
+   "after": [
+    "preserve-incident-logs@incident",
+    "preserve-logs@device:192.0.2.77",
+    "preserve-logs@device:bk-03",
+    "preserve-logs@device:fs-11",
+    "preserve-logs@device:ws-0310"
+   ],
+   "approver": "forensics",
+   "because": [],
+   "breaks": "",
+   "do": "From the preserved logs, establish which data was read or sent out, how much, when and to where, and whether it holds secrets or regulated data. Say what the logs cannot show.",
+   "domain": "data",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "establish-data-left@incident",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Establish what data left",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "approve-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "research-procedure@procedure:reset-credential/unknown/unknown"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "",
+   "do": "A person who knows the product reads each statement of the procedure beside what its source says, and approves it for this product and version or refuses it. Refusing, or finding nothing trustworthy, leaves what waits blocked.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "needs": [
+    "An approver who did not do the research."
+   ],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "procedure:reset-credential/unknown/unknown",
+   "title": "Approve the procedure that was found",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 2
+  },
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f9"
+   ],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "do": "Cut the device off from the network while leaving it powered, keeping only the access responders need.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f9": [
+     "S2:L5"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "isolate-host@device:bk-03",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:bk-03",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'.",
+   "visible": true,
+   "visible_how": "The attacker's connections to and through the device drop.",
+   "wave": 2
+  },
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2",
+    "f5"
+   ],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "do": "Cut the device off from the network while leaving it powered, keeping only the access responders need.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f5": [
+     "S2:L3"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "isolate-host@device:fs-11",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'.",
+   "visible": true,
+   "visible_how": "The attacker's connections to and through the device drop.",
+   "wave": 2
+  },
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f6"
+   ],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "do": "Cut the device off from the network while leaving it powered, keeping only the access responders need.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f6": [
+     "S1:L3",
+     "S3:R1#/attacks/0/technique/uid",
+     "S3:R1#/device/hostname"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "isolate-host@device:ws-0310",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:ws-0310",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'.",
+   "visible": true,
+   "visible_how": "The attacker's connections to and through the device drop.",
+   "wave": 2
+  },
+  {
+   "action": "disable-account",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "Its user, and anything that runs as this account, cannot sign in.",
+   "do": "Disable the account so that no new sign-in succeeds. Do not delete it. For a service account, tell its owner first what will stop.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "disable-account@user:adm.vega",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Enable the account again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "user:adm.vega",
+   "title": "Disable the account",
+   "verify": "A new sign-in with the account is refused.",
+   "visible": true,
+   "visible_how": "The attacker's next sign-in with it fails.",
+   "wave": 2
+  },
+  {
+   "action": "revoke-sessions",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "The user and anything running as the account must sign in again.",
+   "do": "End the sessions the account has and revoke what was issued to it that stays valid after a password change or a disabling, such as refresh tokens and application passwords. Note what cannot be revoked and when it expires.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "revoke-sessions@user:adm.vega",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to restore: whoever is entitled signs in again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "user:adm.vega",
+   "title": "End the account's sessions and tokens",
+   "verify": "No session or token issued before this time is accepted.",
+   "visible": true,
+   "visible_how": "The attacker's live session ends.",
+   "wave": 2
+  },
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identify",
+    "group:containment:done",
+    "open-responder-channel@incident",
+    "test-responder-access@incident"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f7"
+   ],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "do": "Cut the device off from the network while leaving it powered, keeping only the access responders need.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f7": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "isolate-host@device:192.0.2.77",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:192.0.2.77",
+   "title": "Isolate the device from the network",
+   "verify": "No connection to or from the device is seen except the responders'.",
+   "visible": true,
+   "visible_how": "The attacker's connections to and through the device drop.",
+   "wave": 4
+  },
+  {
+   "action": "verify-host",
+   "action_effect": "read-only",
+   "after": [
+    "decision:cleared:device:bk-03",
+    "group:containment:done"
+   ],
+   "approver": "forensics",
+   "because": [
+    "f9"
+   ],
+   "breaks": "",
+   "do": "Look on the device for everything the record and the hunts found there and for the indicators of the incident, before it returns to service.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f9": [
+     "S2:L5"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-host@device:bk-03",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:bk-03",
+   "title": "Verify the device is clean",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 5
+  },
+  {
+   "action": "verify-host",
+   "action_effect": "read-only",
+   "after": [
+    "decision:cleared:device:ws-0310",
+    "group:containment:done"
+   ],
+   "approver": "forensics",
+   "because": [
+    "f6"
+   ],
+   "breaks": "",
+   "do": "Look on the device for everything the record and the hunts found there and for the indicators of the incident, before it returns to service.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f6": [
+     "S1:L3",
+     "S3:R1#/attacks/0/technique/uid",
+     "S3:R1#/device/hostname"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-host@device:ws-0310",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:ws-0310",
+   "title": "Verify the device is clean",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 5
+  },
+  {
+   "action": "rebuild-host",
+   "action_effect": "destructive",
+   "after": [
+    "approve-procedure@procedure:rebuild-host/exampleos-server/12.4",
+    "capture-volatile@device:fs-11",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "image-disk@device:fs-11",
+    "isolate-host@device:192.0.2.77",
+    "preserve-incident-logs@incident",
+    "preserve-logs@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "Everything on the device is lost, and its service is down until the build is done.",
+   "do": "Wipe the device and build it again from a trusted image or installation source, patched, with new local secrets. Do not carry programs or settings over from the old system.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "destructive",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "two-person",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "rebuild-host@device:fs-11",
+   "needs": [
+    "A trusted build source.",
+    "The evidence of the device already preserved."
+   ],
+   "phase": "eradicate",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "no",
+   "rollback": "",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Rebuild the device from a trusted source",
+   "verify": "The build record shows the trusted source and nothing of the incident is found on the new system.",
+   "visible": true,
+   "visible_how": "The attacker loses everything on the device.",
+   "wave": 6
+  },
+  {
+   "action": "verify-host",
+   "action_effect": "read-only",
+   "after": [
+    "decision:cleared:device:192.0.2.77",
+    "isolate-host@device:192.0.2.77"
+   ],
+   "approver": "forensics",
+   "because": [
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Look on the device for everything the record and the hunts found there and for the indicators of the incident, before it returns to service.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f7": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-host@device:192.0.2.77",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:192.0.2.77",
+   "title": "Verify the device is clean",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 6
+  },
+  {
+   "action": "restore-data",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:restore-data/exampleos-server/12.4",
+    "choose-restore-point@dataset:finance",
+    "confirm-record@incident",
+    "decision:restore-point",
+    "rebuild-host@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2"
+   ],
+   "breaks": "Changes made after the restore point are lost from the restored copy.",
+   "do": "Restore from the chosen copy to a cleaned or rebuilt place, and compare the result with what is expected before anyone uses it.",
+   "domain": "data",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ]
+   },
+   "gate": "two-person",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "restore-data@dataset:finance",
+   "needs": [
+    "A chosen restore point.",
+    "The present, impacted data kept aside before anything overwrites it."
+   ],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": "2026-03-13T02:30:55Z",
+   "reversible": "partly",
+   "rollback": "Return to the data kept aside.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "dataset:finance",
+   "title": "Restore the data",
+   "verify": "The restored data opens, is complete as far as expected and holds none of the attacker's changes.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 7
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:192.0.2.77",
+    "decision:identify",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "isolate-host@device:192.0.2.77",
+    "verify-host@device:192.0.2.77"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f7"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "do": "Remove the isolation put in place for this device, and any restriction that stood in for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f7": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "lift-isolation@device:192.0.2.77",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:192.0.2.77",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 7
+  },
+  {
+   "action": "verify-host",
+   "action_effect": "read-only",
+   "after": [
+    "group:containment:done",
+    "rebuild-host@device:fs-11"
+   ],
+   "approver": "forensics",
+   "because": [
+    "T1486",
+    "f1",
+    "f2",
+    "f5"
+   ],
+   "breaks": "",
+   "do": "Look on the device for everything the record and the hunts found there and for the indicators of the incident, before it returns to service.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f5": [
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-host@device:fs-11",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Verify the device is clean",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 7
+  },
+  {
+   "action": "reset-credential",
+   "action_effect": "changes",
+   "after": [
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "decision:unconfirmed:user:adm.vega",
+    "group:resets"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "Every use of the old credential stops, including services and saved sign-ins that were not known of.",
+   "do": "From the clean path, set a new credential for the account and end its sessions and tokens in the same window. Check its second factors and recovery details. For a service account, change it with its owner in every place that uses it.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "two-person",
+   "group": "resets",
+   "held": false,
+   "how": null,
+   "id": "reset-credential@user:adm.vega",
+   "needs": [
+    "A clean administrative path.",
+    "A way to give the new credential to its rightful holder."
+   ],
+   "phase": "eradicate",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "no",
+   "rollback": "",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "user:adm.vega",
+   "title": "Change the account's credential",
+   "verify": "The old credential and anything issued before the change are refused.",
+   "visible": true,
+   "visible_how": "The attacker's copy of the credential stops working.",
+   "wave": 8
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:192.0.2.77",
+    "decision:identify",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "isolate-host@device:192.0.2.77",
+    "lift-isolation@device:192.0.2.77",
+    "verify-host@device:192.0.2.77"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f7"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "do": "Put the cleaned or rebuilt device back into use, with the hardening agreed for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f7": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "return-to-service@device:192.0.2.77",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:192.0.2.77",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 8
+  },
+  {
+   "action": "monitor-entity",
+   "action_effect": "read-only",
+   "after": [
+    "return-to-service@device:192.0.2.77"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Watch the device for the agreed monitoring period for the indicators and techniques of the incident, with named exit criteria.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f7": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "monitor-entity@device:192.0.2.77",
+   "needs": [],
+   "phase": "monitor",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:192.0.2.77",
+   "title": "Monitor the returned device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 9
+  },
+  {
+   "action": "verify-credential-dead",
+   "action_effect": "read-only",
+   "after": [
+    "group:resets:done"
+   ],
+   "approver": "forensics",
+   "because": [
+    "T1021.002",
+    "f3",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "",
+   "do": "Check the sign-in records for any success with a credential, session or token from before the change.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "f3": [
+     "S2:L1"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-credential-dead@user:adm.vega",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "user:adm.vega",
+   "title": "Verify the old credential is refused",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 10
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:bk-03",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:bk-03"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f9"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "do": "Remove the isolation put in place for this device, and any restriction that stood in for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f9": [
+     "S2:L5"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "lift-isolation@device:bk-03",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:bk-03",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 11
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2",
+    "f5"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "do": "Remove the isolation put in place for this device, and any restriction that stood in for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f5": [
+     "S2:L3"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "lift-isolation@device:fs-11",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 11
+  },
+  {
+   "action": "lift-isolation",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0310",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:ws-0310"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f6"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean.",
+   "do": "Remove the isolation put in place for this device, and any restriction that stood in for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f6": [
+     "S1:L3",
+     "S3:R1#/attacks/0/technique/uid",
+     "S3:R1#/device/hostname"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "lift-isolation@device:ws-0310",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Isolate it again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:ws-0310",
+   "title": "Lift the isolation",
+   "verify": "The device reaches what it should.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 11
+  },
+  {
+   "action": "enable-account",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:bk-03",
+    "verify-host@device:fs-11",
+    "verify-host@device:ws-0310"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1021.002",
+    "i:compromised:user:adm.vega:T1021.002"
+   ],
+   "breaks": "Nothing, unless the account is still held.",
+   "do": "Enable the account once its credential has been changed and that has been verified, with its rights reviewed.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1021.002": [
+     "S2:L2"
+    ],
+    "i:compromised:user:adm.vega:T1021.002": [
+     "S2:L1"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "enable-account@user:adm.vega",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {
+    "T1021.002": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Disable the account again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "user:adm.vega",
+   "title": "Enable the account again",
+   "verify": "The rightful holder signs in with the new credential.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 11
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:bk-03",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:bk-03",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:bk-03"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f9"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "do": "Put the cleaned or rebuilt device back into use, with the hardening agreed for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f9": [
+     "S2:L5"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "return-to-service@device:bk-03",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:bk-03",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 12
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:fs-11",
+    "rebuild-host@device:fs-11",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:fs-11"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1486",
+    "f1",
+    "f2",
+    "f5"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "do": "Put the cleaned or rebuilt device back into use, with the hardening agreed for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f5": [
+     "S2:L3"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "return-to-service@device:fs-11",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 12
+  },
+  {
+   "action": "return-to-service",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:cleared:device:ws-0310",
+    "decision:identity-plane",
+    "decision:scope-settled",
+    "group:containment:done",
+    "lift-isolation@device:ws-0310",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:ws-0310"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f6"
+   ],
+   "breaks": "Nothing, unless the device is not yet clean: then the incident resumes.",
+   "do": "Put the cleaned or rebuilt device back into use, with the hardening agreed for it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f6": [
+     "S1:L3",
+     "S3:R1#/attacks/0/technique/uid",
+     "S3:R1#/device/hostname"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "return-to-service@device:ws-0310",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Take it out of service and isolate it again.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:ws-0310",
+   "title": "Return the device to service",
+   "verify": "The service works and its monitoring reports.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 12
+  },
+  {
+   "action": "reestablish-recovery",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "return-to-service@device:bk-03",
+    "verify-host@device:bk-03"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "T1490",
+    "f10",
+    "f8"
+   ],
+   "breaks": "The new baseline uses storage and network capacity until it has finished.",
+   "do": "On the cleaned backup host, take a new baseline of what it protects, and check that the offline or immutable copies exist and can be read. Do not try to bring back the deleted copies: they are gone, and a copy brought back may hold what the attacker did.",
+   "domain": "data",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1490": [
+     "S2:L5"
+    ],
+    "f10": [
+     "S2:L5"
+    ],
+    "f8": [
+     "S1:L5",
+     "S2:L5"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "reestablish-recovery@dataset:recovery-copies",
+   "needs": [
+    "A backup host that has been verified clean and is back in service.",
+    "The access that reached the old recovery copies is already reset."
+   ],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {
+    "T1490": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Remove the copies the new baseline made and go back to how recovery was set up before it.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "dataset:recovery-copies",
+   "title": "Re-establish the recovery copies",
+   "verify": "A small item restored from the new baseline opens and is complete, and the offline or immutable copies are listed and readable.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 13
+  },
+  {
+   "action": "monitor-entity",
+   "action_effect": "read-only",
+   "after": [
+    "return-to-service@device:bk-03"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f9"
+   ],
+   "breaks": "",
+   "do": "Watch the device for the agreed monitoring period for the indicators and techniques of the incident, with named exit criteria.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f9": [
+     "S2:L5"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "monitor-entity@device:bk-03",
+   "needs": [],
+   "phase": "monitor",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:bk-03",
+   "title": "Monitor the returned device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 13
+  },
+  {
+   "action": "monitor-entity",
+   "action_effect": "read-only",
+   "after": [
+    "return-to-service@device:fs-11"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "T1486",
+    "f1",
+    "f2",
+    "f5"
+   ],
+   "breaks": "",
+   "do": "Watch the device for the agreed monitoring period for the indicators and techniques of the incident, with named exit criteria.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1486": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f1": [
+     "S1:L1",
+     "S2:L2",
+     "S2:L3"
+    ],
+    "f2": [
+     "S1:L1",
+     "S2:L3"
+    ],
+    "f5": [
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "monitor-entity@device:fs-11",
+   "needs": [],
+   "phase": "monitor",
+   "procedure": null,
+   "responses": {
+    "T1486": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "device:fs-11",
+   "title": "Monitor the returned device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 13
+  },
+  {
+   "action": "monitor-entity",
+   "action_effect": "read-only",
+   "after": [
+    "return-to-service@device:ws-0310"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f6"
+   ],
+   "breaks": "",
+   "do": "Watch the device for the agreed monitoring period for the indicators and techniques of the incident, with named exit criteria.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f6": [
+     "S1:L3",
+     "S3:R1#/attacks/0/technique/uid",
+     "S3:R1#/device/hostname"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "monitor-entity@device:ws-0310",
+   "needs": [],
+   "phase": "monitor",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:ws-0310",
+   "title": "Monitor the returned device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 13
+  },
+  {
+   "action": "hand-over",
+   "action_effect": "read-only",
+   "after": [
+    "decision:notification",
+    "group:containment:done",
+    "isolate-host@device:192.0.2.77",
+    "monitor-entity@device:192.0.2.77",
+    "monitor-entity@device:bk-03",
+    "monitor-entity@device:fs-11",
+    "monitor-entity@device:ws-0310",
+    "verify-credential-dead@user:adm.vega",
+    "verify-host@device:192.0.2.77",
+    "verify-host@device:bk-03",
+    "verify-host@device:fs-11",
+    "verify-host@device:ws-0310"
+   ],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Give what is still to be hunted, hardened and re-tested to those who own it, with the temporary measures still in force and who will lift or keep each.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hand-over@incident",
+   "needs": [],
+   "phase": "handover",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Hand over what remains",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 14
+  }
+ ],
+ "stop": [
+  {
+   "halts": "Every step not yet started.",
+   "then": "Add it to the record and plan again.",
+   "when": "A new compromised entity or technique is found."
+  },
+  {
+   "halts": "Everything that waits for it: it has not happened, so nothing it precedes starts.",
+   "then": "Add it to the record and plan again.",
+   "when": "A step is refused, dropped or fails, a containment step above all."
+  },
+  {
+   "halts": "Eradication, and a scope settled in one step is open again.",
+   "then": "Add it to the record and plan again.",
+   "when": "A hunt result shows spread: another machine, an account or an identity."
+  },
+  {
+   "halts": "Everything that waits for that step.",
+   "then": "Add it to the record and plan again.",
+   "when": "A verification fails."
+  },
+  {
+   "halts": "Resets, restores and every step through the affected plane.",
+   "then": "Add it to the record and plan again.",
+   "when": "The identity plane, the management plane or the backups are shown to be compromised."
+  },
+  {
+   "halts": "Eradication and restore.",
+   "then": "Add it to the record and plan again.",
+   "when": "The attacker is active after containment."
+  },
+  {
+   "halts": "That step and what waits for it.",
+   "then": "Add it to the record and plan again.",
+   "when": "A step breaks more than it said it would."
+  },
+  {
+   "halts": "Every step that depends on it.",
+   "then": "Add it to the record and plan again.",
+   "when": "A protected entity turns out to be compromised."
+  },
+  {
+   "halts": "Every step that waits for its approval.",
+   "then": "Research it again, then plan again.",
+   "when": "A researched procedure fails, its source changes or it is withdrawn."
+  }
+ ],
+ "strategy": "contain-first",
+ "unknowns": [
+  {
+   "id": "u:backups_clean",
+   "matters_for": "backups_clean",
+   "resolve": [],
+   "what": "no answer to backups_clean"
+  },
+  {
+   "id": "u:data_left",
+   "matters_for": "data_left",
+   "resolve": [],
+   "what": "no answer to data_left"
+  },
+  {
+   "id": "u:identity_plane_compromised",
+   "matters_for": "identity_plane_compromised",
+   "resolve": [],
+   "what": "no answer to identity_plane_compromised"
+  },
+  {
+   "id": "u:management_plane_compromised",
+   "matters_for": "management_plane_compromised",
+   "resolve": [],
+   "what": "no answer to management_plane_compromised"
+  },
+  {
+   "id": "u:privileged_credential_exposed",
+   "matters_for": "privileged_credential_exposed",
+   "resolve": [],
+   "what": "no answer to privileged_credential_exposed"
+  }
+ ],
+ "unmet": [],
+ "untouched": [
+  {
+   "target": "file:c:\\programdata\\exsync\\exsync.exe",
+   "why": "covered by the rebuild of device:fs-11"
+  },
+  {
+   "target": "process:fs-11/exsync.exe/0",
+   "why": "covered by the rebuild of device:fs-11"
+  }
+ ],
+ "version": "0.1.0"
+}

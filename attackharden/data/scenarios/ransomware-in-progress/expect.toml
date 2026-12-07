@@ -1,0 +1,112 @@
+about = "Ransomware in progress: an administrator account encrypts a file server and reaches the backups; every temporary measure is one CLEAR lifts itself, so HARDEN plans no lift (made by CLEAR)."
+as_of = "2026-12-06"
+exit = 0
+
+include = [
+  "apply-pilot@M1053",
+  "verify-rollout@M1053",
+  "adopt@isolate-host@device:bk-03",
+  "adopt@disable-account@user:adm.vega",
+]
+exclude = [
+  "lift@isolate-host@device:bk-03",
+  "lift@disable-account@user:adm.vega",
+  "lift@isolate-host@device:fs-11",
+]
+decisions = [
+  "decision:input",
+  "decision:scope",
+  "decision:normalize:disable-account@user:adm.vega",
+  "decision:rollout:M1053",
+]
+measures = [
+  "M1053",
+  "M1040",
+  "M1018",
+]
+before = [
+  ["decision:input", "decision:scope"],
+  ["decision:scope", "apply-pilot@M1053"],
+  ["lockout-check@M1018", "apply-pilot@M1018"],
+  ["verify-rollout@M1038", "apply-pilot@M1053"],
+  ["verify-pilot@M1053", "apply-rollout@M1053"],
+  ["verify-rollout@M1053", "record-measure@M1053"],
+  ["record-measure@M1053", "hand-over@plan"],
+  ["decision:normalize:isolate-host@device:bk-03", "adopt@isolate-host@device:bk-03"],
+]
+unordered = [
+  ["inventory@M1053", "inventory@M1018"],
+]
+
+[gates]
+"apply-pilot@M1053" = "two-person"
+"adopt@isolate-host@device:bk-03" = "two-person"
+"confirm-in-force@isolate-host@device:bk-03" = "none"
+
+[normalize."isolate-host@device:bk-03"]
+owner = "system-owner"
+due = "2026-12-13"
+
+[normalize."disable-account@user:adm.vega"]
+owner = "identity-admin"
+due = "2026-12-20"
+
+[[mutation]]
+op = "drop-edge"
+from = "notify-affected@M1053"
+to = "apply-pilot@M1053"
+expect = "I12"
+
+[[mutation]]
+op = "drop-edge"
+from = "lockout-check@M1018"
+to = "apply-pilot@M1018"
+expect = "I13"
+
+[[mutation]]
+op = "drop-step"
+step = "inventory@M1040"
+expect = "I10"
+
+[[mutation]]
+op = "drop-step"
+step = "verify-rollout@M1053"
+expect = "I14"
+
+[[mutation]]
+op = "reverse-edge"
+from = "verify-rollout@M1038"
+to = "apply-pilot@M1053"
+expect = "I17"
+
+[[mutation]]
+op = "add-step"
+like = "adopt@isolate-host@device:bk-03"
+id = "lift@isolate-host@device:bk-03"
+after = ["decision:normalize:isolate-host@device:bk-03", "decision:scope", "verify-rollout@M1018", "verify-rollout@M1038", "verify-rollout@M1053", "decision:input"]
+set = { action = "lift", subject = "isolate-host@device:bk-03", classes = ["change", "lift"], title = "Lift the measure", only_if = { decision = "decision:normalize:isolate-host@device:bk-03", answers = ["lift"] } }
+expect = "I22"
+
+[[mutation]]
+op = "set"
+value = "the-board"
+path = ["normalize", { subject = "disable-account@user:adm.vega" }, "owner"]
+expect = "I04"
+
+[[mutation]]
+op = "set"
+value = "read-only"
+path = ["steps", { id = "apply-rollout@M1053" }, "action_effect"]
+expect = "I05"
+
+[[mutation]]
+op = "drop-row"
+list = "decisions"
+value = "decision:rollout:M1053"
+expect = "I14"
+
+[[mutation]]
+op = "drop-edge"
+from = "record-measure@M1053"
+to = "hand-over@plan"
+expect = "I27"

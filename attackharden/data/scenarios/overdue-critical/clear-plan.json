@@ -1,0 +1,145 @@
+{
+ "as_of": "2026-10-15",
+ "attack_version": "20.1",
+ "declaration": {
+  "severity": "CRITICAL"
+ },
+ "handover": {
+  "assess": {},
+  "harden": [
+   {
+    "findings": [],
+    "mitigation": "M1032",
+    "name": "Multi-factor Authentication",
+    "techniques": [
+     "T1078.002"
+    ],
+    "weakness": "The batch account signed in with a password alone from outside the network.",
+    "where": [
+     "user:svc.batch"
+    ]
+   },
+   {
+    "findings": [],
+    "mitigation": "M1026",
+    "name": "Privileged Account Management",
+    "techniques": [
+     "T1078.002"
+    ],
+    "weakness": "The batch account held domain rights it did not need.",
+    "where": [
+     "device:srv-ex-07",
+     "user:svc.batch"
+    ]
+   },
+   {
+    "findings": [],
+    "mitigation": "M1037",
+    "name": "Filter Network Traffic",
+    "techniques": [
+     "T1071.001"
+    ],
+    "weakness": "The server could reach any address on the internet.",
+    "where": [
+     "device:srv-ex-07",
+     "endpoint:203.0.113.45"
+    ]
+   }
+  ],
+  "hunt": [],
+  "if_confirmed": [
+   {
+    "findings": [],
+    "mitigation": "M1030",
+    "name": "Network Segmentation",
+    "techniques": [
+     "T1021.002"
+    ],
+    "weakness": "The server may have reached its neighbours.",
+    "where": [
+     "device:srv-ex-07"
+    ]
+   }
+  ],
+  "open_research": [],
+  "temporary": [
+   "isolate-host@device:srv-ex-07",
+   "disable-account@user:svc.batch",
+   "block-endpoint@endpoint:203.0.113.45"
+  ],
+  "temporary_with_no_lift": [
+   "isolate-host@device:srv-ex-07",
+   "block-endpoint@endpoint:203.0.113.45"
+  ]
+ },
+ "incomplete": [],
+ "library": "clear",
+ "record_confirmed": true,
+ "record_id": "INC-0412",
+ "record_sha256": "856ad2439f08baba492173c60a09048804836e729cff5353fe5e2ab2057f3829",
+ "return_to_hunt": false,
+ "schema": "clear-plan/1",
+ "sha256": "0c9b0427d2b0ee913bc61091e13362035adbe8b3c9e1149a9366b74cfe36a34c",
+ "standing": {
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action": "isolate-host",
+   "action_effect": "changes",
+   "after": [],
+   "approver": "system-owner",
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "gate": "approve",
+   "id": "isolate-host@device:srv-ex-07",
+   "reversible": "yes",
+   "rollback": "Reconnect the device.",
+   "target": "device:srv-ex-07",
+   "title": "Isolate the host from the network",
+   "verify": "Check that the measure is in force."
+  },
+  {
+   "action": "disable-account",
+   "action_effect": "changes",
+   "after": [],
+   "approver": "identity-admin",
+   "breaks": "Its user, and anything that runs as this account, cannot sign in.",
+   "gate": "approve",
+   "id": "disable-account@user:svc.batch",
+   "reversible": "yes",
+   "rollback": "Enable the account again.",
+   "target": "user:svc.batch",
+   "title": "Disable the account",
+   "verify": "Check that the measure is in force."
+  },
+  {
+   "action": "block-endpoint",
+   "action_effect": "changes",
+   "after": [],
+   "approver": "network-admin",
+   "breaks": "Whatever else used the same address or name.",
+   "gate": "approve",
+   "id": "block-endpoint@endpoint:203.0.113.45",
+   "reversible": "yes",
+   "rollback": "Remove the block.",
+   "target": "endpoint:203.0.113.45",
+   "title": "Block the attacker's address or name",
+   "verify": "Check that the measure is in force."
+  },
+  {
+   "action": "enable-account",
+   "action_effect": "changes",
+   "after": [],
+   "approver": "identity-admin",
+   "breaks": "Nothing, unless the account is still held.",
+   "gate": "approve",
+   "id": "enable-account@user:svc.batch",
+   "reversible": "yes",
+   "rollback": "Disable the account again.",
+   "target": "user:svc.batch",
+   "title": "Enable the account again",
+   "verify": "Check that the measure is in force."
+  }
+ ],
+ "version": "0.1.0"
+}

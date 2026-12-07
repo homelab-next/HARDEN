@@ -1,0 +1,3522 @@
+{
+ "as_of": null,
+ "assumptions": [
+  {
+   "finding": "credential-exposed",
+   "from": [
+    "p1",
+    "x1"
+   ],
+   "id": "i:credential-exposed:device:build-04:T1552.001",
+   "kind": "inferred",
+   "standing": "probable",
+   "target": "device:build-04",
+   "technique": "T1552.001"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "active_harm"
+  },
+  {
+   "assumed": "no",
+   "kind": "cautious",
+   "question": "backups_clean"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "data_left"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "management_plane_compromised"
+  },
+  {
+   "assumed": "yes",
+   "kind": "cautious",
+   "question": "privileged_credential_exposed"
+  }
+ ],
+ "attack_version": "20.1",
+ "binding": null,
+ "binding_sha256": null,
+ "comms": [],
+ "comms_note": "not declared: no communications decision points are listed and no deadline can be computed; declare the incident to have them",
+ "content_sha256": "f5b8ae3f27135c7b5d6a471cff248fa139fc10fa15fbf5da585753a8b6ecfe1f",
+ "contradictions": [],
+ "decisions": [
+  {
+   "about": [
+    "resource:ex-acct-4410"
+   ],
+   "decider": "cloud-admin",
+   "default": "do not proceed",
+   "id": "decision:blast-radius",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "the blast radius is named and accepted: restrict the whole account",
+     "unblocks": [
+      "restrict-resource@resource:ex-acct-4410"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "scope the restriction to the credential or the resource, and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "decision:scope-settled",
+      "enable-account@user:ci-bot",
+      "hand-over@incident",
+      "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+      "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+      "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+      "reset-credential@user:ci-bot",
+      "restrict-resource@resource:ex-acct-4410",
+      "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+      "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+      "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+      "verify-credential-dead@user:ci-bot"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "This cuts off a whole cloud account or tenant, not one credential or resource. Which applications and people use it, who loses access, and is that accepted? (Scope it to the credential or the resource where that is enough.)",
+   "rules": [
+    "R83"
+   ],
+   "wave": 0,
+   "why": "R07: A whole account is never restricted on one approval: a person names what it cuts off first."
+  },
+  {
+   "about": [
+    "incident"
+   ],
+   "decider": "legal",
+   "default": "do not proceed",
+   "id": "decision:notification",
+   "informed_by": [
+    "establish-data-left@incident"
+   ],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "who must be told, and by when, is decided: hand over",
+     "unblocks": [
+      "hand-over@incident"
+     ]
+    },
+    {
+     "answer": "no data involved",
+     "by": "incident-lead",
+     "means": "the incident lead says that no data was involved, so nobody is to be told: hand over without legal (say what shows it)",
+     "unblocks": [
+      "hand-over@incident"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "hand-over@incident"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Does what is known about the data require anyone to be told, and by when?",
+   "rules": [
+    "R67"
+   ],
+   "wave": 2,
+   "why": "R20: The notification decision is made before handover."
+  },
+  {
+   "about": [
+    "persistence:account/svc-sync-2@ex-acct-4410",
+    "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+    "user:ci-bot"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:scope-settled",
+   "informed_by": [
+    "hunt@technique:T1078.004",
+    "hunt@technique:T1098.001",
+    "hunt@technique:T1528",
+    "hunt@technique:T1552.001",
+    "hunt@technique:T1556.006"
+   ],
+   "one_step": false,
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "every locate step is closed and the record holds all it found: eradicate",
+     "unblocks": [
+      "enable-account@user:ci-bot",
+      "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+      "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+      "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+      "reset-credential@user:ci-bot"
+     ]
+    },
+    {
+     "answer": "plan again",
+     "means": "a hunt found more: add it to the record and plan again",
+     "unblocks": []
+    },
+    {
+     "answer": "do not proceed",
+     "blocks": [
+      "enable-account@user:ci-bot",
+      "hand-over@incident",
+      "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+      "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+      "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+      "reset-credential@user:ci-bot",
+      "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+      "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+      "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+      "verify-credential-dead@user:ci-bot"
+     ],
+     "means": "nothing that waits for this is done",
+     "unblocks": []
+    }
+   ],
+   "question": "Is the scope settled: is every locate step closed?",
+   "rules": [
+    "R12",
+    "R78"
+   ],
+   "wave": 5,
+   "why": "R12: Nothing is eradicated until scope is settled."
+  }
+ ],
+ "declaration": {
+  "at": null,
+  "by": null,
+  "category": null,
+  "deadline_percent": 100,
+  "declared": false,
+  "gate_floor": "none",
+  "not_stated": [],
+  "note": "not declared; the default LOW applies, which adds no caution",
+  "points": {},
+  "raised_gates": [],
+  "score": 0,
+  "severity": "LOW",
+  "status": null
+ },
+ "done_unmatched": [],
+ "earliest_compromise": null,
+ "edges": [
+  {
+   "from": "approve-procedure@procedure:remove-account/examplecloud-account/unknown",
+   "kind": "ensure",
+   "rule": "R24",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+  },
+  {
+   "from": "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "kind": "ensure",
+   "rule": "R24",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+  },
+  {
+   "from": "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "kind": "ensure",
+   "rule": "R24",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+  },
+  {
+   "from": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "kind": "ensure",
+   "rule": "R24",
+   "to": "group:resets",
+   "why": "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+  },
+  {
+   "from": "block-endpoint@endpoint:198.51.100.23",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "check-clean-admin-path@incident",
+   "kind": "ensure",
+   "rule": "R68",
+   "to": "group:resets",
+   "why": "R11: Credentials are changed from a clean path."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "enable-account@user:ci-bot",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "group:containment",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "group:resets",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "ensure",
+   "rule": "R01",
+   "to": "restrict-resource@resource:ex-acct-4410",
+   "why": "R01: A person confirms the record before anything is changed."
+  },
+  {
+   "from": "decision:blast-radius",
+   "kind": "gate",
+   "rule": "R83",
+   "to": "restrict-resource@resource:ex-acct-4410",
+   "why": "R07: A whole account is never restricted on one approval: a person names what it cuts off first."
+  },
+  {
+   "from": "decision:notification",
+   "kind": "gate",
+   "rule": "R67",
+   "to": "hand-over@incident",
+   "why": "R20: The notification decision is made before handover."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R78",
+   "to": "enable-account@user:ci-bot",
+   "why": "R16: What is compromised comes back only after scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "group:resets",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "reset-credential@user:ci-bot",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "disable-account@user:ci-bot",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "establish-data-left@incident",
+   "kind": "gate",
+   "rule": "R67",
+   "to": "decision:notification",
+   "why": "R20: The notification decision is made before handover."
+  },
+  {
+   "from": "establish-product-of-account@user:ci-bot",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "why": "R24: What is researched is first named: its product and version."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "block-endpoint@endpoint:198.51.100.23",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "disable-account@user:ci-bot",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment",
+   "kind": "group",
+   "rule": "R07",
+   "to": "revoke-sessions@user:ci-bot",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R64",
+   "to": "enable-account@user:ci-bot",
+   "why": "R16: A measure is lifted only after it was put in place."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "group:resets",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R09",
+   "to": "group:resets",
+   "why": "R09: Disabling and ending sessions are containment and come first; changing the credential is eradication."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R69",
+   "to": "hand-over@incident",
+   "why": "R16: The handover tells what is still in force, so containment comes first."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "group:containment:done",
+   "kind": "group",
+   "rule": "R07",
+   "to": "restrict-resource@resource:ex-acct-4410",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "group:resets",
+   "kind": "group",
+   "rule": "R11",
+   "to": "reset-credential@user:ci-bot",
+   "why": "R11: Credentials of one identity system are changed in one window."
+  },
+  {
+   "from": "group:resets:done",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-credential-dead@user:ci-bot",
+   "why": "A verification that does not follow an eradication does not verify it."
+  },
+  {
+   "from": "group:resets:done",
+   "kind": "rule",
+   "rule": "R61",
+   "to": "verify-credential-dead@user:ci-bot",
+   "why": "R15: A credential change is verified."
+  },
+  {
+   "from": "hunt@technique:T1078.004",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1098.001",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1528",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1552.001",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "hunt@technique:T1556.006",
+   "kind": "gate",
+   "rule": "R12",
+   "to": "decision:scope-settled",
+   "why": "R12: Nothing is eradicated until scope is settled."
+  },
+  {
+   "from": "open-responder-channel@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "group:containment",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "open-responder-channel@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "restrict-resource@resource:ex-acct-4410",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R05: What is removed is preserved first."
+  },
+  {
+   "from": "preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-artefact@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R05: What is removed is preserved first."
+  },
+  {
+   "from": "preserve-artefact@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-artefact@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R05: What is removed is preserved first."
+  },
+  {
+   "from": "preserve-artefact@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-incident-logs@incident",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "preserve-incident-logs@incident",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-incident-logs@incident",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-incident-logs@incident",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "preserve-logs@device:build-04",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "preserve-resource-logs@resource:ex-billing-archive",
+   "kind": "rule",
+   "rule": "R20",
+   "to": "establish-data-left@incident",
+   "why": "R20: The evidence of a transfer is kept before it is examined."
+  },
+  {
+   "from": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "A verification that does not follow an eradication does not verify it."
+  },
+  {
+   "from": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R15: A removal is verified."
+  },
+  {
+   "from": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "A verification that does not follow an eradication does not verify it."
+  },
+  {
+   "from": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R15: A removal is verified."
+  },
+  {
+   "from": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "A verification that does not follow an eradication does not verify it."
+  },
+  {
+   "from": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R15: A removal is verified."
+  },
+  {
+   "from": "research-procedure@procedure:remove-account/examplecloud-account/unknown",
+   "kind": "ensure",
+   "rule": "R76",
+   "to": "approve-procedure@procedure:remove-account/examplecloud-account/unknown",
+   "why": "R24: What is approved is first looked up in source documentation."
+  },
+  {
+   "from": "research-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "kind": "ensure",
+   "rule": "R76",
+   "to": "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "why": "R24: What is approved is first looked up in source documentation."
+  },
+  {
+   "from": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "kind": "ensure",
+   "rule": "R76",
+   "to": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "why": "R24: What is approved is first looked up in source documentation."
+  },
+  {
+   "from": "reset-credential@user:ci-bot",
+   "kind": "group",
+   "rule": "R11",
+   "to": "group:resets:done",
+   "why": "R11: Credentials of one identity system are changed in one window."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "decision:scope-settled",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "group:resets",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "group:resets",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R69",
+   "to": "hand-over@incident",
+   "why": "R16: The handover tells what is still in force, so containment comes first."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R06",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "R06: Nothing the attacker can see comes before containment."
+  },
+  {
+   "from": "restrict-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "Containment is partial: the attacker may notice."
+  },
+  {
+   "from": "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "revoke-sessions@user:ci-bot",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "R07: Containment is one move."
+  },
+  {
+   "from": "snapshot-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "snapshot-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "snapshot-resource@resource:ex-acct-4410",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "why": "What is destroyed or removed cannot be kept afterwards."
+  },
+  {
+   "from": "test-responder-access@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "group:containment",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "test-responder-access@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "restrict-resource@resource:ex-acct-4410",
+   "why": "R02: A trusted channel and working responder access come before containment."
+  },
+  {
+   "from": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  },
+  {
+   "from": "verify-credential-dead@user:ci-bot",
+   "kind": "rule",
+   "rule": "R65",
+   "to": "enable-account@user:ci-bot",
+   "why": "R16: A temporary measure is lifted only after the verification of the thing itself."
+  },
+  {
+   "from": "verify-credential-dead@user:ci-bot",
+   "kind": "rule",
+   "rule": "R70",
+   "to": "hand-over@incident",
+   "why": "R16: The handover says what was verified, so it comes after the verifications."
+  }
+ ],
+ "groups": [
+  {
+   "done_wave": 3,
+   "gate": "two-person",
+   "held_out": [
+    {
+     "doubt": "tenant-wide",
+     "step": "restrict-resource@resource:ex-acct-4410"
+    }
+   ],
+   "id": "containment",
+   "if_not_at_once": {
+    "order": [
+     {
+      "steps": [
+       "disable-account@user:ci-bot",
+       "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
+       "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+       "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+       "revoke-sessions@user:ci-bot"
+      ],
+      "tier": "identity"
+     },
+     {
+      "steps": [
+       "block-endpoint@endpoint:198.51.100.23"
+      ],
+      "tier": "network"
+     },
+     {
+      "steps": [],
+      "tier": "machines"
+     }
+    ],
+    "warning": "If this is not done at once the attacker may notice: contain identities first, then network paths, then machines."
+   },
+   "members": [
+    "block-endpoint@endpoint:198.51.100.23",
+    "disable-account@user:ci-bot",
+    "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
+    "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+    "revoke-sessions@user:ci-bot"
+   ],
+   "partial": true,
+   "rule": "R07",
+   "warning": "Containment is partial: the attacker may notice.",
+   "wave": 1,
+   "why": "R07: Containment is one move.",
+   "window": "one change window, as close together as can be done"
+  },
+  {
+   "done_wave": 8,
+   "gate": "two-person",
+   "held_out": [],
+   "id": "resets",
+   "members": [
+    "reset-credential@user:ci-bot"
+   ],
+   "partial": false,
+   "rule": "R11",
+   "wave": 6,
+   "why": "R11: Credentials of one identity system are changed in one window.",
+   "window": "one change window, from the clean path"
+  }
+ ],
+ "handover": {
+  "assess": {
+   "claims": [
+    {
+     "after_step": null,
+     "claim": "A key that is used from an address that is not the organisation's raises an alert.",
+     "target": "device:build-04"
+    },
+    {
+     "after_step": null,
+     "claim": "No long-lived key sits in a file on any machine.",
+     "target": "device:build-04"
+    },
+    {
+     "after_step": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+     "claim": "Verify the planted item is gone",
+     "target": "persistence:account/svc-sync-2@ex-acct-4410"
+    },
+    {
+     "after_step": "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "claim": "Verify the planted item is gone",
+     "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410"
+    },
+    {
+     "after_step": "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "claim": "Verify the planted item is gone",
+     "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410"
+    },
+    {
+     "after_step": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+     "claim": "A key that is used from an address that is not the organisation's raises an alert.",
+     "target": "resource:ex-acct-4410"
+    },
+    {
+     "after_step": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+     "claim": "Adding a credential to an account raises an alert to someone other than its holder.",
+     "target": "resource:ex-acct-4410"
+    },
+    {
+     "after_step": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+     "claim": "No long-lived key sits in a file on any machine.",
+     "target": "resource:ex-acct-4410"
+    },
+    {
+     "after_step": null,
+     "claim": "The account cannot sign in from an address outside the organisation without a second factor.",
+     "target": "resource:ex-billing-archive"
+    },
+    {
+     "after_step": "verify-credential-dead@user:ci-bot",
+     "claim": "A key that is used from an address that is not the organisation's raises an alert.",
+     "target": "user:ci-bot"
+    },
+    {
+     "after_step": "verify-credential-dead@user:ci-bot",
+     "claim": "Adding a credential to an account raises an alert to someone other than its holder.",
+     "target": "user:ci-bot"
+    },
+    {
+     "after_step": "verify-credential-dead@user:ci-bot",
+     "claim": "No long-lived key sits in a file on any machine.",
+     "target": "user:ci-bot"
+    },
+    {
+     "after_step": "verify-credential-dead@user:ci-bot",
+     "claim": "The account cannot sign in from an address outside the organisation without a second factor.",
+     "target": "user:ci-bot"
+    },
+    {
+     "after_step": "verify-credential-dead@user:ci-bot",
+     "claim": "Verify the old credential is refused",
+     "target": "user:ci-bot"
+    }
+   ],
+   "monitor": {
+    "also_watch": [
+     "endpoint:198.51.100.23",
+     "user:ci-bot"
+    ],
+    "days": 30,
+    "exit": [
+     "No sign of the attacker on anything watched for the whole period.",
+     "Every verification of the plan has passed.",
+     "Each temporary measure is lifted, or kept by a named owner."
+    ],
+    "watched": []
+   },
+   "undetected": [
+    "T1078.004",
+    "T1098.001",
+    "T1552.001"
+   ]
+  },
+  "harden": [
+   {
+    "findings": [
+     "f2"
+    ],
+    "mitigation": "M1015",
+    "name": "Active Directory Configuration",
+    "techniques": [
+     "T1078.004"
+    ],
+    "weakness": "The account was not watched for sign-ins from new places.",
+    "where": [
+     "resource:ex-billing-archive",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1017",
+    "name": "User Training",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "Nobody had been told not to keep keys in files.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f2",
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1018",
+    "name": "User Account Management",
+    "techniques": [
+     "T1078.004",
+     "T1098.001"
+    ],
+    "weakness": "An account could add credentials to itself. The account could do more than its holder needed.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "resource:ex-billing-archive",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1022",
+    "name": "Restrict File and Directory Permissions",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "The file holding the key could be read by anyone with access to the machine.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1026",
+    "name": "Privileged Account Management",
+    "techniques": [
+     "T1098.001"
+    ],
+    "weakness": "Accounts with the right to add credentials were used for daily work.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1027",
+    "name": "Password Policies",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "One long-lived key opened more than it needed.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1030",
+    "name": "Network Segmentation",
+    "techniques": [
+     "T1098.001"
+    ],
+    "weakness": "Nothing separated the place accounts are managed from the rest.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f2",
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1032",
+    "name": "Multi-factor Authentication",
+    "techniques": [
+     "T1078.004",
+     "T1098.001"
+    ],
+    "weakness": "A password alone allowed a new credential to be added. A password alone opened the account.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "resource:ex-billing-archive",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f3",
+     "f4"
+    ],
+    "mitigation": "M1042",
+    "name": "Disable or Remove Feature or Program",
+    "techniques": [
+     "T1098.001"
+    ],
+    "weakness": "Methods of adding credentials nobody needs were left on.",
+    "where": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   },
+   {
+    "findings": [
+     "f1",
+     "f7"
+    ],
+    "mitigation": "M1047",
+    "name": "Audit",
+    "techniques": [
+     "T1552.001"
+    ],
+    "weakness": "Nothing audited where keys were kept.",
+    "where": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ]
+   }
+  ],
+  "hunt": [
+   {
+    "carry": {
+     "entities": [
+      "device:build-04",
+      "endpoint:198.51.100.23",
+      "resource:ex-acct-4410",
+      "resource:ex-billing-archive",
+      "user:ci-bot"
+     ],
+     "to": "2026-03-16T13:52:07Z"
+    },
+    "known_on": [
+     "resource:ex-billing-archive",
+     "user:ci-bot"
+    ],
+    "scope": "elsewhere",
+    "technique": "T1078.004",
+    "why": "elsewhere"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:build-04",
+      "endpoint:198.51.100.23",
+      "resource:ex-acct-4410",
+      "resource:ex-billing-archive",
+      "user:ci-bot"
+     ],
+     "to": "2026-03-16T13:52:07Z"
+    },
+    "known_on": [
+     "persistence:account/svc-sync-2@ex-acct-4410",
+     "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ],
+    "scope": "elsewhere",
+    "technique": "T1098.001",
+    "why": "elsewhere"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:build-04",
+      "endpoint:198.51.100.23",
+      "resource:ex-acct-4410",
+      "resource:ex-billing-archive",
+      "user:ci-bot"
+     ],
+     "to": "2026-03-16T13:52:07Z"
+    },
+    "technique": "T1528",
+    "why": "locate"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:build-04",
+      "endpoint:198.51.100.23",
+      "resource:ex-acct-4410",
+      "resource:ex-billing-archive",
+      "user:ci-bot"
+     ],
+     "to": "2026-03-16T13:52:07Z"
+    },
+    "known_on": [
+     "file:/srv/build/deploy.env",
+     "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "resource:ex-acct-4410",
+     "user:ci-bot"
+    ],
+    "scope": "elsewhere",
+    "technique": "T1552.001",
+    "why": "elsewhere"
+   },
+   {
+    "carry": {
+     "entities": [
+      "device:build-04",
+      "endpoint:198.51.100.23",
+      "resource:ex-acct-4410",
+      "resource:ex-billing-archive",
+      "user:ci-bot"
+     ],
+     "to": "2026-03-16T13:52:07Z"
+    },
+    "technique": "T1556.006",
+    "why": "locate"
+   }
+  ],
+  "if_confirmed": [],
+  "open_research": [
+   {
+    "key": "remove-account/examplecloud-account/unknown",
+    "steps": [
+     "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+    ]
+   },
+   {
+    "key": "remove-cloud-identity/examplecloud-account/unknown",
+    "steps": [
+     "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410"
+    ]
+   },
+   {
+    "key": "reset-credential/unknown/unknown",
+    "steps": [
+     "reset-credential@user:ci-bot"
+    ]
+   }
+  ],
+  "temporary": [
+   "block-endpoint@endpoint:198.51.100.23",
+   "disable-account@user:ci-bot",
+   "restrict-resource@resource:ex-acct-4410"
+  ],
+  "temporary_with_no_lift": [
+   "block-endpoint@endpoint:198.51.100.23",
+   "restrict-resource@resource:ex-acct-4410"
+  ]
+ },
+ "incomplete": [],
+ "library": "clear",
+ "min_status": null,
+ "missing_here": [],
+ "no_group": null,
+ "not_planned": [],
+ "procedures_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+ "record_confirmed": false,
+ "record_id": "INC-0047",
+ "record_sha256": "50576f26a17cad6369ebc2349f716640ac6d3783fc8b2d76d01d23825381f6f6",
+ "recovery_order": {
+  "note": "nothing is restored or returned by this plan",
+  "order": [],
+  "stated": false
+ },
+ "reference_sha256": null,
+ "repeated": [],
+ "research": [
+  {
+   "key": "remove-account/examplecloud-account/unknown",
+   "missing": [],
+   "refused": [],
+   "request": "rq-9102b190fa6c",
+   "request_sha256": "9102b190fa6cc5aff472d31fc4c4ab91bf8580cd9e078eacea55ae64ad5a3f54",
+   "sha256": null,
+   "state": "needed",
+   "steps": [
+    "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+   ],
+   "why": []
+  },
+  {
+   "key": "remove-cloud-identity/examplecloud-account/unknown",
+   "missing": [],
+   "refused": [],
+   "request": "rq-386af830f591",
+   "request_sha256": "386af830f59170bde83435a753c6395093a6b9641f33385cd70311dd1e9008aa",
+   "sha256": null,
+   "state": "needed",
+   "steps": [
+    "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410"
+   ],
+   "why": []
+  },
+  {
+   "key": "reset-credential/unknown/unknown",
+   "missing": [
+    "product",
+    "version"
+   ],
+   "refused": [],
+   "request": "rq-c505cf6ec5b2",
+   "request_sha256": "c505cf6ec5b2802ceede169649827d5ba356a9c651ce21a42e40910aa0cf8c62",
+   "sha256": null,
+   "state": "needed",
+   "steps": [
+    "reset-credential@user:ci-bot"
+   ],
+   "why": []
+  }
+ ],
+ "return_to_hunt": false,
+ "schema": "clear-plan/1",
+ "sha256": "f13eb714cbe03805e3ad9b4947c4ef71b4d79236598b5221747c83c0538e9bd4",
+ "standing": {
+  "counts": {
+   "drafted": 31
+  },
+  "rules": "drafted",
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action": "confirm-record",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "f6"
+   ],
+   "breaks": "",
+   "do": "A person reads the record against its sources and confirms it, or corrects it and plans again.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f6": [
+     "S1:L1",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "confirm-record@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Confirm the incident record",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "open-responder-channel",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Agree how responders talk and share files without using any account, mail, chat or machine that may be part of the incident, and name who is in it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "open-responder-channel@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Open an out-of-band channel for responders",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "test-responder-access",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Show that the break-glass and responder accounts still sign in and still reach what they must, before anything is cut off or disabled.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "test-responder-access@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Test the access responders depend on",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "check-clean-admin-path",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "identity-admin",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "Name the machine and the account that credential changes are made from, and show that neither is among the suspected or compromised ones.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "check-clean-admin-path@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Check a clean path to administer from",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-resource-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "f5"
+   ],
+   "breaks": "",
+   "do": "Keep the data-access logs of the resource (who read, listed or copied what, and from where) for the incident window, and note any change to its access policy. Extend their retention or export them where the incident cannot reach, before anything is changed or removed.",
+   "domain": "cloud",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f5": [
+     "S1:L4",
+     "S2:L4"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-resource-logs@resource:ex-billing-archive",
+   "needs": [],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "resource:ex-billing-archive",
+   "title": "Preserve the access logs of the resource",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "snapshot-resource",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1552.001",
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Take a snapshot or export of the resource, its configuration, its access policy and its attached storage before anything changes or removes it.",
+   "domain": "cloud",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "snapshot-resource@resource:ex-acct-4410",
+   "needs": [],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "resource:ex-acct-4410",
+   "title": "Snapshot the resource",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-incident-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [],
+   "breaks": "",
+   "do": "Extend retention of, or export, the central logs that cover the incident window: identity and sign-in, administration, cloud, network, mail and data access. Keep them where the incident cannot reach.",
+   "domain": "data",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-incident-logs@incident",
+   "needs": [],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Preserve the logs held centrally",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-artefact",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "f3"
+   ],
+   "breaks": "",
+   "do": "Save the definition of the planted item as it is now, and any file it starts or points to, with hashes, owner and times, before anything changes it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:account/svc-sync-2@ex-acct-4410",
+   "title": "Preserve the planted item and its definition",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-artefact",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1098.001",
+    "f3",
+    "f4",
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Save the definition of the planted item as it is now, and any file it starts or points to, with hashes, owner and times, before anything changes it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-artefact@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "title": "Preserve the planted item and its definition",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-artefact",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1098.001",
+    "f3",
+    "f4"
+   ],
+   "breaks": "",
+   "do": "Save the definition of the planted item as it is now, and any file it starts or points to, with hashes, owner and times, before anything changes it.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-artefact@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "title": "Preserve the planted item and its definition",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "preserve-logs",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "forensics",
+   "because": [
+    "T1552.001",
+    "i:credential-exposed:device:build-04:T1552.001"
+   ],
+   "breaks": "",
+   "do": "Copy the logs held on the device to storage the incident cannot reach, with hashes, and stop them from rolling over or being cleared.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "i:credential-exposed:device:build-04:T1552.001": []
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "preserve-logs@device:build-04",
+   "needs": [
+    "Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."
+   ],
+   "phase": "preserve",
+   "procedure": null,
+   "responses": {
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "device:build-04",
+   "title": "Preserve the logs of this device",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1078.004",
+    "T1098.001",
+    "T1552.001"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1078.004",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1098.001": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1078.004",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1078.004",
+    "T1098.001",
+    "T1552.001"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1098.001",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1098.001": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1098.001",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1078.004"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1528",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1528",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1552.001"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1552.001": [
+     "S1:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1552.001",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1552.001",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "hunt",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1078.004",
+    "T1098.001"
+   ],
+   "breaks": "",
+   "do": "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1098.001": [
+     "S2:L3"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hunt@technique:T1556.006",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1098.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "technique:T1556.006",
+   "title": "Hunt for a technique across the environment",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "research-procedure",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "f3"
+   ],
+   "breaks": "",
+   "do": "Give a researcher the research request and nothing else. The researcher reads the product's own documentation from outside the affected network, captures every page used as text, and writes an answer that cites those pages.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "research-procedure@procedure:remove-account/examplecloud-account/unknown",
+   "needs": [
+    "No tool or credential of the environment in the researcher's reach."
+   ],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:remove-account/examplecloud-account/unknown",
+   "title": "Research how this is done, from source documentation",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "research-procedure",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "T1098.001",
+    "f4",
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Give a researcher the research request and nothing else. The researcher reads the product's own documentation from outside the affected network, captures every page used as text, and writes an answer that cites those pages.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "research-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "needs": [
+    "No tool or credential of the environment in the researcher's reach."
+   ],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "title": "Research how this is done, from source documentation",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "establish-product-of-account",
+   "action_effect": "read-only",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Read the product name and version from the system itself or from its inventory, add them to the record with where they were read, and plan again.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "establish-product-of-account@user:ci-bot",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "user:ci-bot",
+   "title": "Establish which identity system holds the account",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 0
+  },
+  {
+   "action": "approve-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "research-procedure@procedure:remove-account/examplecloud-account/unknown"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "f3"
+   ],
+   "breaks": "",
+   "do": "A person who knows the product reads each statement of the procedure beside what its source says, and approves it for this product and version or refuses it. Refusing, or finding nothing trustworthy, leaves what waits blocked.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "approve-procedure@procedure:remove-account/examplecloud-account/unknown",
+   "needs": [
+    "An approver who did not do the research."
+   ],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:remove-account/examplecloud-account/unknown",
+   "title": "Approve the procedure that was found",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "approve-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "research-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown"
+   ],
+   "approver": "cloud-admin",
+   "because": [
+    "T1098.001",
+    "f4",
+    "f7"
+   ],
+   "breaks": "",
+   "do": "A person who knows the product reads each statement of the procedure beside what its source says, and approves it for this product and version or refuses it. Refusing, or finding nothing trustworthy, leaves what waits blocked.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "needs": [
+    "An approver who did not do the research."
+   ],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:remove-cloud-identity/examplecloud-account/unknown",
+   "title": "Approve the procedure that was found",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "research-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "establish-product-of-account@user:ci-bot"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "Give a researcher the research request and nothing else. The researcher reads the product's own documentation from outside the affected network, captures every page used as text, and writes an answer that cites those pages.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "needs": [
+    "No tool or credential of the environment in the researcher's reach."
+   ],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:reset-credential/unknown/unknown",
+   "title": "Research how this is done, from source documentation",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "establish-data-left",
+   "action_effect": "read-only",
+   "after": [
+    "preserve-incident-logs@incident",
+    "preserve-logs@device:build-04",
+    "preserve-resource-logs@resource:ex-billing-archive"
+   ],
+   "approver": "forensics",
+   "because": [],
+   "breaks": "",
+   "do": "From the preserved logs, establish which data was read or sent out, how much, when and to where, and whether it holds secrets or regulated data. Say what the logs cannot show.",
+   "domain": "data",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "establish-data-left@incident",
+   "needs": [],
+   "phase": "locate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Establish what data left",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 1
+  },
+  {
+   "action": "approve-procedure",
+   "action_effect": "read-only",
+   "after": [
+    "research-procedure@procedure:reset-credential/unknown/unknown"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "A person who knows the product reads each statement of the procedure beside what its source says, and approves it for this product and version or refuses it. Refusing, or finding nothing trustworthy, leaves what waits blocked.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "needs": [
+    "An approver who did not do the research."
+   ],
+   "phase": "coordinate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "procedure:reset-credential/unknown/unknown",
+   "title": "Approve the procedure that was found",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 2
+  },
+  {
+   "action": "disable-account",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "Its user, and anything that runs as this account, cannot sign in.",
+   "do": "Disable the account so that no new sign-in succeeds. Do not delete it. For a service account, tell its owner first what will stop.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "disable-account@user:ci-bot",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Enable the account again.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "user:ci-bot",
+   "title": "Disable the account",
+   "verify": "A new sign-in with the account is refused.",
+   "visible": true,
+   "visible_how": "The attacker's next sign-in with it fails.",
+   "wave": 2
+  },
+  {
+   "action": "disable-cloud-identity",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "f3"
+   ],
+   "breaks": "Anything that legitimately uses an account of this name stops working; nothing is known to.",
+   "do": "Disable the account or principal the attacker made, so that it can no longer sign in or be assumed, without deleting it: it is evidence, and removing it is eradication, done later by an approved procedure.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Enable the account again.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:account/svc-sync-2@ex-acct-4410",
+   "title": "Disable the account or principal the attacker made",
+   "verify": "A sign-in or a request as that principal is refused.",
+   "visible": true,
+   "visible_how": "The attacker's sign-ins as that account fail.",
+   "wave": 2
+  },
+  {
+   "action": "revoke-cloud-key",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1098.001",
+    "T1552.001",
+    "f3",
+    "f4",
+    "f7"
+   ],
+   "breaks": "Whatever legitimately used the key or token stops working.",
+   "do": "Deactivate or revoke the key or token so that it is no longer accepted. Where it can only be revoked and not suspended, say so before approval. Find out first what legitimately uses it.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "two-person",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "partly",
+   "rollback": "Reactivate it where it was only suspended. A revoked one is replaced with a new one for its owner.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "title": "Disable the stolen or planted key or token",
+   "verify": "A request using it is refused.",
+   "visible": true,
+   "visible_how": "The attacker's requests with it fail.",
+   "wave": 2
+  },
+  {
+   "action": "revoke-cloud-key",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1098.001",
+    "T1552.001",
+    "f3",
+    "f4",
+    "f7"
+   ],
+   "breaks": "Whatever legitimately used the key or token stops working.",
+   "do": "Deactivate or revoke the key or token so that it is no longer accepted. Where it can only be revoked and not suspended, say so before approval. Find out first what legitimately uses it.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "two-person",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "partly",
+   "rollback": "Reactivate it where it was only suspended. A revoked one is replaced with a new one for its owner.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "title": "Disable the stolen or planted key or token",
+   "verify": "A request using it is refused.",
+   "visible": true,
+   "visible_how": "The attacker's requests with it fail.",
+   "wave": 2
+  },
+  {
+   "action": "revoke-sessions",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "The user and anything running as the account must sign in again.",
+   "do": "End the sessions the account has and revoke what was issued to it that stays valid after a password change or a disabling, such as refresh tokens and application passwords. Note what cannot be revoked and when it expires.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "revoke-sessions@user:ci-bot",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to restore: whoever is entitled signs in again.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "user:ci-bot",
+   "title": "End the account's sessions and tokens",
+   "verify": "No session or token issued before this time is accepted.",
+   "visible": true,
+   "visible_how": "The attacker's live session ends.",
+   "wave": 2
+  },
+  {
+   "action": "block-endpoint",
+   "action_effect": "changes",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "network-admin",
+   "because": [
+    "f6"
+   ],
+   "breaks": "Whatever else used the same address or name.",
+   "do": "Block connections to this address or name wherever traffic leaves the environment and in name resolution, and log what is blocked. Check first that nothing of the organisation's own depends on it.",
+   "domain": "network",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f6": [
+     "S1:L1",
+     "S2:L1"
+    ]
+   },
+   "gate": "approve",
+   "group": "containment",
+   "held": false,
+   "how": null,
+   "id": "block-endpoint@endpoint:198.51.100.23",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Remove the block.",
+   "standing": "probable",
+   "status": "drafted",
+   "target": "endpoint:198.51.100.23",
+   "title": "Block the attacker's address or name",
+   "verify": "Connections to it are refused and logged.",
+   "visible": true,
+   "visible_how": "The attacker's traffic stops arriving.",
+   "wave": 2
+  },
+  {
+   "action": "restrict-resource",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:blast-radius",
+    "group:containment:done",
+    "open-responder-channel@incident",
+    "test-responder-access@incident"
+   ],
+   "approver": "cloud-admin",
+   "because": [
+    "T1552.001",
+    "f7"
+   ],
+   "breaks": "Applications and people that use the resource lose access.",
+   "do": "Narrow the network and access rules of the resource so that only responders can reach or change it, keeping the previous rules to restore. Do not stop or delete it.",
+   "domain": "cloud",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "two-person",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "restrict-resource@resource:ex-acct-4410",
+   "needs": [],
+   "phase": "contain",
+   "procedure": null,
+   "responses": {
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Restore the previous rules.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "resource:ex-acct-4410",
+   "title": "Cut off access to the resource",
+   "verify": "Access other than the responders' is refused.",
+   "visible": true,
+   "visible_how": "The attacker's access to the resource is refused.",
+   "wave": 4
+  },
+  {
+   "action": "remove-account",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:remove-account/examplecloud-account/unknown",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410",
+    "preserve-incident-logs@incident",
+    "restrict-resource@resource:ex-acct-4410",
+    "snapshot-resource@resource:ex-acct-4410"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "f3"
+   ],
+   "breaks": "Anything that signs in as this account.",
+   "do": "Remove the account and what was granted to it, after recording its memberships and rights. If it may be a legitimate account that was taken over, add that to the record instead.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ]
+   },
+   "gate": "two-person",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+   "needs": [],
+   "phase": "eradicate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "partly",
+   "rollback": "Recreate it from the record of it. Its credential and history are not brought back.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:account/svc-sync-2@ex-acct-4410",
+   "title": "Remove the account the attacker made",
+   "verify": "The account cannot sign in and holds no right.",
+   "visible": true,
+   "visible_how": "The attacker loses what was planted.",
+   "wave": 6
+  },
+  {
+   "action": "remove-cloud-identity",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "preserve-artefact@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "preserve-incident-logs@incident",
+    "restrict-resource@resource:ex-acct-4410",
+    "snapshot-resource@resource:ex-acct-4410"
+   ],
+   "approver": "cloud-admin",
+   "because": [
+    "f7"
+   ],
+   "breaks": "Anything that legitimately used it.",
+   "do": "Delete the key, token, role, identity or trust relationship the attacker made, after recording what it could reach. Restore what the attacker changed on existing ones.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "two-person",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "needs": [],
+   "phase": "eradicate",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "partly",
+   "rollback": "Create it again from the record of it, with new secrets.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "title": "Remove the key, identity, role or trust",
+   "verify": "It is not listed and a request using it is refused.",
+   "visible": true,
+   "visible_how": "The attacker loses what was planted.",
+   "wave": 6
+  },
+  {
+   "action": "remove-cloud-identity",
+   "action_effect": "changes",
+   "after": [
+    "approve-procedure@procedure:remove-cloud-identity/examplecloud-account/unknown",
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "preserve-artefact@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+    "preserve-incident-logs@incident",
+    "restrict-resource@resource:ex-acct-4410",
+    "snapshot-resource@resource:ex-acct-4410"
+   ],
+   "approver": "cloud-admin",
+   "because": [
+    "T1098.001",
+    "f4"
+   ],
+   "breaks": "Anything that legitimately used it.",
+   "do": "Delete the key, token, role, identity or trust relationship the attacker made, after recording what it could reach. Restore what the attacker changed on existing ones.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ]
+   },
+   "gate": "two-person",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "needs": [],
+   "phase": "eradicate",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "partly",
+   "rollback": "Create it again from the record of it, with new secrets.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "title": "Remove the key, identity, role or trust",
+   "verify": "It is not listed and a request using it is refused.",
+   "visible": true,
+   "visible_how": "The attacker loses what was planted.",
+   "wave": 6
+  },
+  {
+   "action": "reset-credential",
+   "action_effect": "changes",
+   "after": [
+    "decision:scope-settled",
+    "group:resets"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "Every use of the old credential stops, including services and saved sign-ins that were not known of.",
+   "do": "From the clean path, set a new credential for the account and end its sessions and tokens in the same window. Check its second factors and recovery details. For a service account, change it with its owner in every place that uses it.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "two-person",
+   "group": "resets",
+   "held": false,
+   "how": null,
+   "id": "reset-credential@user:ci-bot",
+   "needs": [
+    "A clean administrative path.",
+    "A way to give the new credential to its rightful holder."
+   ],
+   "phase": "eradicate",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "no",
+   "rollback": "",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "user:ci-bot",
+   "title": "Change the account's credential",
+   "verify": "The old credential and anything issued before the change are refused.",
+   "visible": true,
+   "visible_how": "The attacker's copy of the credential stops working.",
+   "wave": 7
+  },
+  {
+   "action": "verify-absent",
+   "action_effect": "read-only",
+   "after": [
+    "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+   ],
+   "approver": "forensics",
+   "because": [
+    "f3"
+   ],
+   "breaks": "",
+   "do": "Look again for the item, for what it started and for the same thing elsewhere, with the hunt for its technique where there is one. Look a second time after a restart or a sign-in.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:account/svc-sync-2@ex-acct-4410",
+   "title": "Verify the planted item is gone",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 7
+  },
+  {
+   "action": "verify-absent",
+   "action_effect": "read-only",
+   "after": [
+    "remove-cloud-identity@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"
+   ],
+   "approver": "forensics",
+   "because": [
+    "T1098.001",
+    "T1552.001",
+    "f3",
+    "f4",
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Look again for the item, for what it started and for the same thing elsewhere, with the hunt for its technique where there is one. Look a second time after a restart or a sign-in.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+   "title": "Verify the planted item is gone",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 7
+  },
+  {
+   "action": "verify-absent",
+   "action_effect": "read-only",
+   "after": [
+    "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410"
+   ],
+   "approver": "forensics",
+   "because": [
+    "T1098.001",
+    "T1552.001",
+    "f3",
+    "f4",
+    "f7"
+   ],
+   "breaks": "",
+   "do": "Look again for the item, for what it started and for the same thing elsewhere, with the hunt for its technique where there is one. Look a second time after a restart or a sign-in.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1098.001": [
+     "S2:L3"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f3": [
+     "S1:L4",
+     "S2:L2"
+    ],
+    "f4": [
+     "S1:L4",
+     "S2:L3"
+    ],
+    "f7": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {
+    "T1098.001": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+   "title": "Verify the planted item is gone",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 7
+  },
+  {
+   "action": "verify-credential-dead",
+   "action_effect": "read-only",
+   "after": [
+    "group:resets:done"
+   ],
+   "approver": "forensics",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "",
+   "do": "Check the sign-in records for any success with a credential, session or token from before the change.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "verify-credential-dead@user:ci-bot",
+   "needs": [],
+   "phase": "verify",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "user:ci-bot",
+   "title": "Verify the old credential is refused",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 9
+  },
+  {
+   "action": "enable-account",
+   "action_effect": "changes",
+   "after": [
+    "confirm-record@incident",
+    "decision:scope-settled",
+    "group:containment:done",
+    "verify-credential-dead@user:ci-bot"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "T1078.004",
+    "T1552.001",
+    "f1",
+    "f2"
+   ],
+   "breaks": "Nothing, unless the account is still held.",
+   "do": "Enable the account once its credential has been changed and that has been verified, with its rights reviewed.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "evidence": {
+    "T1078.004": [
+     "S2:L1"
+    ],
+    "T1552.001": [
+     "S1:L3"
+    ],
+    "f1": [
+     "S1:L2",
+     "S1:L3"
+    ],
+    "f2": [
+     "S1:L2",
+     "S2:L1"
+    ]
+   },
+   "gate": "approve",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "enable-account@user:ci-bot",
+   "needs": [],
+   "phase": "restore",
+   "procedure": null,
+   "responses": {
+    "T1078.004": "drafted",
+    "T1552.001": "drafted"
+   },
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Disable the account again.",
+   "standing": "confirmed",
+   "status": "drafted",
+   "target": "user:ci-bot",
+   "title": "Enable the account again",
+   "verify": "The rightful holder signs in with the new credential.",
+   "visible": false,
+   "visible_how": "",
+   "wave": 10
+  },
+  {
+   "action": "hand-over",
+   "action_effect": "read-only",
+   "after": [
+    "decision:notification",
+    "group:containment:done",
+    "restrict-resource@resource:ex-acct-4410",
+    "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+    "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+    "verify-credential-dead@user:ci-bot"
+   ],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Give what is still to be hunted, hardened and re-tested to those who own it, with the temporary measures still in force and who will lift or keep each.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "evidence": {},
+   "gate": "none",
+   "group": null,
+   "held": false,
+   "how": null,
+   "id": "hand-over@incident",
+   "needs": [],
+   "phase": "handover",
+   "procedure": null,
+   "responses": {},
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "standing": "suspected",
+   "status": "drafted",
+   "target": "incident",
+   "title": "Hand over what remains",
+   "verify": "",
+   "visible": false,
+   "visible_how": "",
+   "wave": 10
+  }
+ ],
+ "stop": [
+  {
+   "halts": "Every step not yet started.",
+   "then": "Add it to the record and plan again.",
+   "when": "A new compromised entity or technique is found."
+  },
+  {
+   "halts": "Everything that waits for it: it has not happened, so nothing it precedes starts.",
+   "then": "Add it to the record and plan again.",
+   "when": "A step is refused, dropped or fails, a containment step above all."
+  },
+  {
+   "halts": "Eradication, and a scope settled in one step is open again.",
+   "then": "Add it to the record and plan again.",
+   "when": "A hunt result shows spread: another machine, an account or an identity."
+  },
+  {
+   "halts": "Everything that waits for that step.",
+   "then": "Add it to the record and plan again.",
+   "when": "A verification fails."
+  },
+  {
+   "halts": "Resets, restores and every step through the affected plane.",
+   "then": "Add it to the record and plan again.",
+   "when": "The identity plane, the management plane or the backups are shown to be compromised."
+  },
+  {
+   "halts": "Eradication and restore.",
+   "then": "Add it to the record and plan again.",
+   "when": "The attacker is active after containment."
+  },
+  {
+   "halts": "That step and what waits for it.",
+   "then": "Add it to the record and plan again.",
+   "when": "A step breaks more than it said it would."
+  },
+  {
+   "halts": "Every step that depends on it.",
+   "then": "Add it to the record and plan again.",
+   "when": "A protected entity turns out to be compromised."
+  },
+  {
+   "halts": "Every step that waits for its approval.",
+   "then": "Research it again, then plan again.",
+   "when": "A researched procedure fails, its source changes or it is withdrawn."
+  }
+ ],
+ "strategy": "contain-first",
+ "unknowns": [
+  {
+   "id": "u:active_harm",
+   "matters_for": "active_harm",
+   "resolve": [],
+   "what": "no answer to active_harm"
+  },
+  {
+   "id": "u:backups_clean",
+   "matters_for": "backups_clean",
+   "resolve": [],
+   "what": "no answer to backups_clean"
+  },
+  {
+   "id": "u:data_left",
+   "matters_for": "data_left",
+   "resolve": [],
+   "what": "no answer to data_left"
+  },
+  {
+   "id": "u:management_plane_compromised",
+   "matters_for": "management_plane_compromised",
+   "resolve": [],
+   "what": "no answer to management_plane_compromised"
+  },
+  {
+   "id": "u:privileged_credential_exposed",
+   "matters_for": "privileged_credential_exposed",
+   "resolve": [],
+   "what": "no answer to privileged_credential_exposed"
+  }
+ ],
+ "unmet": [],
+ "untouched": [
+  {
+   "target": "file:/srv/build/deploy.env",
+   "why": "no finding says what it is"
+  }
+ ],
+ "version": "0.1.0"
+}

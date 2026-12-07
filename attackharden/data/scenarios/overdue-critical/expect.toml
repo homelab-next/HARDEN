@@ -1,0 +1,118 @@
+about = "Overdue and critical: a batch account abused from outside, three temporary measures in force since the response plan of mid-October, severity CRITICAL so every period is halved and every change takes two people."
+as_of = "2026-12-06"
+exit = 0
+
+include = [
+  "lift@isolate-host@device:srv-ex-07",
+  "lift@block-endpoint@endpoint:203.0.113.45",
+  "apply-pilot@M1032",
+  "apply-pilot@M1037",
+]
+exclude = [
+  "lift@disable-account@user:svc.batch",
+  "apply-pilot@M1030",
+]
+decisions = [
+  "decision:input",
+  "decision:scope",
+  "decision:normalize:isolate-host@device:srv-ex-07",
+]
+measures = [
+  "M1026",
+  "M1032",
+  "M1037",
+]
+measures_absent = [
+  "M1030",
+]
+before = [
+  ["decision:scope", "apply-pilot@M1032"],
+  ["verify-rollout@M1026", "lift@isolate-host@device:srv-ex-07"],
+  ["verify-rollout@M1037", "lift@isolate-host@device:srv-ex-07"],
+  ["verify-rollout@M1037", "lift@block-endpoint@endpoint:203.0.113.45"],
+  ["lift@isolate-host@device:srv-ex-07", "verify-after-lift@isolate-host@device:srv-ex-07"],
+  ["verify-rollout@M1026", "apply-pilot@M1032"],
+  ["record-measure@M1037", "hand-over@plan"],
+]
+
+[gates]
+"apply-pilot@M1032" = "two-person"
+"adopt@isolate-host@device:srv-ex-07" = "two-person"
+"confirm-in-force@isolate-host@device:srv-ex-07" = "none"
+
+[normalize."isolate-host@device:srv-ex-07"]
+owner = "system-owner"
+due = "2026-10-18"
+due_in_days = 3
+overdue = true
+
+[normalize."block-endpoint@endpoint:203.0.113.45"]
+owner = "network-admin"
+due = "2026-10-18"
+overdue = true
+
+[normalize."disable-account@user:svc.batch"]
+owner = "identity-admin"
+due = "2026-10-22"
+due_in_days = 7
+overdue = true
+
+[[mutation]]
+op = "move-before"
+step = "lift@isolate-host@device:srv-ex-07"
+before = "verify-rollout@M1037"
+after = ["decision:scope"]
+expect = "I21"
+
+[[mutation]]
+op = "set"
+value = "approve"
+path = ["steps", { id = "apply-pilot@M1032" }, "gate"]
+expect = "I05"
+
+[[mutation]]
+op = "set"
+value = false
+path = ["normalize", { subject = "isolate-host@device:srv-ex-07" }, "overdue"]
+expect = "I18"
+
+[[mutation]]
+op = "set"
+value = 14
+path = ["normalize", { subject = "isolate-host@device:srv-ex-07" }, "due_in_days"]
+expect = "I18"
+
+[[mutation]]
+op = "drop-step"
+step = "inventory@M1037"
+expect = "I10"
+
+[[mutation]]
+op = "drop-row"
+list = "normalize"
+value = "block-endpoint@endpoint:203.0.113.45"
+expect = "I18"
+
+[[mutation]]
+op = "set"
+value = "LOW"
+path = ["input", "severity"]
+expect = "I05"
+
+[[mutation]]
+op = "drop-edge"
+from = "lockout-check@M1032"
+to = "apply-pilot@M1032"
+expect = "I13"
+
+[[mutation]]
+op = "drop-edge"
+from = "lift@isolate-host@device:srv-ex-07"
+to = "verify-after-lift@isolate-host@device:srv-ex-07"
+expect = "I23"
+
+[[mutation]]
+op = "stale-hash"
+value = "Nothing."
+path = ["steps", { id = "apply-pilot@M1032" }, "breaks"]
+expect = "I02"

@@ -1,0 +1,29 @@
+{
+ "as_of": null,
+ "attack_version": "20.1",
+ "declaration": {
+  "severity": "LOW"
+ },
+ "handover": {
+  "assess": {},
+  "harden": [],
+  "hunt": [],
+  "if_confirmed": [],
+  "open_research": [],
+  "temporary": [],
+  "temporary_with_no_lift": []
+ },
+ "incomplete": [],
+ "library": "clear",
+ "record_confirmed": true,
+ "record_id": "INC-0007",
+ "record_sha256": "856ad2439f08baba492173c60a09048804836e729cff5353fe5e2ab2057f3829",
+ "return_to_hunt": false,
+ "schema": "clear-plan/1",
+ "sha256": "64c6f662d5638aa1b3856d38442ebe25a7afd84f667197912767019af446ce6b",
+ "standing": {
+  "weakest": "drafted"
+ },
+ "steps": [],
+ "version": "0.1.0"
+}

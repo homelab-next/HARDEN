@@ -19,7 +19,7 @@ from . import contract, intake, model, status
 from .library import DATA, Library
 from .model import SECTIONS, STATUSES, BadInput, UnknownId, UnknownPlatform, UnknownSection
 
-COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover")
+COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "scenarios")
 PLAN_CAP = 64_000_000
 HANDOVER_PARTS = ("assess", "clear", "hunt")
 ID_FORM = re.compile(r"M\d{4}")
@@ -281,8 +281,24 @@ def run_handover(library, args, private):
     return None, 0
 
 
+def run_scenarios(library, args, private):
+    from . import scenarios
+    found = scenarios.run_all(library)
+    failed = {name: lines for name, lines in found.items() if lines}
+    if args.json:
+        data = {"scenarios": [{"name": name, "failed": lines} for name, lines in found.items()]}
+        if failed:
+            return contract.failure("scenarios", "rejected", "a scenario fails", problems=[x for v in failed.values() for x in v], private=private), 1
+        return contract.answer("scenarios", data, private=private), 0
+    for name, lines in found.items():
+        print(f"{name}: " + ("ok" if not lines else "FAILED"))
+        for line in lines:
+            print(f"  {line}")
+    return None, 1 if failed else 0
+
+
 RUNNERS = {"get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check, "plan": run_plan,
-           "lint": run_lint, "handover": run_handover}
+           "lint": run_lint, "handover": run_handover, "scenarios": run_scenarios}
 
 
 def emit(document):
@@ -424,6 +440,7 @@ def parser(kind=argparse.ArgumentParser):
     checked = add("lint", "check a plan with the linter")
     checked.add_argument("plan")
     checked.add_argument("--from", dest="source", help="the response plan the plan was made from")
+    add("scenarios", "run every shipped scenario: its plan, its checks and its mutations")
     handed = add("handover", "one part of a plan's hand-over")
     handed.add_argument("plan")
     handed.add_argument("--to", choices=HANDOVER_PARTS, required=True)

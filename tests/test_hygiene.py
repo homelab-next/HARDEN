@@ -77,10 +77,13 @@ class Hygiene(unittest.TestCase):
 
     def test_no_command_shape_in_data_but_mitres_own_text(self):
         # data/attack/ is MITRE's text as it is: it holds command lines (icacls, chmod) and product names, and is
-        # served as information, never as a step. Everything else under data/ is ours and holds none.
+        # served as information, never as a step. The scenarios are inputs: an invented response plan holds the names of
+        # programs, and the hostile one plants command lines on purpose (its expect.toml names them to check they are
+        # withheld). Everything else under data/ is ours and holds none.
         hits = []
         for name, text in tracked():
-            if name.startswith("attackharden/data/") and not name.startswith("attackharden/data/attack/"):
+            if name.startswith("attackharden/data/") and not name.startswith(("attackharden/data/attack/",
+                                                                              "attackharden/data/scenarios/")):
                 for number, line in enumerate(text.splitlines(), 1):
                     if not line.lstrip().startswith("#") and checks.command_shape(line.split("=", 1)[-1]):
                         hits.append(f"{name}:{number}")
