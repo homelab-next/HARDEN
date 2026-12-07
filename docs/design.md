@@ -311,7 +311,13 @@ blocked until the plan is made again.
 | H24 | Nothing supplied relaxes anything: a context item, a binding or a model's text may add a decision, raise a gate, shorten a period or annotate, and nothing else (section 7) | a pack or a model talking a gate away |
 
 Twenty-four rules. H01 to H22 are rows of `rules/order.toml` (`id`, `kind`, `first`, `then`, `relate`, `when`,
-`why` beginning with the rule's number, `risk`); H23 and H24 are the engine's and the context reader's.
+`why` beginning with the rule's number, `risk`); H23 and H24 are the engine's and the context reader's. The data
+applies the rules that are one edge between two named kinds of step and make no cycle together; H08 to H11, H17, H20
+and H22 (more than one edge, a branch on a label, a choice by ID, an absence, a listing) and H23, H24 are `engine_held`
+in `order.toml`, held by code, their rows kept for the number, the reason and the risk. A test holds that every rule
+from H01 to H24 is one or the other.
+The classes table is `drafted` throughout: `rules.lockout_capable()` reads every drafted row that stands for a change as
+lock-out-capable (design 2.4), and a consumer that decides on lock-out asks it rather than reading the classes.
 
 ### 3.3 Decisions
 

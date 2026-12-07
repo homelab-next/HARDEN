@@ -1,8 +1,12 @@
 """The rules, the actions and the classes of the plan, read as data (design 3).
 
-Nothing here is a rule written in code: the order rules H01 to H22, the sixteen actions, the classes of the 44
-mitigations, the periods for a temporary measure, the roles and the severity words are files under the data folder.
-A file that fails its checks is `Rejected`, and nothing is planned from it. The engine's own rules (H23, H24) are not here.
+The order rules H01 to H22, the sixteen actions, the classes of the 44 mitigations, the periods for a temporary
+measure, the roles and the severity words are files under the data folder. Of the rules H01 to H24, the data applies
+those it can say as an edge between two named kinds of step (`applied`); the others (`engine_held`) are held by the
+engine, because they need more than one edge, an absence, a later-by-ID choice or a branch on a label; their rows in
+order.toml carry the number, the reason and the risk, and the engine says in each edge which rule it came from. Every
+rule is in one of the two lists, and none in both. A file that fails its checks is `Rejected`, and nothing is planned
+from it.
 """
 
 import re
@@ -12,7 +16,7 @@ from pathlib import Path
 
 from . import checks, contract
 from .library import DATA, ID, _folder, _regular, _row_problems
-from .model import CLASSES, EFFECTS, LOCKOUT, PHASES, REVERSIBLE, ROLES, SEVERITIES, Rejected
+from .model import ALONE, CLASSES, EFFECTS, LOCKOUT, PHASES, REVERSIBLE, ROLES, SEVERITIES, Rejected
 from .text import one_line
 
 Action = namedtuple("Action", "title kind phase classes effect reversible do verify rollback breaks")
@@ -117,7 +121,7 @@ class Rules:
     # order
 
     def _order(self, folder, classes, names, denied):
-        data, _ = _table(folder, "order.toml", ("author", "rule"), "rules")
+        data, _ = _table(folder, "order.toml", ("author", "rule", "engine_held"), "rules")
         rows = data.get("rule")
         if not isinstance(rows, list) or not rows:
             raise Rejected("rules: order.toml has no rules")
@@ -152,6 +156,20 @@ class Rules:
             if not row["why"].startswith(rid):
                 raise Rejected(f"{where}: why must begin with the rule's number")
             out.append({**row, "when": list(row["when"])})
+        held = data.get("engine_held")
+        if not (isinstance(held, list) and all(isinstance(h, str) and re.fullmatch(r"H\d\d", h) for h in held)
+                and len(set(held)) == len(held)):
+            raise Rejected("rules: order.toml: engine_held must be a list of rule numbers, each once")
+        every = {f"H{i:02d}" for i in range(1, 25)}
+        if not set(held) <= every:
+            raise Rejected("rules: order.toml: engine_held names a rule that is not one of H01 to H24")
+        # H23 and H24 have no row: the engine and the context reader hold them
+        if not {"H23", "H24"} <= set(held):
+            raise Rejected("rules: order.toml: H23 and H24 are the engine's and must be in engine_held")
+        self.engine_held = tuple(sorted(held))
+        self.applied = tuple(r["id"] for r in out if r["id"] not in held)
+        if set(self.applied) | set(held) != every:
+            raise Rejected("rules: order.toml: every rule from H01 to H24 is applied from a row or is engine_held")
         return tuple(out)
 
     # classes
@@ -168,11 +186,22 @@ class Rules:
         return {m: r for m, r in rows.items() if isinstance(m, str) and ID.fullmatch(m) and not _row_problems(r)}, author
 
     def classes(self, mid):
-        """(the classes, the approver) of a mitigation; with no sound row, the lock-out pair and the system owner."""
+        """(the classes, the approver) of a mitigation as written; with no sound row, the lock-out pair and the system
+        owner. For a decision about lock-out, ask `lockout_capable`: a row as written is only a draft."""
         row = self._classes.get(mid) if isinstance(mid, str) else None
         if row is None:
             return tuple(LOCKOUT), "system-owner"
         return tuple(row["classes"]), row["approver"]
+
+    def lockout_capable(self, mid):
+        """Whether a mitigation may lock people out, for the caution of a plan. A mitigation with no sound row is. A row
+        is `drafted` until a person has reviewed it (a status is never typed into the table), so a `drafted` row that
+        stands for a change counts as lock-out-capable whatever classes it names; only `people` and `no-measure`, which
+        make no change, do not."""
+        classes, _ = self.classes(mid)
+        if self.classes_status(mid) == "drafted":
+            return not set(classes) <= set(ALONE)
+        return bool(set(classes) & set(LOCKOUT))
 
     def classes_status(self, mid):
         """`drafted` for each row: a status is never typed into the table."""

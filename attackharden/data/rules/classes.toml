@@ -1,9 +1,11 @@
 # The class of each mitigation (design 2.4), and the role that approves its change.
 #
 # DRAFTED CONTENT. A model wrote every row; no person has reviewed any of them, and each row says `status = "drafted"`.
-# This table is content: it has an author and is reviewed like the rules. Until a person has reviewed it, a consumer
-# must treat a row as the lock-out pair (auth-path and network-path together), as it does a mitigation with no row,
-# an unknown class or a table that cannot be read. A class that is not lock-out-capable is a claim that the change
+# This table is content: it has an author and is reviewed like the rules. Until a person has reviewed it, a row is
+# lock-out-capable for caution: `rules.lockout_capable()` says so for every drafted row that stands for a change (not
+# `people` or `no-measure`), whatever its classes. `rules.classes()` still gives the row as written, so a consumer that
+# decides on lock-out must ask `lockout_capable`, not read the classes. A mitigation with no row, an unknown class or a
+# table that cannot be read is the lock-out pair. A class that is not lock-out-capable is a claim that the change
 # cannot lock people out, so it was given only where MITRE's own text for the mitigation names no change of access.
 author = "model:assistant"
 

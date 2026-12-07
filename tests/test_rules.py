@@ -173,3 +173,67 @@ class ThePeriods(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheDraftedCaution(unittest.TestCase):
+    def test_a_drafted_row_that_stands_for_a_change_is_lockout_capable(self):
+        self.assertEqual(RULES.classes("M1013")[0], ("maintenance",))
+        self.assertTrue(RULES.lockout_capable("M1013"))
+        for mid in ("M0000", "", None, 7):
+            self.assertTrue(RULES.lockout_capable(mid))
+
+    def test_a_row_that_makes_no_change_is_not(self):
+        table = tomllib.loads((DATA / "rules" / "classes.toml").read_text(encoding="utf-8"))["mitigation"]
+        for number, row in table.items():
+            if set(row["classes"]) <= {"people", "no-measure"}:
+                self.assertFalse(RULES.lockout_capable(number), number)
+            else:
+                self.assertTrue(RULES.lockout_capable(number), number)
+
+    def test_the_header_says_so(self):
+        text = (DATA / "rules" / "classes.toml").read_text(encoding="utf-8")
+        self.assertIn("lockout_capable", text)
+
+
+class TheRuleSplit(unittest.TestCase):
+    def test_every_rule_from_h01_to_h24_is_applied_from_data_or_declared_engine_held(self):
+        every = {f"H{i:02d}" for i in range(1, 25)}
+        self.assertEqual(set(RULES.applied) | set(RULES.engine_held), every)
+        self.assertFalse(set(RULES.applied) & set(RULES.engine_held))
+        self.assertTrue({"H23", "H24"} <= set(RULES.engine_held))
+        text = (DATA / "rules" / "order.toml").read_text(encoding="utf-8")
+        for rid in RULES.engine_held:
+            self.assertIn(rid, text)
+
+    def test_the_rows_applied_as_data_make_no_cycle(self):
+        actions = RULES.actions
+        def nodes(name):
+            if name == "any":
+                return set(actions) | {"decision:x"}
+            if name == "changing":
+                return {a for a, v in actions.items() if v.effect != "read-only"}
+            if name.startswith("decision:"):
+                return {name}
+            return {a for a, v in actions.items() if a == name or name in v.classes}
+        edges = set()
+        for row in RULES.order:
+            if row["id"] in RULES.applied:
+                edges |= {(a, b) for a in nodes(row["first"]) for b in nodes(row["then"]) if a != b}
+        state = {}
+        def visit(n):
+            state[n] = 1
+            for a, b in edges:
+                if a == n:
+                    self.assertNotEqual(state.get(b), 1, f"a cycle through {n} and {b}")
+                    if b not in state:
+                        visit(b)
+            state[n] = 2
+        for n in {a for a, _ in edges}:
+            if n not in state:
+                visit(n)
+
+    def test_an_order_file_that_hides_a_rule_is_refused(self):
+        with self.assertRaises(Rejected):
+            rules.load(edited("rules/order.toml", '"H22", "H23"', '"H22", "H99", "H23"'))
+        with self.assertRaises(Rejected):
+            rules.load(edited("rules/order.toml", ', "H23", "H24"]', ']'))

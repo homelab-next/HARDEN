@@ -2,7 +2,22 @@
 # first and then name a class of actions, an action, a decision (decision:<kind>), or one of the words any and changing.
 # relate is how the two steps are matched: same subject, covers (the target of a temporary measure is in the scope of the
 # measure), overlap (two scopes with a common entry) or plan (the whole plan). when lists conditions that must all hold.
+#
+# WHICH RULES THE DATA APPLIES. A row here is applied as data when it can be said as an edge from one named kind of step
+# to another, and the rows applied together make no cycle. These rows are applied from data: every rule except the ones
+# named in `engine_held`. The rules in `engine_held` are held by the engine, in code, and their rows keep the number, the
+# reason and the risk (an edge names the rule it comes from) but are NOT applied as written:
+#   H08  the rollout waits for two things, the pilot's verification and the decision (one row holds one edge)
+#   H09  one branch of two on the label: the rollback test where it can be undone, the decision where it cannot
+#   H10  "every change is followed by its own verification" pairs each change with its own; as one row it makes a cycle
+#   H11  the "later by ID" of two overlapping measures is a choice between two, and a row names no direction
+#   H17  it is an absence (no lift is planned where CLEAR lifts), not an order
+#   H20  it is a listing (nothing is planned), not an order
+#   H22  the hand-over follows every final verification, record step and decision: three kinds in one row
+#   H23, H24  the engine's and the context reader's (they have no row)
+# A test holds that every rule from H01 to H24 is applied from a row or is in `engine_held`, and never both.
 author = "model:assistant"
+engine_held = ["H08", "H09", "H10", "H11", "H17", "H20", "H22", "H23", "H24"]
 
 [[rule]]
 id = "H01"
