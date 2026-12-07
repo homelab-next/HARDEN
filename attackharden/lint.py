@@ -918,7 +918,16 @@ class _Lint:
             if roll not in self.step:
                 continue
             revers = [s for s in (self.step.get(roll), self.step.get(pilot)) if s]
-            irreversible = any(s.get("reversible") not in ("yes", "partly") for s in revers)
+            # below drafted nothing is written of whether the change can be undone: unknown reads `no`
+            unknown = self.real_rank(m) < STATUS_RANK["drafted"]
+            irreversible = unknown or any(s.get("reversible") not in ("yes", "partly") for s in revers)
+            if unknown:
+                for s in revers:
+                    if s.get("reversible") != "no":
+                        self.add("I15 %s is below drafted, so whether it can be undone is unknown and reads no; %s says %s"
+                                 % (m, s["id"], _q(s.get("reversible"))))
+                if test in self.step:
+                    self.add("I15 %s is below drafted, so it has no rollback test, and the plan has %s" % (m, test))
             if irreversible:
                 dec = "decision:irreversible:%s" % m
                 if pilot not in self.step or not self.before(dec, pilot):

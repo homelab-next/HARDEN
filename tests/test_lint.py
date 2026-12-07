@@ -165,8 +165,8 @@ def _cases():
         c("I07", "decision:input not before a change", lambda p: cut_out(p, "decision:input")),
         c("I08", "no decision:scope", lambda p: remove(p, "decision:scope")),
         c("I08", "decision:scope not before a change", lambda p: cut_out(p, "decision:scope")),
-        c("I09", "no content decision on a skeleton measure", lambda p: remove(p, "decision:content:" + M1)),
-        c("I09", "a content decision that is not before", lambda p: cut_out(p, "decision:content:" + M1)),
+        c("I09", "no content decision on a skeleton measure", lambda p: remove(p, "decision:content:" + M2)),
+        c("I09", "a content decision that is not before", lambda p: cut_out(p, "decision:content:" + M2)),
         c("I10", "no inventory", lambda p: remove(p, "inventory@" + M1), missing=True),
         c("I10", "an inventory that is late", lambda p: cut_out(p, "inventory@" + M1)),
         c("I11", "no baseline", lambda p: remove(p, "record-baseline@" + M1), missing=True),
@@ -180,6 +180,7 @@ def _cases():
         c("I14", "a rollout with no decision", lambda p: remove(p, "decision:rollout:" + M1)),
         c("I15", "no rollback test", lambda p: remove(p, "test-rollback@" + M1), missing=True),
         c("I15", "a rollback test that is late", lambda p: cut_out(p, "test-rollback@" + M1)),
+        c("I15", "a skeleton measure that says it can be undone", as_skeleton(M1)),
         c("I15", "irreversible with no decision", lambda p: remove(p, "decision:irreversible:" + M2)),
         c("I16", "no verification at all",
           lambda p: (remove(p, "verify-pilot@" + M1), remove(p, "verify-rollout@" + M1)), missing=True),
@@ -554,6 +555,76 @@ def wait(clear_step, wait_for):
     def change(p):
         next(e for e in p["handover"]["clear"] if e["clear_step"] == clear_step).update(wait_for=wait_for)
     return change
+
+
+def as_skeleton(m):
+    def change(p):
+        next(x for x in p["measures"] if x["mitigation"] == m).update(status="skeleton")
+        p["standing"].update(weakest="skeleton", counts={"skeleton": 2})
+    return change
+
+
+def as_irreversible(m, approver):
+    """What the planner does for a measure of unknown reversibility: no rollback test, a decision, `no` on the changes."""
+    def change(p):
+        remove(p, "test-rollback@" + m)
+        d = copy.deepcopy(decision(p, "decision:rollout:" + M2))
+        d.update(id="decision:irreversible:" + m, decider=approver, informed_by=["record-baseline@" + m], blocks=[])
+        p["decisions"].append(d)
+        add_edge(p, "record-baseline@" + m, d["id"])
+        add_edge(p, d["id"], "apply-pilot@" + m)
+        for a in ("apply-pilot", "apply-rollout"):
+            step(p, "%s@%s" % (a, m)).update(reversible="no", rollback="")
+        decision(p, "decision:rollout:" + m)["informed_by"] = ["verify-pilot@" + m]
+        for e in list(p["edges"]):
+            if e["from"] == "test-rollback@" + m or e["to"] == "test-rollback@" + m:
+                p["edges"].remove(e)
+        add_edge(p, "verify-pilot@" + m, "decision:rollout:" + m)
+    return change
+
+
+class Unknown(unittest.TestCase):
+    """B2-4: an unknown reversibility is `no`: a measure below drafted is never planned as one that can be undone."""
+
+    def test_a_skeleton_measure_that_claims_it_can_be_undone_is_refused(self):
+        plan = P.mutated(P.WHOLE, as_skeleton(M1))
+        lines = _lines("I15", plan)
+        self.assertTrue([x for x in lines if not isinstance(x, lint.Missing)], run(plan))
+        self.assertEqual(lint.verdict(run(plan)), "refused")
+
+    def test_the_same_measure_planned_as_irreversible_is_clean(self):
+        plan = P.mutated(P.WHOLE, lambda p: (as_skeleton(M1)(p), as_irreversible(M1, "identity-admin")(p)))
+        self.assertEqual(run(plan), [])
+
+    def test_a_skeleton_measure_with_a_rollback_test_is_refused(self):
+        plan = P.mutated(P.WHOLE, lambda p: clone(p, "test-rollback@" + M1, "test-rollback@" + M2, subject=M2,
+                                                  after=["verify-pilot@" + M2]))
+        self.assertTrue([x for x in _lines("I15", plan) if "test-rollback" in x], run(plan))
+
+    def test_a_skeleton_measure_whose_changes_read_yes_or_partly_is_refused(self):
+        for word in ("yes", "partly"):
+            for which in ("apply-pilot", "apply-rollout"):
+                with self.subTest(word=word, step=which):
+                    plan = P.mutated(P.WHOLE, set_("%s@%s" % (which, M2), reversible=word, rollback="Undo it"))
+                    self.assertTrue(_lines("I15", plan), run(plan))
+
+    def test_a_skeleton_measure_with_no_decision_before_its_pilot_is_refused(self):
+        plan = P.mutated(P.WHOLE, lambda p: drop_edge(p, "decision:irreversible:" + M2, "apply-pilot@" + M2))
+        self.assertTrue(_lines("I15", plan))
+
+    def test_the_library_says_what_content_is_drafted(self):
+        lines = _lines("I15", P.WHOLE, statuses={M1: "skeleton", M2: "skeleton"})
+        self.assertTrue(lines, "M1 claims drafted; the library does not give it")
+        self.assertEqual(_lines("I15", P.WHOLE, statuses={M1: "drafted", M2: "skeleton"}), [])
+
+    def test_a_drafted_measure_that_says_it_can_be_undone_keeps_its_test(self):
+        self.assertEqual(_lines("I15", P.WHOLE), [])
+        gone = P.mutated(P.WHOLE, lambda p: remove(p, "test-rollback@" + M1))
+        self.assertTrue([x for x in _lines("I15", gone) if isinstance(x, lint.Missing)])
+
+    def test_every_change_of_it_takes_two_people(self):
+        plan = P.mutated(P.WHOLE, lambda p: step(p, "apply-pilot@" + M2).update(gate="approve", second=None))
+        self.assertTrue(_lines("I05", plan))
 
 
 class Hold(unittest.TestCase):

@@ -167,8 +167,8 @@ def plus(days):
     return {3: "2026-12-09", 7: "2026-12-13", 14: "2026-12-20"}[days]
 
 
-def _measure(m, name, classes, where, steps):
-    return {"mitigation": m, "name": name, "classes": classes, "status": "skeleton", "techniques": ["T1021.001"],
+def _measure(m, name, classes, where, steps, status="skeleton"):
+    return {"mitigation": m, "name": name, "classes": classes, "status": status, "techniques": ["T1021.001"],
             "where": where, "weakness": "A weakness the response found.", "findings": [], "steps": steps,
             "ref": {"library": "harden", "id": m, "item_sha256": "a" * 64}}
 
@@ -201,7 +201,9 @@ def _base_top(measures, normalize, incomplete=(), clear_incomplete=0):
                   "attack_version": "20.1", "severity": "MODERATE", "return_to_hunt": False,
                   "clear_incomplete": clear_incomplete, "as_of": AS_OF, "clear_as_of": AS_OF},
         "content_sha256": "c" * 64, "rules_sha256": "d" * 64, "attack_version": "20.1",
-        "standing": {"weakest": "skeleton", "counts": {"skeleton": len(measures)}, "rules": "drafted"},
+        "standing": {"weakest": "skeleton" if any(m["status"] == "skeleton" for m in measures) else "drafted",
+                     "counts": {w: sum(m["status"] == w for m in measures) for w in ("skeleton", "drafted")
+                                if any(m["status"] == w for m in measures)}, "rules": "drafted"},
         "defaults": [], "incomplete": list(incomplete), "normalize": normalize, "measures": measures,
         "if_confirmed": [{"mitigation": "M1058", "name": "Restore", "techniques": ["T1486"], "where": [],
                           "weakness": "Maybe."}],
@@ -225,6 +227,8 @@ def whole(incomplete=False):
     s1, d1 = _lifecycle(M1, "identity-admin", "yes")
     s2, d2 = _lifecycle(M2, "network-admin", "no", after_measure=["verify-rollout@" + M1],
                         skip_inventory=incomplete, unhandled=incomplete)
+    for st in s1:
+        st["status"] = "drafted"  # M1's content is drafted and says it can be undone; M2's is a skeleton
     steps += s1 + s2
     decs += d1 + d2
     cover = {X1: [], X2: ["verify-rollout@" + M1], X3: ["verify-rollout@" + M2]}
@@ -249,7 +253,7 @@ def whole(incomplete=False):
             _row(X2, "identity-admin", "user:adm.kline", "disable-account", False, None, 14),
             _row(X3, "network-admin", "network:dmz", "block-egress", False, None, 14)]
     measures = [_measure(M1, "Multi-factor Authentication", ["auth-path"], ["user:adm.kline", "device:fs-02"],
-                         [s["id"] for s in s1]),
+                         [s["id"] for s in s1], status="drafted"),
                 _measure(M2, "Network Segmentation", ["network-path"], ["network:dmz", "device:fs-02"],
                          [s["id"] for s in s2])]
     rows = [{"target": M2, "decision": "decision:unhandled:" + M2, "lacks": "inventory@" + M2}] if incomplete else []
