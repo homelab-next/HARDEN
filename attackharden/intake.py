@@ -247,7 +247,7 @@ class _Reader:
             self.note("temporary: not a list, left out")
             return []
         texts = sorted({t for t in raw if isinstance(t, str)})
-        odd = [t for t in raw if not isinstance(t, str)]
+        odd = sorted({repr(t) for t in raw if not isinstance(t, str)})
         if len(texts) > ROW_CAP:
             self.note(f"temporary: {len(texts) - ROW_CAP} rows past the cap of {ROW_CAP} were not read")
             self.lack("temporary", "decision:scope", f"{len(texts) - ROW_CAP} temporary measures past the cap were not read")
@@ -279,7 +279,16 @@ class _Reader:
             if count[subjects[t][0]] > 1:
                 subjects[t] = (_x(t), True)
         rows = [self.temporary_row(t, subjects[t], by_id.get(t, []), listed and t not in kept, lifts) for t in texts]
-        for subject in sorted({_x("\x00" + repr(value)) for value in odd[:ROW_CAP]}):
+        if len(odd) > ROW_CAP:
+            self.note(f"temporary: {len(odd) - ROW_CAP} entries that are not texts, past the cap of {ROW_CAP}, were not read")
+            self.lack("temporary", "decision:scope", f"{len(odd) - ROW_CAP} temporary entries that are not texts were not read")
+        taken = {r["subject"] for r in rows}
+        for value in odd[:ROW_CAP]:                  # an entry that is no text has its own prefix, and never shares a subject
+            prefix = "\x01"
+            while _x(prefix + value) in taken:
+                prefix += "\x01"
+            subject = _x(prefix + value)
+            taken.add(subject)
             rows.append(self.temporary_row(None, (subject, True), [], False, lifts))
         return sorted(rows, key=lambda r: r["subject"])
 

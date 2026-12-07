@@ -6,6 +6,7 @@ import time
 import unittest
 
 from attackharden import contract, danger, intake, rules
+from attackharden.text import safe_subject
 from attackharden.library import DATA, Library
 from attackharden.model import BadInput
 
@@ -465,3 +466,24 @@ class Stability(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OddEntries(unittest.TestCase):
+    def doc(self, entries):
+        document = fresh()
+        document["handover"]["temporary"] = entries
+        return document
+
+    def test_a_text_and_a_non_text_entry_never_share_a_subject(self):
+        for entries in (["\x007", 7], [safe_subject("\x007"), 7]):
+            with self.subTest(entries=entries):
+                found = read(self.doc(entries))
+                subjects = [r["subject"] for r in found.temporary]
+                self.assertEqual(len(subjects), 2)
+                self.assertEqual(len(set(subjects)), 2)
+
+    def test_non_text_entries_past_the_cap_are_counted_and_made_incomplete(self):
+        found = read(self.doc(list(range(1500))))
+        self.assertEqual(len(found.temporary), intake.ROW_CAP)
+        self.assertTrue(any("500" in n for n in found.notes))
+        self.assertTrue(any(i["target"] == "temporary" for i in found.incomplete))
