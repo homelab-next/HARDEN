@@ -382,6 +382,11 @@ N reviews). **Then one full adversarial round** over the whole slice by three re
 (order, hostile input, privacy and determinism). The slice is called usable only when a round ends with nothing
 that changes a served plan.
 
+**Gate status (2026-12-07):** the documents and `tests/test_docs.py` are done and pass; the fuzz found two
+disagreements and both are fixed (`docs/notes.md`). The full adversarial round by three reviewers has NOT been held, so
+the slice is NOT called usable; the README says so in its first lines. This line is changed only by a round that ends
+with nothing that changes a served plan.
+
 ---
 
 ## Order, and what can run side by side

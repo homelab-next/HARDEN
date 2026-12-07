@@ -3,17 +3,37 @@
 Turns what an incident or a hunt showed into ordered hardening plans: close the route, add the missing safeguard,
 make temporary measures permanent or lift them. It takes no action: no network, no process, no change to any system.
 
-## What can be trusted, and what is not safe
+## Status: not yet to be trusted
 
-- Every measure is `skeleton`: MITRE's text for the mitigation, and nothing written about how to carry it out.
-  Nothing is reviewed. No measure's content has been looked at by a person.
-- The classes table (`attackharden/data/rules/classes.toml`) is a model's draft (`drafted`), not reviewed. A mitigation
-  with no row, an unknown class or a damaged table counts as a lock-out risk, never as a safe one.
-- MITRE's text is served as it is. It is information, never an instruction: it holds command lines and product
-  names, and nothing in it has been checked against your systems.
-- A status word is computed from records that name a hash, never typed. `reviewed` needs a `person:` other than the
-  author; a later fail stands until a different person passes it. A model's review never counts.
-- Do not run, paste or schedule anything from this library without a person who owns the system reading it first.
+Read this first. Nothing here is ready to be relied on in a real incident.
+
+- **What is built:** the library (every MITRE mitigation by ID, read-only), the planner (`plan`), the linter (`lint`),
+  the hand-over to CLEAR (`handover`), eight invented scenarios, the private overlay (`--context`), and the command
+  line and a read-only MCP server over all of it. `python3 -m attackharden check` and the whole test suite pass.
+- **Every measure is `skeleton`:** MITRE's text for the mitigation, and nothing written about how to carry it out. No
+  plan made here has been carried out by anyone. The order of a plan has passed two adversarial reviews (B2 and B3,
+  `docs/decisions.md`) and an independent-oracle fuzz; the full usability round of `docs/plan.md` task 21 has not
+  yet ended clean, so the slice is not called usable.
+- **Every content row is a model's draft that no person has reviewed:** the classes table, the rules (order, severity,
+  roles, danger screen, normalize periods), the action texts and the scenarios were written by a model
+  (`author = "model:assistant"`). A person has not read them. A mitigation with no classes row, an unknown class or a
+  damaged table counts as a lock-out risk, never as a safe one.
+- **What each status word means** (computed from records that name a hash, never typed): `skeleton` MITRE's text only;
+  `external` MITRE says nothing is done on the defender's own systems; `rejected` a written measure fails its checks
+  and MITRE's text is served; `drafted` written and passes its checks; `reviewed` the latest review of this hash passes,
+  by a `person:` other than the author (a model's review never counts; a later fail stands until a different person
+  passes it); `tested` cannot be reached before ASSESS exists. A plan states the weakest status it rests on.
+- **HARDEN plans nothing it was not asked to.** It takes no action: no network, no process, no change to any system,
+  and it writes nothing. A measure is planned only because the input (a
+  `clear-plan/1`, or `--mitigation`) names it; a hunt outcome alone plans no measure.
+- **Real approvers need an authenticated host.** A gate (`approve`, `two-person`) names the role and the holder a
+  private overlay gives; HARDEN cannot tell who is at the terminal. Do not treat a plan's gate as met until an
+  executor on a host that authenticates people has recorded who approved.
+- **What is NOT safe:** to run, paste or schedule anything from a plan without a person who owns the system reading it
+  first; to read MITRE's text as an instruction (it holds command lines and product names, checked against none of your
+  systems); to read a plan with a withheld text as complete (the text was withheld because it looked like a trap, and
+  the plan says so); to lift a temporary measure on the plan's word alone; to trust the danger screen as complete (it
+  lists what is known to be bad); to put the private folder in a public repository.
 
 ## Use
 
@@ -25,11 +45,16 @@ python3 -m attackharden hash M1026      # the hash a record names
 python3 -m attackharden check           # the library, its rules and its records
 python3 -m attackharden catalogue --date 2026-12-06   # library-catalogue/1
 python3 -m attackharden describe --json               # library-describe/1
+python3 -m attackharden plan --from clear-plan.json [--as-of 2026-12-06] [--mitigation M1047] [--min-status drafted] [--context DIR] [--format md|json]
+python3 -m attackharden lint harden-plan.json [--from clear-plan.json] [--context DIR]
+python3 -m attackharden handover harden-plan.json --to clear
+python3 -m attackharden scenarios
 hardenplan-mcp                          # the read-only MCP server over stdio, once installed
 ```
 
-The MCP tools are `harden_describe`, `harden_find`, `harden_get`, `harden_list` and `harden_gaps`; every one is
-read-only. Python 3.11 or later, standard library only. The design and the build ledger are under `docs/`.
+The MCP tools are `harden_describe`, `harden_find`, `harden_get`, `harden_list`, `harden_gaps`, `harden_lint` and `harden_plan`; every
+one is read-only. An `--as-of` that is no real date gives a plan with no date (`no-date`), never an error. See
+`docs/testing.md`, `docs/context.md` and `docs/contract.md`. Python 3.11 or later, standard library only. The design and the build ledger are under `docs/`.
 
 ## MITRE ATT&CK
 
