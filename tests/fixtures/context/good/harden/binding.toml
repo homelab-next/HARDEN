@@ -1,0 +1,20 @@
+# An invented binding for the tests: names, windows and people are made up.
+[measure.M1032]
+how = "Set the conditional-access policy EX-MFA-PILOT to require a second proof for the pilot group."
+window = "Saturdays 02:00 to 04:00 local time"
+
+[measure.M1026]
+how = "Remove the standing directory rights of the listed accounts, one group at a time."
+window = "Weekdays after 18:00"
+
+[[protected]]
+target = "user:adm.kline"
+
+[role.identity-admin]
+holder = "the identity team on call"
+
+[role.system-owner]
+holder = "the file-server owner"
+
+[normalize]
+days = 7

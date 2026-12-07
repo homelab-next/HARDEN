@@ -232,6 +232,13 @@ def write(text):
         binary.flush()
 
 
+def pack_of(args, library, screen):
+    """The pack of the folder the flag or FAMILY_PRIVATE_DIR names, or None where neither is given."""
+    from . import context
+    where = context.folder(getattr(args, "context", None), os.environ)
+    return None if where is None else context.read(where, library, screen)
+
+
 def run_plan(library, args, private):
     from . import danger, plan, render, rules, serve
     if args.as_of is not None and plan.day_number(args.as_of) is None:
@@ -239,8 +246,10 @@ def run_plan(library, args, private):
     if args.min_status not in STATUSES:
         raise ValueError(f"unknown status {args.min_status[:30]!r}; valid: {', '.join(STATUSES)}")
     raw = read_file(args.source, "response plan") if args.source is not None else None
-    made, lines, code = serve.build(raw, library, rules.load(library.data_dir), danger.load(library.data_dir),
-                                    as_of=args.as_of, min_status=args.min_status, mitigations=args.mitigation)
+    screen = danger.load(library.data_dir)
+    pack = pack_of(args, library, screen)
+    made, lines, code = serve.build(raw, library, rules.load(library.data_dir), screen, as_of=args.as_of,
+                                    min_status=args.min_status, mitigations=args.mitigation, context=pack)
     if code == 2:
         raise BadInput(lines[0])
     as_json = args.json or args.format == "json"
@@ -260,7 +269,14 @@ def run_lint(library, args, private):
     from . import serve
     plan = plan_document(read_file(args.plan, "plan"))
     clear = intake.parse(read_file(args.source, "response plan")) if args.source is not None else None
-    lines, verdict, _ = serve.check(plan, clear, library)
+    plain = None
+    if "context" in plan and args.source is not None:
+        # a plan with a pack is held against the plan the response plan gives without one, which is made here again
+        from . import danger, rules
+        plain = serve.build(read_file(args.source, "response plan"), library, rules.load(library.data_dir),
+                            danger.load(library.data_dir), as_of=plan.get("as_of") if isinstance(plan.get("as_of"), str) else None,
+                            min_status=plan.get("min_status") if plan.get("min_status") in STATUSES else "drafted")[0]
+    lines, verdict, _ = serve.check(plan, clear, library, plain=plain)
     code = {"clean": 0, "incomplete": 3, "refused": 1}[verdict]
     if args.json:
         if verdict == "refused":
@@ -408,6 +424,9 @@ def parser(kind=argparse.ArgumentParser):
         if name not in ("catalogue", "describe"):
             one.add_argument("--data", help="a data folder other than the package's")
             one.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
+            one.add_argument("--context", help="your one private folder (also FAMILY_PRIVATE_DIR): only its harden/ part "
+                                               "is read, by plan and lint; it adds caution and annotation and never "
+                                               "lowers a gate, a status or an order")
         else:
             one.add_argument("--json", action="store_true", required=True, help="as JSON")
         if name in ("catalogue", "describe"):

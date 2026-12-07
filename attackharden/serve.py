@@ -10,6 +10,7 @@ whole answer. A plan the planner could not make at all is a refusal too. Nothing
 import re
 import tomllib
 
+from . import context as overlay
 from . import intake, lint, plan
 from .graph import Cycle, Graph
 from .model import STOP, BadInput
@@ -26,11 +27,12 @@ def _classes(library):
         return None
 
 
-def check(document, parsed, library):
-    """(the lines as text, clean | incomplete | refused, the lines as the linter made them)."""
+def check(document, parsed, library, plain=None):
+    """(the lines as text, clean | incomplete | refused, the lines as the linter made them). `plain` is the plan made
+    without a pack, which a plan with a pack is held against (I31)."""
     statuses = {m: plan.status_of(library, m)[0] for m in library.ids()}
     lines = sorted(lint.problems(document, clear_plan=parsed, mitigations=set(library.ids()), classes=_classes(library),
-                                 statuses=statuses), key=str)
+                                 plain=plain, statuses=statuses), key=str)
     return [str(line) for line in lines], lint.verdict(lines), lines
 
 
@@ -84,7 +86,25 @@ def _waiting(document, missing):
 def build(raw, library, rules, screen, *, as_of=None, min_status="drafted", mitigations=(), context=None):
     """(the plan or None, the lines, the exit code): 0 a whole plan; 3 an incomplete plan; 1 a refusal, with no plan;
     2 input that cannot be read. `raw` is the bytes of the response plan, or None. Raises ValueError for a minimum
-    status that is no status word. `context` is the private overlay, which this reader does not use yet."""
+    status that is no status word. `context` is a context.Pack: the plan is made without it and served as it is where
+    that fails; with it the pack is laid over the plan and the result is checked, and held against the plan without it
+    (I31), before it is served. A pack's plan that fails is a refusal, never the plain plan under another name."""
+    served, lines, code = _serve(raw, library, rules, screen, as_of=as_of, min_status=min_status,
+                                 mitigations=mitigations)
+    if context is None or served is None:
+        return served, lines, code
+    try:
+        laid = overlay.lay(served, context, rules)
+    except Cycle as error:
+        return None, [f"the order of the plan with the context could not be made: {error}"], 1
+    found, verdict, _ = check(laid, intake.parse(raw) if raw is not None else None, library, plain=served)
+    if verdict == "refused" or (verdict == "incomplete" and not laid["incomplete"]):
+        return None, found, 1
+    return laid, found, code
+
+
+def _serve(raw, library, rules, screen, *, as_of, min_status, mitigations):
+    """build without a pack."""
     try:
         parsed = intake.parse(raw) if raw is not None else None
     except BadInput as error:
