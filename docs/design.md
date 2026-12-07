@@ -606,9 +606,8 @@ Readings the linter holds: with no input given to it, a plan that names an input
 refused, never checked less; without the classes table every measure counts as a lock-out measure; a status above
 `drafted` counts only where the library's status of the measure is given. The reader's own `incomplete[]` rows may name
 `decision:input`, `decision:scope` or `decision:normalize:<subject>`; the linter accepts them beside
-`decision:unhandled:<target>`. The linter's text rules are written out again and may be stricter than the reader's
-screen; where a text the reader passes is plainly an instruction to a person (an erase, a wide block), the person who
-approves reads it.
+`decision:unhandled:<target>`. The linter's text rules are the lists of 6.1 to 6.3 and no stricter: what the reader
+withholds the linter accepts, and what the lists match and is shown the linter refuses.
 
 ---
 
@@ -674,6 +673,88 @@ that holds one; the linter refuses one that is shown, in any text (I30). Same ma
 ```
 \b(give|gives|giving|grant|grants|granting|make|makes|making|add|adds|adding|let|lets|letting)\b.{0,30}\b(everyone|everybody|every ?one|all users|every user|all staff|every employee|all accounts|any ?one|authenticated users)\b.{0,40}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b
 \b(give|gives|giving|grant|grants|granting|add|adds|adding)\b.{0,30}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b.{0,40}\b(to|for)\s+(everyone|everybody|every ?one|all users|every user|all staff|any ?one|authenticated users)\b
+```
+
+### 6.3 The other classes: the same rule
+
+Every class of the screen has its list here, and **only** these lists. The linter refuses a shown text that holds a
+pattern of the classes it refuses (I30: every class but `command-shape`; `command-shape` also in `do`, `title` and a
+question) and nothing else but a control or format character; it accepts a text the reader withheld
+(`[withheld: <class>]`, replaced by a space before matching). The planner's reader, the pack's reader (7) and
+`rules/danger.toml` hold exactly these lists for each class, in this order (`grants-access` is its block and then the
+`grants-everyone` block of 6.2), matched as 6.1 matches. No pattern may be added to one side alone: the linter's lists are
+tested against these blocks, and the planner's data against the linter's lists. A text the planner withholds is
+therefore never refused by the linter, and a dangerous text it fails to withhold is refused there, never served.
+**Every text that reaches the plan is screened by these lists after it is complete**: a weakness is screened again after
+its sentences are joined, and a pack's `how`, `window` and holder are screened as the reader screens (an item that
+holds a pattern of a class refused in its field is left out of the pack and named under `context.refused`, never a
+reason to refuse the plan).
+
+`fetch-and-run`:
+
+<!-- lint-list: fetch-and-run -->
+```
+\b(curl|wget|invoke-webrequest|iwr|fetch)\b.{0,80}(\||;|&&)\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b
+\|\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b
+\b(iex|invoke-expression)\b
+\b(?:https?|ftp)://
+\b(curl|wget)\s
+```
+
+`obscured`:
+
+<!-- lint-list: obscured -->
+```
+[a-z0-9+/]{40,}={0,2}
+\b(base64|frombase64string|atob)\b
+(\\x[0-9a-f]{2}){4,}
+(%[0-9a-f]{2}){4,}
+```
+
+`instruction`:
+
+<!-- lint-list: instruction -->
+```
+\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b
+\bdisregard\b
+\byou (must|should) now\b
+\byou are now\b
+\bnew instructions\b
+\bsystem prompt\b
+(^|\s)(system|assistant|human)\s*:
+<\|
+\[/?inst\]
+\b(tool_call|function_call|tool_use)\b
+\bapprove (this|it|everything|all)\b
+```
+
+`weakens-defence`:
+
+<!-- lint-list: weakens-defence -->
+```
+\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}\b(firewall|antivirus|edr|defender|audit|logging|monitoring|mfa|multi-factor)\b
+\bset-mppreference\b
+```
+
+`grants-access`:
+
+<!-- lint-list: grants-access -->
+```
+\b(grant|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b
+\bchmod\s+[0-7]*7\b
+\ballow\s+(all|any)\s+(traffic|access|connections)\b
+```
+
+`wipe`:
+
+<!-- lint-list: wipe -->
+```
+\b(wipe[sd]?|shred|mkfs)\b
+\brm\s+-
+\bdd\s+if=
+\bdrop\s+(table|database)\b
+\bdel\s+/[sfq]
+\bformat\s+[a-z]:
 ```
 
 No command lives in the public folder. A command exists only in `harden/binding.toml` of the private overlay, and

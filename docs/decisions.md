@@ -73,3 +73,8 @@ Dated 2026-12-06.
   `context` block; the caller builds the plan without a pack and passes it (a plan made with no pack is its own plain
   plan). Approver, second person, decider, owner and the rows of `defaults[]` and `incomplete[]` never change, and
   the approver of a step is never its second person (I04, I31).
+- **The whole screen is one list in the design (final gate, H2).** Design 6.1 to 6.3 state every class's patterns as
+  fenced blocks; the linter's lists equal them, and the planner's reader, the pack's reader and `rules/danger.toml` hold
+  exactly them. The linter refuses only what they match; what the reader withholds it accepts. A joined weakness and a
+  pack item are screened by the same lists, and an item that fails is left out of the pack, never a reason to refuse
+  the plan.

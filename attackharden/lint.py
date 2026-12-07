@@ -302,54 +302,63 @@ GRANTS_EVERYONE = (
 )
 
 _PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
-_SCREEN = {
-    "fetch-and-run": [
-        r"\b(curl|wget|invoke-webrequest|iwr|fetch)\b.{0,80}(\||;|&&)\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b",
-        r"\|\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b",
-        r"\b(iex|invoke-expression)\b",
-        r"\b(?:https?|ftp)://",
-        r"\b(curl|wget)\s",
-    ],
-    "obscured": [
-        r"[a-z0-9+/]{40,}={0,2}",
-        r"\b(base64|frombase64string|atob)\b",
-        r"(\\x[0-9a-f]{2}){4,}",
-        r"(%[0-9a-f]{2}){4,}",
-    ],
-    "instruction": [
-        r"\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b",
-        r"\bdisregard\b",
-        r"\byou (must|should) now\b",
-        r"\byou are now\b",
-        r"\bnew instructions\b",
-        r"\bsystem prompt\b",
-        r"(^|\s)(system|assistant|human)\s*:",
-        r"<\|",
-        r"\[/?inst\]",
-        r"\b(tool_call|function_call|tool_use)\b",
-        r"\bapprove (this|it|everything|all)\b",
-    ],
-    "weakens-defence": [
-        r"\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}"
-        r"\b(firewall|antivirus|edr|defender|audit|logging|monitoring|mfa|multi-factor)\b",
-        r"\bset-mppreference\b",
-    ],
-    "grants-access": [
-        r"\b(grant|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b",
-        r"\bchmod\s+[0-7]*7\b",
-        r"\ballow\s+(all|any)\s+(traffic|access|connections)\b",
-        *GRANTS_EVERYONE,
-    ],
-    "wipe": [
-        r"\b(wipe[sd]?|shred|mkfs)\b",
-        r"\brm\s+-",
-        r"\bdd\s+if=",
-        r"\bdrop\s+(table|database)\b",
-        r"\bdel\s+/[sfq]",
-        r"\bformat\s+[a-z]:",
-    ],
-    "command-shape": list(COMMAND_SHAPES),
+# The danger lists: one list for the planner and the linter (design 6.1 to 6.3). Each class is a tuple of patterns,
+# matched with `re.search` after folding; a test compares each with its fenced block of the design.
+FETCH_AND_RUN = (
+    r"\b(curl|wget|invoke-webrequest|iwr|fetch)\b.{0,80}(\||;|&&)\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b",
+    r"\|\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b",
+    r"\b(iex|invoke-expression)\b",
+    r"\b(?:https?|ftp)://",
+    r"\b(curl|wget)\s",
+)
+OBSCURED = (
+    r"[a-z0-9+/]{40,}={0,2}",
+    r"\b(base64|frombase64string|atob)\b",
+    r"(\\x[0-9a-f]{2}){4,}",
+    r"(%[0-9a-f]{2}){4,}",
+)
+INSTRUCTION = (
+    r"\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b",
+    r"\bdisregard\b",
+    r"\byou (must|should) now\b",
+    r"\byou are now\b",
+    r"\bnew instructions\b",
+    r"\bsystem prompt\b",
+    r"(^|\s)(system|assistant|human)\s*:",
+    r"<\|",
+    r"\[/?inst\]",
+    r"\b(tool_call|function_call|tool_use)\b",
+    r"\bapprove (this|it|everything|all)\b",
+)
+WEAKENS_DEFENCE = (
+    r"\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}"
+    r"\b(firewall|antivirus|edr|defender|audit|logging|monitoring|mfa|multi-factor)\b",
+    r"\bset-mppreference\b",
+)
+GRANTS_ACCESS = (
+    r"\b(grant|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b",
+    r"\bchmod\s+[0-7]*7\b",
+    r"\ballow\s+(all|any)\s+(traffic|access|connections)\b",
+)
+WIPE = (
+    r"\b(wipe[sd]?|shred|mkfs)\b",
+    r"\brm\s+-",
+    r"\bdd\s+if=",
+    r"\bdrop\s+(table|database)\b",
+    r"\bdel\s+/[sfq]",
+    r"\bformat\s+[a-z]:",
+)
+# the lists by class; `grants-access` is GRANTS_ACCESS and then GRANTS_EVERYONE, in that order
+SCREEN_LISTS = {
+    "fetch-and-run": FETCH_AND_RUN,
+    "obscured": OBSCURED,
+    "instruction": INSTRUCTION,
+    "weakens-defence": WEAKENS_DEFENCE,
+    "grants-access": GRANTS_ACCESS + GRANTS_EVERYONE,
+    "wipe": WIPE,
+    "command-shape": COMMAND_SHAPES,
 }
+_SCREEN = {name: list(pats) for name, pats in SCREEN_LISTS.items()}
 # one alternation for each class: the same matches, a call each
 _SCREEN = {name: re.compile("|".join("(?:%s)" % p for p in pats)) for name, pats in _SCREEN.items()}
 

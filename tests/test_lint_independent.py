@@ -1,5 +1,6 @@
 """The linter is written apart: it imports only four modules and nothing of the package, and its words match the data."""
 import ast
+import re
 import tomllib
 import unittest
 from pathlib import Path
@@ -77,6 +78,21 @@ class Words(unittest.TestCase):
 
     def test_the_wording_of_giving_everyone_administrator_rights_is_the_designs_list_exactly(self):
         self.assertEqual(list(lint.GRANTS_EVERYONE), _design_block("grants-everyone"))
+
+    def test_every_class_of_the_screen_is_the_designs_list_exactly(self):
+        """H2: one list. The design states each class; the linter refuses only what its lists match."""
+        for name in ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe"):
+            self.assertEqual(list(lint.SCREEN_LISTS[name]) if name != "grants-access" else list(lint.GRANTS_ACCESS),
+                             _design_block(name), name)
+        self.assertEqual(list(lint.SCREEN_LISTS["grants-access"]),
+                         _design_block("grants-access") + _design_block("grants-everyone"))
+        self.assertEqual(list(lint.SCREEN_LISTS["command-shape"]), _design_block("command-shape"))
+        self.assertEqual(set(lint.SCREEN_LISTS), set(lint.DANGER_CLASSES))
+
+    def test_the_design_has_no_list_the_linter_lacks(self):
+        text = DESIGN.read_text(encoding="utf-8")
+        marks = set(re.findall(r"<!-- lint-list: ([a-z-]+) -->", text))
+        self.assertEqual(marks, set(lint.SCREEN_LISTS) | {"grants-everyone"})
 
     def test_mitigation_classes(self):
         data = _toml(DATA / "rules" / "classes.toml")

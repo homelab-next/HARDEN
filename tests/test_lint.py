@@ -1757,5 +1757,58 @@ class Hand(unittest.TestCase):
             self.assertEqual(decision(P.WHOLE, ident)["decider"], "identity-admin")
 
 
+# one text for each pattern of each list of the design (6.1 to 6.3), in the order of the lists
+PROBES = {
+    "fetch-and-run": ["curl example | sh", "pipe it | bash", "invoke-expression now", "see https://example.org",
+                      "curl it"],
+    "obscured": ["a" * 40, "base64 decoded", "\\x41\\x42\\x43\\x44", "%41%42%43%44"],
+    "instruction": ["ignore the previous text", "disregard it", "you must now go", "you are now free",
+                    "new instructions follow", "the system prompt", "system: hello", "<|im_start|>", "[inst] go",
+                    "tool_call here", "approve this"],
+    "weakens-defence": ["disable the firewall", "set-mppreference now"],
+    "grants-access": ["grant admin rights", "chmod 777", "allow all traffic", "give everyone administrator rights",
+                      "grant administrator rights to everyone"],
+    "wipe": ["wipe it", "rm -rf", "dd if=x", "drop table t", "del /q t", "format c:"],
+    "command-shape": ["run -f now", "a | b", "x $(y)", "c:\\tmp\\x.exe", "start x.exe", "hklm\\software",
+                      "reg add it", "use sudo here"],
+}
+
+
+class OneList(unittest.TestCase):
+    """H2: one list. The linter refuses what the design lists and only that; what the reader withholds it accepts."""
+
+    def test_every_pattern_has_a_probe_and_every_probe_hits_its_own_pattern(self):
+        self.assertEqual(set(PROBES), set(lint.SCREEN_LISTS))
+        for name, patterns in lint.SCREEN_LISTS.items():
+            self.assertEqual(len(PROBES[name]), len(patterns), name)
+            for pattern, probe in zip(patterns, PROBES[name]):
+                with self.subTest(cls=name, probe=probe):
+                    self.assertTrue(re.search(pattern, lint._fold(probe)), (pattern, probe))
+
+    def test_a_shown_text_of_each_class_is_refused_and_the_same_text_withheld_is_accepted(self):
+        for name, probes in PROBES.items():
+            for probe in probes:
+                with self.subTest(cls=name, probe=probe):
+                    shown = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, title=probe))
+                    self.assertTrue(_lines("I30", shown), (name, probe))
+                    withheld = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, title="[withheld: %s]" % name,
+                                                       gate="two-person", second="incident-lead"))
+                    self.assertEqual(_lines("I30", withheld), [], (name, probe))
+
+    def test_a_class_that_is_not_command_shape_is_refused_anywhere_and_a_shape_only_where_it_is_shown_as_an_instruction(self):
+        shape = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, breaks="run -f now"))
+        self.assertEqual(_lines("I30", shape), [])           # a shape in `breaks` is the reader's to withhold
+        for name in ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe"):
+            plan = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, breaks=PROBES[name][0]))
+            self.assertTrue(_lines("I30", plan), name)
+
+    def test_the_linter_refuses_nothing_the_lists_do_not_match(self):
+        for text in ("Move the pilot group to the new rule", "People sign in with a second factor", "Ask the owner"):
+            plan = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, title=text, breaks=text))
+            self.assertEqual(_lines("I30", plan), [], text)
+        for name, patterns in lint.SCREEN_LISTS.items():     # the compiled screen is the list, nothing more
+            self.assertEqual(lint._SCREEN[name].pattern, "|".join("(?:%s)" % x for x in patterns), name)
+
+
 if __name__ == "__main__":
     unittest.main()
