@@ -385,6 +385,32 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(run(P.WHOLE), [])
 
 
+class Order(unittest.TestCase):
+    """L3: the order inside a measure's lifecycle, not only that each step is somewhere before the rollout."""
+
+    def test_the_three_wrong_orders_are_refused(self):
+        def verify_first(p):
+            drop_edge(p, "apply-pilot@" + M1, "verify-pilot@" + M1)
+            add_edge(p, "verify-pilot@" + M1, "apply-pilot@" + M1)
+            add_edge(p, "apply-pilot@" + M1, "decision:rollout:" + M1)
+
+        def test_first(p):
+            drop_edge(p, "verify-pilot@" + M1, "test-rollback@" + M1)
+            add_edge(p, "test-rollback@" + M1, "apply-pilot@" + M1)
+
+        def uninformed(p):
+            for a in ("verify-pilot@" + M1, "test-rollback@" + M1):
+                drop_edge(p, a, "decision:rollout:" + M1)
+                add_edge(p, a, "apply-rollout@" + M1)
+            add_edge(p, "inventory@" + M1, "decision:rollout:" + M1)
+
+        for name, change in (("verify before the pilot", verify_first), ("rollback test before the pilot", test_first),
+                             ("a rollout decision informed by nothing", uninformed)):
+            with self.subTest(order=name):
+                lines = _lines("I14", P.mutated(P.WHOLE, change))
+                self.assertTrue([x for x in lines if not isinstance(x, lint.Missing)], lines)
+
+
 class Incomplete(unittest.TestCase):
     def test_a_missing_listed_with_its_decision_is_incomplete(self):
         self.assertEqual(lint.verdict(run(P.INCOMPLETE)), "incomplete")

@@ -785,6 +785,15 @@ class _Lint:
             for need in (_sid("apply-pilot", m), _sid("verify-pilot", m), "decision:rollout:%s" % m):
                 if not self.before(need, roll):
                     self.add("I14 %s is not before %s" % (need, roll))
+            pilot, ver, test = _sid("apply-pilot", m), _sid("verify-pilot", m), _sid("test-rollback", m)
+            dec = "decision:rollout:%s" % m
+            # the order inside the lifecycle: pilot, its verification, the rollback test, the person's decision
+            pairs = [(pilot, ver), (ver, dec)]
+            if test in self.step:
+                pairs += [(pilot, test), (test, dec)]
+            for first, then in pairs:
+                if first in self.nodes and then in self.nodes and not self.before(first, then):
+                    self.add("I14 %s is not before %s" % (first, then))
 
     def i15(self):
         for m in self.ms:
