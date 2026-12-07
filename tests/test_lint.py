@@ -217,6 +217,8 @@ def _cases():
           lambda p: drop_edge(p, "verify-rollout@" + M1, "lift@" + X2)),
         c("I21", "a host dropped from a scope", lambda p: p["measures"][0].update(where=["user:adm.kline"])),
         c("I22", "a lift of CLEAR's that waits for only one covering measure", wait(X1, ["verify-rollout@" + M1])),
+        c("I22", "candidates that are not the covering measures", row(X1, candidates=[])),
+        c("I22", "no stop condition beside a hold", lambda p: p.update(stop=[P.WHOLE["stop"][0]])),
         c("I22", "a second lift", lambda p: clone(p, "lift@" + X2, "lift@" + X2)),
         c("I22", "a lift where clear_lifts is true",
           lambda p: clone(p, "lift@" + X2, "lift@" + X1, subject=X1)),
@@ -653,14 +655,17 @@ def relaxed(m):
 class Reviewed(unittest.TestCase):
     """B2-5: a classes row that a person has not reviewed reads as the lock-out pair."""
 
-    def test_a_reviewed_row_is_read_as_it_says(self):
+    def test_a_typed_status_relaxes_nothing(self):
+        """B3-9: a status is never typed; the word `reviewed` on a row changes no reading."""
         plan = P.mutated(P.WHOLE, relaxed(M1))
         lines = run(plan, classes=table(M1, ["maintenance"], "reviewed"))
-        self.assertEqual([x for x in lines if x[:3] in ("I05", "I13", "I17")], [], lines)
+        self.assertTrue([x for x in lines if x.startswith("I13") and isinstance(x, lint.Missing)], lines)
+        self.assertTrue([x for x in lines if x.startswith("I05")], lines)
+        self.assertEqual(lint.verdict(lines), "refused")
 
     def test_every_other_row_reads_as_the_pair(self):
         plan = P.mutated(P.WHOLE, relaxed(M1))
-        for status in ("drafted", "tested", "skeleton", "", None, 7):
+        for status in ("reviewed", "drafted", "tested", "skeleton", "", None, 7):
             with self.subTest(status=status):
                 lines = run(plan, classes=table(M1, ["maintenance"], status))
                 self.assertTrue([x for x in lines if x.startswith("I13") and isinstance(x, lint.Missing)], lines)
@@ -694,7 +699,8 @@ class Hold(unittest.TestCase):
                 self.assertEqual(lint.verdict(run(P.mutated(P.WHOLE, change))), "refused")
 
     def test_a_lift_of_clear_with_no_covering_measure_waits_for_nothing(self):
-        plan = P.mutated(P.WHOLE, lambda p: [m.update(where=["user:adm.kline"]) for m in p["measures"]])
+        plan = P.mutated(P.WHOLE, lambda p: ([m.update(where=["user:adm.kline"]) for m in p["measures"]],
+                                             P.recandidate(p)))
         plan = P.mutated(plan, wait(X1, []))
         self.assertEqual([x for x in _lines("I22", plan)], [])
 
@@ -710,6 +716,106 @@ class Hold(unittest.TestCase):
     def test_harden_plans_no_lift_of_its_own_for_it(self):
         plan = P.mutated(P.WHOLE, lambda p: clone(p, "lift@" + X2, "lift@" + X1, subject=X1))
         self.assertTrue(_lines("I22", plan))
+
+
+ENABLE_X2 = "enable-account@user:adm.kline"
+
+
+def clear_lifts_x2(c):
+    """The input as CLEAR makes it with no list of what it does not lift: a lift step stands for the account."""
+    c["handover"].pop("temporary_with_no_lift")
+    c["steps"].append({"id": ENABLE_X2, "action": "enable-account", "target": "user:adm.kline",
+                       "title": "Enable the account", "action_effect": "changes", "reversible": "yes",
+                       "approver": "identity-admin", "gate": "two-person"})
+
+
+def lifted_by_clear_x2(p):
+    """The plan as the reader makes it from that input: CLEAR lifts X2, so no lift of HARDEN's and a hold."""
+    row(X2, clear_lifts=True, clear_lift=ENABLE_X2)(p)
+    for a in ("lift", "verify-after-lift"):
+        remove(p, "%s@%s" % (a, X2))
+    decision(p, "decision:normalize:" + X2)["options"] = [
+        {"answer": a, "means": "means " + a, "unblocks": []} for a in ("lifted-by-clear", "make-permanent", "keep")]
+    p["handover"]["clear"][1].update(clear_lifts=True, clear_lift=ENABLE_X2, wait_for=["verify-rollout@" + M1])
+
+
+class ClearLifts(unittest.TestCase):
+    """B3-3: CLEAR's lift is read from its steps where there is no list, and the hold names what it waits for."""
+
+    def test_with_no_list_a_lift_step_of_clear_means_clear_lifts(self):
+        clear = with_clear(clear_lifts_x2)
+        plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                              lifted_by_clear_x2(p)))
+        self.assertEqual(run(plan, clear_plan=clear), [])
+
+    def test_a_second_lift_where_the_step_says_clear_lifts_is_refused(self):
+        clear = with_clear(clear_lifts_x2)
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        lines = _lines("I22", plan, clear_plan=clear)
+        self.assertTrue([x for x in lines if "clear_lifts" in x], lines)
+        planned_too = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                                     lifted_by_clear_x2(p),
+                                                     clone(p, "lift@" + X3, "lift@" + X2, subject=X2)))
+        self.assertTrue(_lines("I22", planned_too, clear_plan=clear))
+
+    def test_with_no_list_and_no_lift_step_clear_does_not_lift(self):
+        clear = with_clear(lambda c: c["handover"].pop("temporary_with_no_lift"))
+        plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
+                                              row(X1, clear_lifts=False, clear_lift=None)(p)))
+        self.assertTrue([x for x in _lines("I22", plan, clear_plan=clear) if "clear_lifts of the row" in x])
+
+    def test_a_shared_step_id_takes_the_union_of_its_targets(self):
+        other = {"id": X1, "action": "isolate-host", "target": "network:dmz", "title": "Isolate it elsewhere",
+                 "action_effect": "changes", "reversible": "yes", "approver": "incident-lead", "gate": "approve"}
+        listed = {"target": X1, "decision": "decision:normalize:" + X1, "lacks": "more than one different step has that ID"}
+
+        def narrow(p):
+            """M2 covers only the zone: X1's two targets (the file server, the zone) are then held by M1 and by M2."""
+            p["measures"][1].update(where=["network:dmz"])
+
+        both = ["verify-rollout@" + M2, "verify-rollout@" + M1]
+        clear2 = with_clear(lambda c: (c["steps"].append(other), c["handover"]["harden"][1].update(where=["network:dmz"])))
+        plan = P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear2["sha256"]), narrow(p),
+                                              row(X1, target="", candidates=[M2, M1])(p), p.update(incomplete=[listed]),
+                                              wait(X1, both)(p)))
+        lines = run(plan, clear_plan=clear2)
+        self.assertEqual([x for x in lines if not isinstance(x, lint.Missing)], [], lines)
+        short = P.mutated(plan, lambda p: wait(X1, ["verify-rollout@" + M1])(p))
+        self.assertTrue(_lines("I22", short, clear_plan=clear2))
+        fewer = P.mutated(plan, row(X1, candidates=[M1]))
+        self.assertTrue(_lines("I22", fewer, clear_plan=clear2))
+
+    def test_the_candidates_are_the_measures_that_cover_the_target(self):
+        for what, candidates in (("none", []), ("one of two", [M1]), ("unsorted", [M1, M2]), ("a stranger", [M2, M1, "M1017"])):
+            with self.subTest(candidates=what):
+                self.assertTrue(_lines("I22", P.mutated(P.WHOLE, row(X1, candidates=candidates))))
+
+    def test_an_empty_scope_covers_every_target(self):
+        def open_scope(p):
+            p["measures"][1].update(where=[])
+            P.recandidate(p)
+            add_edge(p, "verify-rollout@" + M2, "lift@" + X2)
+            P.rewave(p)
+        plan = P.mutated(P.WHOLE, open_scope)
+        clear = with_clear(lambda c: c["handover"]["harden"][1].update(where=[]))
+        plan = P.mutated(plan, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        self.assertEqual(run(plan, clear_plan=clear), [])
+        no_wait = P.mutated(plan, lambda p: drop_edge(p, "verify-rollout@" + M2, "lift@" + X2))
+        self.assertTrue(_lines("I21", no_wait, clear_plan=clear))
+        no_hold = P.mutated(plan, wait(X1, ["verify-rollout@" + M1]))
+        self.assertTrue(_lines("I22", no_hold, clear_plan=clear))
+
+    def test_the_stop_condition_stands_beside_a_hold(self):
+        for what, stop in (("none", []), ("another when", [{**P.STOP_WAIT, "when": "something else"}]),
+                           ("another then", [{**P.STOP_WAIT, "then": "carry on"}])):
+            with self.subTest(stop=what):
+                lines = _lines("I22", P.mutated(P.WHOLE, lambda p, s=stop: p.update(stop=s)))
+                self.assertTrue([x for x in lines if "stop condition" in x], lines)
+
+    def test_no_stop_condition_is_needed_where_nothing_is_waited_for(self):
+        plan = P.mutated(P.WHOLE, lambda p: ([m.update(where=["user:adm.kline"]) for m in p["measures"]],
+                                             P.recandidate(p), wait(X1, [])(p), p.update(stop=[])))
+        self.assertEqual(_lines("I22", plan), [])
 
 
 def dated(as_of, theirs, rows):
@@ -805,7 +911,7 @@ def cosmetic(plan):
         for o in d["options"]:
             o["means"] = "settled earlier"
     if plan.get("stop"):
-        plan["stop"] = [{"when": "nothing is wrong", "halts": "nothing", "then": "carry on"}]
+        plan["stop"] = [{"when": "nothing is wrong", "halts": "nothing", "then": "carry on"}, dict(P.STOP_WAIT)]
     for key in ("steps", "decisions", "edges", "normalize", "measures"):
         plan[key].reverse()
 
@@ -841,7 +947,7 @@ class Combined(unittest.TestCase):
 
     def test_a_break_dressed_up_is_still_refused(self):
         for inv, name, change, base, reseal, args in _cases():
-            if inv in ("I30",) or name in ("a text of 5000 characters", "a step twice"):
+            if inv in ("I30",) or name in ("a text of 5000 characters", "a step twice", "no stop condition beside a hold"):
                 continue
             with self.subTest(inv=inv, what=name):
                 args = dict(args)
@@ -1084,7 +1190,7 @@ class Honest(unittest.TestCase):
         clear = with_clear(lambda c: c["handover"]["harden"][1].update(where=every))
         plan = P.mutated(base, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
                                           p["measures"][1].update(where=plan_where(every)),
-                                          wait(X1, ["verify-rollout@" + M1])(p)))
+                                          P.recandidate(p), wait(X1, ["verify-rollout@" + M1])(p)))
         return run(plan, clear_plan=clear, **more)
 
     def test_a_wide_scope_is_planned_whole(self):

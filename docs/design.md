@@ -102,9 +102,12 @@ What the outline and the contract notes expected and CLEAR does not emit:
 - no `library` key or reference shape on a `harden[]` row.
 
 HARDEN fits what is there. Whether CLEAR lifts a temporary step `X` is read from the two lists: `clear_lifts` is
-true when `X` is in `temporary` and not in `temporary_with_no_lift`. Where `temporary_with_no_lift` is absent or not
-a list, no measure counts as lifted by CLEAR (default `no-lift-list`): HARDEN's own lift stands behind a decision,
-two people and H16, so this is the reading that hides nothing. **Which** step lifts it cannot be read from the order:
+true when `X` is in `temporary` and not in `temporary_with_no_lift`. **Where `temporary_with_no_lift` is absent or not
+a list** (owner ruling, 2026-12-07; default `no-lift-list`), the reader looks at the steps instead: `clear_lifts` is
+true when it finds a CLEAR lift step for the target (a step of `steps[]` whose `action` is in `clear_lift_actions`
+and whose `target` is a target of `X`; for a shared step ID, 1.2, any of the targets), else false. Where it is true
+HARDEN plans **no second lift** (H17) and the row's `wait_for` holds CLEAR's (3.3); the default text says that the
+list was absent and the lift step was found. **Which** step lifts it cannot be read from the order:
 measured on five of CLEAR's scenarios, the steps that follow a temporary step on its target are several (verify,
 rebuild, lift, return) or none. `clear_lift` is therefore the one step of the same `target` whose `action` is in
 `rules/normalize.toml` `clear_lift_actions` (`lift-isolation`, `enable-account`, `lift-restriction`: CLEAR's three
@@ -155,8 +158,13 @@ it is kept as the subject of a normalize step when it matches `[A-Za-z0-9][A-Za-
 subject is `x-` and the first 16 hex digits of the SHA-256 of its text. Equal texts are one measure. Two different
 texts that give one subject both take the `x-` form.
 
+**A shared step ID and its targets.** Where two different steps of the input have one ID, the row has `target = ""`
+and every rule that reads "the target of the row" reads the **union** of the targets of all the steps with that ID
+(each in its own form and in its `x-` form). That union is what `candidates`, `wait_for`, H16 (I21) and the lift step
+of CLEAR's (above) are computed from.
+
 **Limits, and what is said when they bite.** The reader keeps at most `TEMPORARY_CAP = 1000` normalize rows and
-`WHERE_CAP = 5000` hosts in one measure's `where` (other lists keep ITEM_CAP = 200). Past the first, an
+`WHERE_CAP = 5000` hosts in one measure's merged `where` (section 1.4; other lists keep ITEM_CAP = 200). Past the first, an
 `incomplete[]` row `target = "temporary"` with `decision = "decision:scope"`; past the second, an `incomplete[]` row
 `target = M` (the measure) with `lacks = "scope"` and `decision:unhandled:M` before the measure's changing steps. A
 text entry past the cap and an entry of `temporary` that is not text are counted in the same note, never dropped
@@ -274,7 +282,8 @@ states the same properties again in code and must pass before a plan is served.*
    A step is an action on a subject: `<action>@<subject>` (`apply-pilot@M1032`, `lift@block-endpoint@endpoint:…`).
    No normalize action shares a name with a lifecycle action, so IDs cannot collide.
 3. **Apply the rules** of `rules/order.toml`: `before` (with `relate`: `same` subject, `covers` — a measure whose
-   `where` holds the temporary measure's target —, `overlap` — two measures with a common `where` entry, or either
+   `where` holds the temporary measure's target, or whose `where` is empty (an empty scope covers every target, for H16
+   as for H11; owner ruling 2026-12-07) —, `overlap` — two measures with a common `where` entry, or either
    with none —, or `plan`), and `gate` (a decision before a class of steps when a condition holds).
 4. **Layer.** A cycle is an error naming the rules. Longest-path layering gives a `wave`; in a wave the order is by
    phase, then ID.
@@ -361,13 +370,20 @@ takes over, then lift), `lift`, `keep` (in force, with the owner and a new date)
 cover the target (those whose `where` holds it); an empty list is said in the question ("no measure of this plan
 replaces it"), and then `replace` is not offered.
 
-**Where CLEAR lifts it** (owner ruling, 2026-12-06: H16 against H17). HARDEN plans no lift of its own (H17), but a
-lift by CLEAR on CLEAR's schedule could open the route again before what replaces the measure is verified. So the
-row of a temporary measure that CLEAR lifts and that has candidates is asked to wait: its entry in
-`handover.clear[]` has `wait_for`, the sorted list of `verify-rollout@M` for each candidate `M` (empty where CLEAR does
-not lift it, or nothing covers it), and the question of `decision:normalize:X` says to ask the response plan to hold
-its lift (named by `clear_lift`, or by "the lift step of CLEAR" where that is `null`) until those verifications are
-done. This adds no lift and no order inside HARDEN; the Markdown says it on the row.
+**Where CLEAR lifts it** (owner rulings, 2026-12-06 and 2026-12-07: H16 against H17). HARDEN plans no lift of its own
+(H17), but a lift by CLEAR on CLEAR's schedule could open the route again before what replaces the measure is
+verified. So the row of a temporary measure that CLEAR lifts is asked to wait: its entry in `handover.clear[]` has
+`wait_for`, the **sorted** list (plain string order, no repeat) of `verify-rollout@M` for each candidate `M`, plus
+`decision:unhandled:M` for each measure `M` whose scope was cut (1.4) — the same for every CLEAR-lifted row, since the
+hosts left out are not known —; it is empty where CLEAR does not lift the measure and nothing covers it and no scope
+was cut. The question of `decision:normalize:X` says to ask the response plan to hold its lift (named by `clear_lift`,
+or by "the lift step of CLEAR" where that is `null`; never by the ID itself, 6.1) until those steps are done.
+
+**`handover.clear[]` is read by CLEAR** (owner ruling, 2026-12-07; CLEAR's change is under way): CLEAR reads
+`handover.clear[].wait_for` and holds its lift of the measure until every step named there is done. HARDEN's side adds
+no lift and no order inside HARDEN. The stop condition of section 4 stands beside it, for the response plan that does
+not hold. `candidates` of every row is the sorted list of the planned measures that cover the row's target (the union
+of targets for a shared step ID; an empty scope covers all), whoever lifts the measure.
 
 ### 3.4 Due dates (RS.MI.N1)
 
@@ -449,7 +465,9 @@ context      only with a pack (section 7)
 `steps[].do` at `skeleton` is the action's own text ("Change the pilot group as the decision on its content said")
 and MITRE's text is shown beside it under `measures[]`: MITRE's words are never turned into a step's instruction.
 
-**Stop conditions**, each with what halts and what follows: a verification fails; a step breaks more than its
+**Stop conditions**, each with what halts and what follows. When any `handover.clear[].wait_for` is not empty, `stop[]`
+holds, spelled exactly so, the row `{"when": "the response plan lifts a measure before what wait_for names is done",
+"halts": "that lift", "then": "go back to the response"}` (the lift is a lift before H16): a verification fails; a step breaks more than its
 `breaks` said; the lock-out check fails; attacker activity is seen again (back to CLEAR); a new CLEAR plan exists for
 the record (plan again: the IDs are stable, so a comparison shows what moved).
 
@@ -500,8 +518,8 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I18 | Every ID of the input's `handover.temporary` is the `clear_step` of exactly one `normalize[]` row, with an owner that is a role, `due_in_days` of at least 1 and within the rules' period (halved for HIGH and above), a `period_why`, a decision that exists, and `confirm-in-force` before it; `due_start` is the earlier of the plan's date and the input's (the plan's where the input has none), `due = due_start + due_in_days`, `overdue = (as_of > due)`, overdue rows first; with no date all three are `null`/`null`/`false` | H13, H23 |
 | I19 | A normalize decision has no ancestor but `decision:input` and its own `confirm-in-force` step | H14 |
 | I20 | A normalize decision's default is "keep in force"; every lift is `two-person`, `changes`, has `only_if` naming its decision with answers within `lift` and `replace`, and that decision among its ancestors | H15 |
-| I21 | Every lift has among its ancestors the `verify-rollout` of every planned measure whose `where` holds its target | H16 |
-| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input's two lists say; `clear_lift`, where set, is a step of the input with the row's target; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every planned measure whose `where` holds the row's target where CLEAR lifts it, else empty (a row CLEAR lifts that has such measures must have an entry) | H16, H17 |
+| I21 | Every lift has among its ancestors the `verify-rollout` of every planned measure that covers its target (a `where` that holds a target of the row, or an empty `where`; the union of targets for a shared step ID) | H16 |
+| I22 | At most one lift for a row; none where `clear_lifts` is true; `clear_lifts` is what the input says (its two lists; with no `temporary_with_no_lift`, a CLEAR lift step for the target); `clear_lift`, where set, is a step of the input with a target of the row; `candidates` is the sorted covering planned measures; each `handover.clear[]` entry has `wait_for` equal to the sorted `verify-rollout@M` of every covering planned measure, plus `decision:unhandled:M` of every cut measure (1.4), where CLEAR lifts it, else empty (a row CLEAR lifts with anything to wait for must have an entry); with any `wait_for` the stop condition of section 4 stands | H16, H17 |
 | I23 | Every lift is followed by `verify-after-lift` of its subject | H18 |
 | I24 | Every row has `record-owner`, after its decision; `adopt` has `only_if` with `make-permanent` | H19 |
 | I25 | No step's subject is a mitigation that the input names only under `if_confirmed`; each of those is listed | H20 |

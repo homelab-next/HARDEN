@@ -71,6 +71,11 @@ _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # the most the reader keeps of one list: the rows of temporary measures, and the hosts of one measure's scope
 TEMPORARY_CAP = 1000
 WHERE_CAP = 5000
+# the actions of CLEAR's plan that lift a temporary measure (design 1.1)
+CLEAR_LIFT_ACTIONS = ("lift-isolation", "enable-account", "lift-restriction")
+# the stop condition that must stand beside any `wait_for` (design 4)
+STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
+             "then": "go back to the response"}
 _CAP_SHORT = frozenset({"title", "breaks", "rollback", "name"})
 _TOP = ("schema", "library", "version", "sha256", "as_of", "min_status", "input", "content_sha256", "rules_sha256",
         "attack_version", "standing", "defaults", "incomplete", "normalize", "measures", "if_confirmed",
@@ -465,6 +470,7 @@ class _Lint:
             for a in _list(d.get("informed_by")):
                 self._edge(a, d["id"])
         self._anc, self._desc = {}, {}
+        self._targets, self._where, self._clear_cache, self._by_target = {}, {}, None, None
         inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
         self.severity = inp.get("severity")
         self.floor = self.clear_severity()
@@ -537,19 +543,11 @@ class _Lint:
         self.out.append(line)
 
     def lockout(self, m):
-        if self.classes is None:
-            return True  # nothing says otherwise: the plan's own labels never relax a check
-        row = _table_row(self.classes, m)
-        mine = self.measures.get(m, {}).get("classes")
-        if self.classes is not None and row is None:
-            return True
-        raw = _find_row(self.classes, m)
-        if isinstance(raw, dict) and raw.get("status") != "reviewed":
-            return True  # a row no person has reviewed reads as the lock-out pair (auth-path and network-path)
-        found = list(row or []) + (list(mine) if isinstance(mine, list) else [])
-        if not found or any(c not in CLASSES for c in found):
-            return True
-        return any(c in LOCKOUT for c in found)
+        """Every measure reads as the lock-out pair (`auth-path` and `network-path`) (design 2.4).
+
+        A typed `status` in the classes table relaxes nothing: a status is never typed, and no record that could say
+        otherwise exists in this slice. The words of a row are read for `people` and `no-measure` only (I26)."""
+        return True
 
     def class_words(self, m):
         row = _table_row(self.classes, m) if self.classes is not None else None
@@ -1009,7 +1007,14 @@ class _Lint:
         return {k: v[0] for k, v in self.clear_all().items()}
 
     def clear_all(self):
-        """Every step of the input under each name its ID has: a list, with more than one where an ID is shared."""
+        """Every step of the input under each name its ID has: a list, with more than one where an ID is shared.
+
+        Built once for a run (the map costs two hashes for each step)."""
+        if self._clear_cache is None:
+            self._clear_cache = self._build_clear_all()
+        return self._clear_cache
+
+    def _build_clear_all(self):
         if not isinstance(self.clear, dict):
             return {}
         found = {}
@@ -1025,6 +1030,54 @@ class _Lint:
     def shared(steps):
         """Whether the steps that share one ID are not all the same step."""
         return len({json.dumps(s, sort_keys=True, ensure_ascii=True, default=str) for s in steps}) > 1
+
+    def targets_of(self, r):
+        """The targets a normalize row stands for: its own, and every target of the input's steps where the ID is shared."""
+        key = r.get("subject")
+        if isinstance(key, str) and key in self._targets:
+            return self._targets[key]
+        found = set()
+        if isinstance(r.get("target"), str) and r["target"]:
+            found.add(r["target"])
+        cs = r.get("clear_step")
+        if isinstance(self.clear, dict) and isinstance(cs, str):
+            steps = self.clear_all().get(cs) or []
+            if steps and self.shared(steps):
+                for step in steps:
+                    if isinstance(step.get("target"), str):
+                        found |= {step["target"], _safe(step["target"])}
+        if isinstance(key, str):
+            self._targets[key] = found
+        return found
+
+    def where_set(self, m):
+        if m not in self._where:
+            self._where[m] = set(map(str, _list(self.measures.get(m, {}).get("where"))))
+        return self._where[m]
+
+    def covers(self, m, targets):
+        """Whether the planned measure `m` covers one of `targets`: a scope that holds one, or an empty scope (all)."""
+        where = self.where_set(m)
+        return not where or bool(where & targets)
+
+    def covering(self, r):
+        """The planned measures that cover the row `r`, sorted by ID."""
+        targets = self.targets_of(r)
+        return sorted(m for m in self.measures if self.covers(m, targets))
+
+    def clear_lift_steps(self, r):
+        """The steps of the input that lift the row's target (an action of CLEAR's class lift on the same target)."""
+        if self._by_target is None:
+            index = {}
+            for st in _dicts(self.clear.get("steps")) if isinstance(self.clear, dict) else []:
+                if st.get("action") in CLEAR_LIFT_ACTIONS and isinstance(st.get("target"), str):
+                    for name in {st["target"], _safe(st["target"])}:
+                        index.setdefault(name, []).append(st)
+            self._by_target = index
+        found = []
+        for t in self.targets_of(r):
+            found += self._by_target.get(t, [])
+        return found
 
     def period_start(self):
         """The day a period counts from: the earlier of the plan's date and the input's, never the input's if later.
@@ -1193,52 +1246,74 @@ class _Lint:
             if s.get("action") != "lift":
                 continue
             row = self.rows.get(s.get("subject"))
-            target = row.get("target") if row else None
-            for m, mrow in self.measures.items():
-                if target is not None and target in _list(mrow.get("where")):
-                    fin = _sid("verify-rollout", m)
-                    if not self.before(fin, s["id"]):
-                        self.add("I21 %s is not after %s, and %s covers %s" % (s["id"], fin, m, _q(target)))
+            if row is None:
+                continue
+            for m in self.covering(row):
+                fin = _sid("verify-rollout", m)
+                if not self.before(fin, s["id"]):
+                    self.add("I21 %s is not after %s, and %s covers %s"
+                             % (s["id"], fin, m, _q(row.get("target") or row.get("clear_step"))))
 
     # ---- I22
     def i22(self):
         self.holds()
         rows = _dicts(self.plan.get("normalize"))
         ho = self.clear_handover() if isinstance(self.clear, dict) else None
-        temp = [i for i in _list(ho.get("temporary"))] if ho is not None else None
+        temp = _list(ho.get("temporary")) if ho is not None else []
         nolift = ho.get("temporary_with_no_lift") if ho is not None else None
-        known = self.clear_steps()
+        in_temp = {f for t in temp if isinstance(t, str) for f in _forms(t)}
+        lifted = {f for t in temp if isinstance(t, str) and t not in _list(nolift) for f in _forms(t)}
+        lifts = {}
+        for s in self.steps:
+            if s.get("action") == "lift":
+                lifts.setdefault(s.get("subject"), []).append(s)
         for r in rows:
             sub = r.get("subject")
-            lifts = [s for s in self.steps if s.get("action") == "lift" and s.get("subject") == sub]
-            if len(lifts) > 1:
-                self.add("I22 the row %s has %d lift steps" % (_q(sub), len(lifts)))
-            if lifts and r.get("clear_lifts") is True:
+            mine = lifts.get(sub, [])
+            if len(mine) > 1:
+                self.add("I22 the row %s has %d lift steps" % (_q(sub), len(mine)))
+            if mine and r.get("clear_lifts") is True:
                 self.add("I22 the row %s is lifted by CLEAR and the plan lifts it too" % _q(sub))
             if r.get("clear_lift") is not None and r.get("clear_lifts") is not True:
                 self.add("I22 the row %s names a CLEAR lift step and says CLEAR does not lift it" % _q(sub))
             if ho is not None:
                 x = r.get("clear_step")
-                want = isinstance(temp, list) and isinstance(nolift, list) and any(
-                    isinstance(t, str) and x in _forms(t) and t not in nolift for t in temp)
+                if isinstance(nolift, list):
+                    want = x in lifted
+                else:
+                    # no list of the measures CLEAR does not lift: a lift step of CLEAR's for the target says it does
+                    want = x in in_temp and bool(self.clear_lift_steps(r))
                 if r.get("clear_lifts") is not want:
-                    self.add("I22 clear_lifts of the row %s is not what the input's two lists say" % _q(sub))
+                    self.add("I22 clear_lifts of the row %s is not what the input says (its two lists, or, with no "
+                             "temporary_with_no_lift, a lift step of CLEAR's for the target)" % _q(sub))
                 lift = r.get("clear_lift")
                 if lift is not None:
-                    got = [g for g in self.clear_all().get(lift, []) if r.get("target") in (g.get("target"), _safe(g.get("target")))]
+                    names = self.targets_of(r)
+                    got = [g for g in self.clear_all().get(lift, [])
+                           if g.get("target") in names or _safe(g.get("target")) in names]
                     if not got:
                         self.add("I22 clear_lift of the row %s is no step of the input with its target" % _q(sub))
 
     def holds(self):
-        """I22, the lift of CLEAR's: the response is asked to wait for the final verifications that cover its target."""
+        """I22, the lift of CLEAR's: the response is asked to wait for the final verifications that cover its target.
+
+        The targets of a row are its own, and where two different steps share its ID, the targets of all of them; a
+        measure with an empty scope covers every target. A row asks too that the covering measures are named."""
         handover = self.plan.get("handover") if isinstance(self.plan.get("handover"), dict) else {}
         entries = _dicts(handover.get("clear"))
+        by_step = {}
+        for e in entries:
+            by_step.setdefault(e.get("clear_step"), []).append(e)
+        asked = False
         for r in _dicts(self.plan.get("normalize")):
-            target = r.get("target")
-            cover = sorted(_sid("verify-rollout", m) for m, mrow in self.measures.items()
-                           if target is not None and target in _list(mrow.get("where")))
-            want = cover if r.get("clear_lifts") is True else []
-            mine = [e for e in entries if e.get("clear_step") == r.get("clear_step")]
+            cover = self.covering(r)
+            if r.get("candidates") != cover:
+                self.add("I22 the candidates of the row %s are not the planned measures that cover its target (%s)"
+                         % (_q(r.get("subject")), ", ".join(cover) or "none"))
+            want = sorted([_sid("verify-rollout", m) for m in cover] + self.cut_decisions()) \
+                if r.get("clear_lifts") is True else []
+            asked = asked or bool(want)
+            mine = by_step.get(r.get("clear_step"), []) if isinstance(r.get("clear_step"), str) else []
             if not mine:
                 if want:
                     self.add("I22 the hand-over has no clear entry for the row %s, which CLEAR lifts and measures cover"
@@ -1249,6 +1324,14 @@ class _Lint:
                     self.add("I22 the clear entry of the row %s does not ask the response to wait for exactly the final "
                              "verifications of the measures that cover its target (%s)"
                              % (_q(r.get("subject")), ", ".join(want) or "none"))
+        asked = asked or any(_list(e.get("wait_for")) for e in entries)
+        if asked and STOP_WAIT not in [x for x in _dicts(self.plan.get("stop"))]:
+            self.add("I22 the plan asks the response to wait and has no stop condition for a lift before what wait_for "
+                     "names is done")
+
+    def cut_decisions(self):
+        """`decision:unhandled:M` for each measure whose scope was cut (none until the scope rules of design 1.2 run)."""
+        return []
 
     # ---- I23
     def i23(self):

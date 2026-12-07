@@ -36,3 +36,10 @@ Dated 2026-12-06.
   refuse the plan; the linter accepts a withheld text and refuses only a shape that is shown. The planner never writes
   an input ID into a question.
 - **Giving everyone administrator rights is a weakening phrase (design 6.2),** in either order of its words.
+- **CLEAR reads `wait_for` (B3-3).** `handover.clear[].wait_for` is read by CLEAR, which holds its lift until what it
+  names is done (CLEAR's change is under way). Where `temporary_with_no_lift` is absent and the reader finds a CLEAR lift
+  step for the target, `clear_lifts = true` and HARDEN plans no second lift. For a shared step ID the union of the
+  targets is used for `candidates` and `wait_for`. Stop condition: the response plan lifts a measure before what
+  `wait_for` names is done: go back to the response.
+- **An empty scope covers every target for H16,** as for H11 (B3-10). **A typed `status` in the classes table is
+  ignored** by the linter and the planner: every row reads as the lock-out pair (B3-9).

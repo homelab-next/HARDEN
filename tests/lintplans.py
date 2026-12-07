@@ -11,12 +11,15 @@ import hashlib
 import json
 
 AS_OF = "2026-12-06"
+# the stop condition beside any wait_for, as the design spells it (4)
+STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
+             "then": "go back to the response"}
 X1 = "isolate-host@device:fs-02"
 X2 = "disable-account@user:adm.kline"
 X3 = "block-egress@network:dmz"
 M1, M2 = "M1032", "M1021"
 MITIGATIONS = frozenset({"M1032", "M1021", "M1017", "M1058"})
-# a row of the table is an object with its classes and its status; only a `reviewed` row is read as it says
+# a row of the table is an object with its classes and its status; the status is never read (design 2.4)
 CLASSES = {m: {"classes": c, "status": "reviewed"} for m, c in
            (("M1032", ["auth-path"]), ("M1021", ["network-path"]), ("M1017", ["people"]), ("M1058", ["maintenance"]))}
 
@@ -156,12 +159,12 @@ def _temporary(x, owner, target, covering, clear_lifts):
     return st, de
 
 
-def _row(x, owner, target, action, clear_lifts, clear_lift, days):
+def _row(x, owner, target, action, clear_lifts, clear_lift, days, candidates=()):
     return {"subject": x, "clear_step": x, "action": action, "target": target, "title": "Held measure " + x,
             "state": "assumed-in-force", "owner": owner, "due": plus(days), "due_start": AS_OF, "due_in_days": days,
             "period_why": "%d days: the rules' period for %s" % (days, action), "overdue": False,
             "clear_lifts": clear_lifts, "clear_lift": clear_lift, "decision": "decision:normalize:" + x,
-            "candidates": [], "breaks": "Whatever it held back.", "rollback": "Put it back.", "labels_defaulted": []}
+            "candidates": list(candidates), "breaks": "Whatever it held back.", "rollback": "Put it back.", "labels_defaulted": []}
 
 
 def plus(days):
@@ -210,7 +213,8 @@ def _base_top(measures, normalize, incomplete=(), clear_incomplete=0):
         "if_confirmed": [{"mitigation": "M1058", "name": "Restore", "techniques": ["T1486"], "where": [],
                           "weakness": "Maybe."}],
         "not_planned": [{"mitigation": "M1017", "why": "class people", "nearest": []}],
-        "stop": [{"when": "a verification fails", "halts": "the change", "then": "a person decides"}],
+        "stop": [{"when": "a verification fails", "halts": "the change", "then": "a person decides"},
+                 dict(STOP_WAIT)],
         "handover": {"assess": [{"claim": "the measure is in place", "subject": M1, "after_step": "verify-rollout@" + M1}],
                      "clear": [{"clear_step": X1, "clear_lifts": True, "clear_lift": "lift-isolation@device:fs-02",
                                 "wait_for": ["verify-rollout@" + M2, "verify-rollout@" + M1]},
@@ -251,9 +255,10 @@ def whole(incomplete=False):
                        classes=("handover",)))
     for s in steps:
         s["classes"] = list(s["classes"])
-    norm = [_row(X1, "system-owner", "device:fs-02", "isolate-host", True, "lift-isolation@device:fs-02", 7),
-            _row(X2, "identity-admin", "user:adm.kline", "disable-account", False, None, 14),
-            _row(X3, "network-admin", "network:dmz", "block-egress", False, None, 14)]
+    norm = [_row(X1, "system-owner", "device:fs-02", "isolate-host", True, "lift-isolation@device:fs-02", 7,
+                 [M2, M1]),
+            _row(X2, "identity-admin", "user:adm.kline", "disable-account", False, None, 14, [M1]),
+            _row(X3, "network-admin", "network:dmz", "block-egress", False, None, 14, [M2])]
     measures = [_measure(M1, "Multi-factor Authentication", ["auth-path"], ["user:adm.kline", "device:fs-02"],
                          [s["id"] for s in s1], status="drafted"),
                 _measure(M2, "Network Segmentation", ["network-path"], ["network:dmz", "device:fs-02"],
@@ -310,3 +315,22 @@ def mutated(base, change, reseal=True):
     plan = copy.deepcopy(base)
     change(plan)
     return seal(plan) if reseal else plan
+
+
+def recandidate(plan):
+    """Sets each row's candidates to the planned measures that cover its target (an empty scope covers all)."""
+    for r in plan["normalize"]:
+        r["candidates"] = sorted(m["mitigation"] for m in plan["measures"]
+                                 if not m["where"] or r["target"] in m["where"])
+
+
+def rewave(plan):
+    """Gives every step the wave its predecessors say, after edges were added by a test."""
+    preds = {s["id"]: set() for s in plan["steps"]}
+    preds.update({d["id"]: set() for d in plan["decisions"]})
+    for e in plan["edges"]:
+        if e["to"] in preds and e["from"] in preds:
+            preds[e["to"]].add(e["from"])
+    wave = _wave_all(list(preds), preds)
+    for s in plan["steps"]:
+        s["wave"] = wave[s["id"]]
