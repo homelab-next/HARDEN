@@ -237,6 +237,10 @@ def finish(steps, decisions, **top):
         s["wave"] = wave[s["id"]]
     plan = {"edges": edges, "steps": steps, "decisions": decisions}
     plan.update(top)
+    # a decision is due when the row that names it is (design 3.4)
+    due = {r["decision"]: r["due"] for r in plan.get("normalize", [])}
+    for d in decisions:
+        d["due"] = due.get(d["id"])
     return seal(plan)
 
 
@@ -364,7 +368,16 @@ def mutated(base, change, reseal=True):
     if isinstance(back, dict) and back.get("clear_plan_sha256") == named \
             and plan["input"].get("clear_plan_sha256") != named:
         back["clear_plan_sha256"] = plan["input"]["clear_plan_sha256"]  # the hand-back follows the input it names
+    sync_due(plan)
     return seal(plan) if reseal else plan
+
+
+def sync_due(plan):
+    """A decision is due when the row that names it is (design 3.4): a test that changes a row's date changes it too."""
+    due = {r.get("decision"): r.get("due") for r in plan.get("normalize", []) if isinstance(r, dict)}
+    for d in plan.get("decisions", []):
+        if isinstance(d, dict) and d.get("id") in due:
+            d["due"] = due[d["id"]]
 
 
 def recandidate(plan):
@@ -434,6 +447,7 @@ def scaled(temporaries, measures=0, hosts=0, filler=0):
     sync_handback(plan)
     plan["standing"] = {"weakest": "skeleton", "counts": {"skeleton": len(plan["measures"]) - 1, "drafted": 1},
                         "rules": "drafted"}
+    sync_due(plan)
     rewave(plan)
     return seal(plan), clear
 

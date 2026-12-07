@@ -67,8 +67,6 @@ VERIFIES = {"adopt": ("verify-adopt",)}
 VERIFIES_OTHERWISE = ("verify-pilot", "verify-rollout", "verify-after-lift")
 
 _GATE_RANK = {"none": 0, "approve": 1, "two-person": 2}
-_EFFECT_RANK = {"read-only": 0, "changes": 1, "destructive": 2}
-_REV_RANK = {"yes": 0, "partly": 1, "no": 2}
 # how long a temporary measure may stand without an owner's decision (design 3.4): by default, and per action
 PERIOD_DEFAULT = 14
 PERIODS = {"isolate-host": 7, "block-endpoint": 7}
@@ -95,17 +93,24 @@ EXECUTOR_CARRIES = ("The executor shows the incident lead, before the hold decis
                     "wait_for are recorded done in HARDEN's ledger; the plan carries no answer and no state")
 HOLD_SENTENCE = "The hold may last as long as the rollouts it waits for take."  # in the question of a held lift (3.3)
 WAIT_CAP = 20
+# the actions of a measure that change something (design 7: where a pack's `how` and `window` may stand)
+CHANGING = ("apply-pilot", "apply-rollout")
 STOP_WAIT = {"when": "the response plan lifts a measure before what wait_for names is done", "halts": "that lift",
              "then": "go back to the response"}
-# the texts of the plain plan that no pack changes (I31); a pack adds items and labelled notes, never a changed text
-_STEP_TEXTS = ("subject", "action", "kind", "phase", "status", "title", "do", "breaks", "rollback", "verify")
-_ROW_TEXTS = ("clear_step", "action", "target", "title", "state", "clear_lifts", "clear_lift", "decision",
-              "candidates", "breaks", "rollback")
-_MEASURE_TEXTS = ("name", "status", "techniques", "where", "weakness", "findings", "ref")
 _CAP_SHORT = frozenset({"title", "breaks", "rollback", "name"})
 _TOP = ("schema", "library", "version", "sha256", "as_of", "min_status", "input", "content_sha256", "rules_sha256",
         "attack_version", "standing", "defaults", "incomplete", "normalize", "measures", "if_confirmed",
         "not_planned", "steps", "decisions", "edges", "stop", "handover")
+
+
+# the one line a lint answer carries for a plan with a `context` block: the folder is not seen, so its text is not checked
+NOT_VERIFIED = "pack text is not verified without the folder"
+
+
+def notes(plan):
+    """The lines every answer of the linter adds beside its verdict (a clean plan with a pack is clean of what the plan
+    shows, and the pack's own text is not verified here)."""
+    return [NOT_VERIFIED] if isinstance(plan, dict) and "context" in plan else []
 
 
 class Missing(str):
@@ -536,6 +541,66 @@ def _table_row(classes, m):
     return list(row) if isinstance(row, list) else None
 
 
+def _real_pack(block):
+    return isinstance(block.get("pack_sha256"), str) and bool(_HEX64.fullmatch(block["pack_sha256"]))
+
+
+def _is_int(x):
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def _dig(doc, *path):
+    """The value at `path`, or None where it is not there."""
+    for k in path:
+        if isinstance(doc, dict) and k in doc:
+            doc = doc[k]
+        elif isinstance(doc, list) and isinstance(k, int) and 0 <= k < len(doc):
+            doc = doc[k]
+        else:
+            return None
+    return doc
+
+
+# the lists a pack may append items to (design 7); a list of any other path is the plain plan's, item for item
+_APPENDED = frozenset({("steps", "classes"), ("steps", "because"), ("measures", "classes"),
+                       ("normalize", "labels_defaulted")})
+
+
+def _deep(old, new, path, out):
+    """Every difference between two JSON values, by generic recursion: out gets (path, what), a path being the keys and
+    indexes from the top. A key present in one and not the other, a list longer or shorter, a value of another type or
+    another value are each a difference; nothing is compared by name, so no field is left out."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        for k in sorted(set(old) | set(new), key=str):
+            if k not in old:
+                out.append((path + (k,), "added"))
+            elif k not in new:
+                out.append((path + (k,), "gone"))
+            else:
+                _deep(old[k], new[k], path + (k,), out)
+    elif isinstance(old, list) and isinstance(new, list):
+        if len(path) == 3 and isinstance(path[1], int) and (path[0], path[2]) in _APPENDED:
+            left = [json.dumps(x, sort_keys=True) for x in old]
+            for i, x in enumerate(new):
+                key = json.dumps(x, sort_keys=True)
+                if key in left:
+                    left.remove(key)
+                else:
+                    out.append((path + (i,), "added"))
+            if left:
+                out.append((path, "an item gone"))
+            return
+        for i in range(max(len(old), len(new))):
+            if i >= len(old):
+                out.append((path + (i,), "added"))
+            elif i >= len(new):
+                out.append((path + (i,), "gone"))
+            else:
+                _deep(old[i], new[i], path + (i,), out)
+    elif type(old) is not type(new) or old != new:
+        out.append((path, "changed"))
+
+
 class _Lint:
     def __init__(self, plan, clear_plan, mitigations, classes, plain, out, statuses=None, authenticated=None,
                  rules_sha256=None):
@@ -764,14 +829,32 @@ class _Lint:
                     ready.append(t)
         if done < len(self.nodes):
             self.add("I03 the graph has a cycle")
-        for s in self.steps:
-            w = s.get("wave")
-            if not isinstance(w, int) or isinstance(w, bool):
-                continue
-            for p in self.preds[s["id"]]:
-                pw = self.step.get(p, {}).get("wave")
-                if isinstance(pw, int) and not isinstance(pw, bool) and w <= pw:
-                    self.add("I03 the wave of %s is not greater than that of %s" % (_q(s["id"]), _q(p)))
+        # the wave of a step is its place in the longest chain of edges, through decisions too, counted from 0 (the
+        # Markdown lists the steps by wave, so a wave no chain gives would put a step before what it waits for)
+        if done == len(self.nodes):
+            into = {n: set() for n in self.nodes}
+            for e in _dicts(plan.get("edges")):
+                a, b = e.get("from"), e.get("to")
+                if isinstance(a, str) and isinstance(b, str) and a in self.nodes and b in self.nodes and a != b:
+                    into[b].add(a)
+            level = {}
+
+            def of(n):
+                stack = [n]
+                while stack:
+                    top = stack[-1]
+                    todo = [p for p in into[top] if p not in level]
+                    if todo:
+                        stack += todo
+                    else:
+                        level[top] = max([level[p] + 1 for p in into[top]], default=0)
+                        stack.pop()
+                return level[n]
+            for s in self.steps:
+                w = s.get("wave")
+                if not _is_int(w) or w != of(s["id"]):
+                    self.add("I03 the wave of %s is %s, and the longest chain of edges before it gives %s"
+                             % (_q(s["id"]), _q(w), of(s["id"])))
 
     # ---- I04
     def i04(self):
@@ -1298,6 +1381,14 @@ class _Lint:
                 self.add("I18 the row %s names a decision that is not there" % _q(sub))
             elif not self.before(_sid("confirm-in-force", r.get("subject")), dec):
                 self.add("I18 confirm-in-force@%s is not before %s" % (_q(r.get("subject")), _q(dec)))
+        # a decision's due date is a date or null, and is the date of the row that names it (null for any other)
+        owned = {r.get("decision"): r.get("due") for r in rows}
+        for d in _dicts(self.plan.get("decisions")):
+            due = d.get("due")
+            if due is not None and (not isinstance(due, str) or _date(due) is None):
+                self.add("I18 the due date of %s is not a date" % _q(d.get("id")))
+            elif due != owned.get(d.get("id")):
+                self.add("I18 the due date of %s is not the due date of the row that names it" % _q(d.get("id")))
         for s in self.steps:
             if s.get("kind") == "normalize" and s.get("subject") not in self.rows:
                 self.add("I18 %s acts on a measure that has no normalize row" % _q(s["id"]))
@@ -1506,6 +1597,9 @@ class _Lint:
                              % _q(r.get("subject")))
                 continue
             for e in mine:
+                if e.get("clear_lifts") is not r.get("clear_lifts") or e.get("clear_lift") != r.get("clear_lift"):
+                    self.add("I22 the clear entry of the row %s does not say what its row says (clear_lifts, clear_lift)"
+                             % _q(r.get("subject")))
                 if e.get("wait_for") != want:
                     self.add("I22 the clear entry of the row %s does not ask the response to wait for exactly the final "
                              "verifications of the measures that cover its target (%s)"
@@ -1716,11 +1810,11 @@ class _Lint:
         ms = _dicts(plan.get("measures"))
         if ms:
             words = [m.get("status") for m in ms]
-            lowest = min(STATUS_RANK.get(w, 0) for w in words)
+            lowest = min(words, key=lambda w: STATUSES.index(w) if w in STATUSES else -1)
             weakest = _dicts([plan.get("standing")])
             weakest = weakest[0].get("weakest") if weakest else None
-            if STATUS_RANK.get(weakest, 99) > lowest:
-                self.add("I29 standing.weakest %s is better than the weakest status of the measures" % _q(weakest))
+            if weakest != lowest:
+                self.add("I29 standing.weakest %s is not the weakest status of the measures" % _q(weakest))
             counts = {}
             for w in words:
                 counts[w] = counts.get(w, 0) + 1
@@ -1843,127 +1937,120 @@ class _Lint:
             if isinstance(self.clear, dict) or "context" in self.plan:
                 self.add("I31 no plain plan was given to compare with, so the plan cannot be shown to hold nothing back")
             return
-        new_steps = {s["id"]: s for s in self.steps}
-        for s in _dicts(old.get("steps")):
-            i = s.get("id")
-            n = new_steps.get(i)
-            if n is None:
-                self.add("I31 the step %s of the plain plan is gone" % _q(i))
+        found = []
+        _deep(old, self.plan, (), found)
+        packed = isinstance(self.plan.get("context"), dict)
+        shortened = self.shortened_rows(old, found) if packed else {}
+        free = self.pack_free(old, found, shortened) if packed else set()
+        if packed and not _real_pack(self.plan["context"]):
+            free = {("context",)} & free
+        for path, kind in found:
+            if path == ("sha256",) or path in free:
                 continue
-            if _GATE_RANK.get(n.get("gate"), -1) < _GATE_RANK.get(s.get("gate"), 0):
-                self.add("I31 the gate of %s is weaker than in the plain plan" % _q(i))
-            if _EFFECT_RANK.get(n.get("action_effect"), 2) < _EFFECT_RANK.get(s.get("action_effect"), 0):
-                self.add("I31 the action_effect of %s is less cautious than in the plain plan" % _q(i))
-            if _REV_RANK.get(n.get("reversible"), 2) < _REV_RANK.get(s.get("reversible"), 0):
-                self.add("I31 the reversible of %s is less cautious than in the plain plan" % _q(i))
-            if not set(_list(s.get("after"))) <= set(_list(n.get("after"))):
-                self.add("I31 %s waits for less than in the plain plan" % _q(i))
-            po, no = s.get("only_if"), n.get("only_if")
-            if isinstance(po, dict) and not (isinstance(no, dict) and no.get("decision") == po.get("decision")
-                                             and set(_list(no.get("answers"))) <= set(_list(po.get("answers")))):
-                self.add("I31 the only_if of %s is wider than in the plain plan" % _q(i))
-            if s.get("second") is not None and n.get("second") != s.get("second"):
-                self.add("I31 the second role of %s is not that of the plain plan" % _q(i))
-            if n.get("approver") != s.get("approver"):
-                self.add("I31 the approver of %s is not that of the plain plan" % _q(i))
-            for key in _STEP_TEXTS:
-                if n.get(key) != s.get(key):
-                    self.add("I31 the %s of %s is not the text of the plain plan" % (key, _q(i)))
-            for key in ("classes", "because"):
-                if not set(_list(s.get(key))) <= set(_list(n.get(key))):
-                    self.add("I31 the %s of %s hold less than in the plain plan" % (key, _q(i)))
-        edges = {(e.get("from"), e.get("to"), e.get("kind")) for e in _dicts(self.plan.get("edges"))}
-        for e in _dicts(old.get("edges")):
-            if (e.get("from"), e.get("to"), e.get("kind")) not in edges:
-                self.add("I31 the edge %s to %s of the plain plan is gone" % (_q(e.get("from")), _q(e.get("to"))))
-        for d in _dicts(old.get("decisions")):
-            n = self.dec.get(d.get("id"))
-            if n is None:
-                self.add("I31 the decision %s of the plain plan is gone" % _q(d.get("id")))
-                continue
-            if n.get("default") != d.get("default"):
-                self.add("I31 the default of %s is not that of the plain plan" % _q(d.get("id")))
-            if n.get("decider") != d.get("decider"):
-                self.add("I31 the decider of %s is not that of the plain plan" % _q(d.get("id")))
-            if n.get("question") != d.get("question"):
-                self.add("I31 the question of %s is not the text of the plain plan" % _q(d.get("id")))
-            have = {}
-            for o in _dicts(n.get("options")):
-                have.setdefault(o.get("answer"), o)
-            for o in _dicts(d.get("options")):
-                if o.get("answer") not in have:
-                    self.add("I31 the option %s of %s is gone" % (_q(o.get("answer")), _q(d.get("id"))))
-                elif have[o.get("answer")].get("means") != o.get("means"):
-                    self.add("I31 the meaning of the option %s of %s is not the text of the plain plan"
-                             % (_q(o.get("answer")), _q(d.get("id"))))
-            if d.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(d["due"])):
-                self.add("I31 the due date of %s is later than in the plain plan" % _q(d.get("id")))
-        mine = self.rows
-        for r in _dicts(old.get("normalize")):
-            n = mine.get(r.get("subject"))
-            if n is None:
-                self.add("I31 the row %s of the plain plan is gone" % _q(r.get("subject")))
-                continue
-            if n.get("owner") != r.get("owner"):
-                self.add("I31 the owner of the row %s is not that of the plain plan" % _q(r.get("subject")))
-            od, nd = r.get("due_in_days"), n.get("due_in_days")
-            if isinstance(od, int) and not (isinstance(nd, int) and nd <= od):
-                self.add("I31 the period of the row %s is longer than in the plain plan" % _q(r.get("subject")))
-            if r.get("due") is not None and (n.get("due") is None or str(n["due"]) > str(r["due"])):
-                self.add("I31 the due date of the row %s is later than in the plain plan" % _q(r.get("subject")))
-            for key in _ROW_TEXTS:
-                if n.get(key) != r.get(key):
-                    self.add("I31 the %s of the row %s is not the text of the plain plan" % (key, _q(r.get("subject"))))
-            if n.get("period_why") != r.get("period_why") and not (
-                    isinstance(od, int) and isinstance(nd, int) and nd < od):
-                self.add("I31 the period_why of the row %s changed with no shorter period" % _q(r.get("subject")))
-            if not set(_list(r.get("labels_defaulted"))) <= set(_list(n.get("labels_defaulted"))):
-                self.add("I31 the labels_defaulted of the row %s hold less than in the plain plan" % _q(r.get("subject")))
-        for key, ident in (("defaults", "what"), ("incomplete", "target")):
-            # the rows of defaults[] and incomplete[] never change: the same whole rows, neither more nor fewer
-            mine = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(self.plan.get(key))}
-            theirs = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(old.get(key))}
-            for i in _dicts(old.get(key)):
-                if json.dumps(i, sort_keys=True, default=str) not in mine:
-                    self.add("I31 the %s row %s of the plain plan is gone or changed" % (_q(key), _q(i.get(ident))))
-            for i in _dicts(self.plan.get(key)):
-                if json.dumps(i, sort_keys=True, default=str) not in theirs:
-                    self.add("I31 the %s row %s is not one of the plain plan's" % (_q(key), _q(i.get(ident))))
-        for key, ident in (("measures", "mitigation"), ("if_confirmed", "mitigation"), ("not_planned", "mitigation"),
-                           ("stop", "when")):
-            have = {i.get(ident) for i in _dicts(self.plan.get(key))}
-            for i in _dicts(old.get(key)):
-                if i.get(ident) not in have:
-                    self.add("I31 the %s entry %s of the plain plan is gone" % (_q(key), _q(i.get(ident))))
-        # a stop condition, an item not planned and a measure to take if confirmed are held whole: every text of each
-        for key, ident in (("if_confirmed", "mitigation"), ("not_planned", "mitigation"), ("stop", "when")):
-            mine = {json.dumps(i, sort_keys=True, default=str) for i in _dicts(self.plan.get(key))}
-            for i in _dicts(old.get(key)):
-                if json.dumps(i, sort_keys=True, default=str) not in mine:
-                    self.add("I31 the %s entry %s is not the text of the plain plan" % (_q(key), _q(i.get(ident))))
-        mine = {}
-        for m in _dicts(self.plan.get("measures")):
-            mine.setdefault(m.get("mitigation"), m)
-        for m in _dicts(old.get("measures")):
-            n = mine.get(m.get("mitigation"))
-            if n is None:
-                continue
-            for key in _MEASURE_TEXTS:
-                if n.get(key) != m.get(key):
-                    self.add("I31 the %s of the measure %s is not the text of the plain plan"
-                             % (key, _q(m.get("mitigation"))))
-            for key in ("classes", "steps"):
-                if not set(_list(m.get(key))) <= set(_list(n.get(key))):
-                    self.add("I31 the %s of the measure %s hold less than in the plain plan"
-                             % (key, _q(m.get("mitigation"))))
-        # the flags the caller built the plain plan with: a plan claims no other status floor and no other date
-        for key in ("min_status", "as_of"):
-            if self.plan.get(key) != old.get(key):
-                self.add("I31 the %s of the plan is not that of the plain plan the caller built" % key)
-        old_standing = old.get("standing") if isinstance(old.get("standing"), dict) else {}
-        standing = self.plan.get("standing") if isinstance(self.plan.get("standing"), dict) else {}
-        if standing.get("rules") != old_standing.get("rules"):
-            self.add("I31 standing.rules is not that of the plain plan")
+            self.add("I31 %s is not the plain plan's (%s), and a plan may differ from it only where design 7 says a "
+                     "pack adds" % (_where(path), kind))
+        if packed:
+            self.context_accounts(old, shortened)
+
+    def shortened_rows(self, old, found):
+        """{index: days}: the rows of normalize[] whose period is shorter than the plain plan's, as the pack's `days`
+        does it (a whole number of days from 1, less than the plain period)."""
+        rows, was = _list(self.plan.get("normalize")), _list(old.get("normalize"))
+        out = {}
+        for path, _ in found:
+            if len(path) == 3 and path[0] == "normalize" and path[2] == "due_in_days" and path[1] < min(len(rows),
+                                                                                                    len(was)):
+                n, o = rows[path[1]], was[path[1]]
+                nd, od = _dig(n, "due_in_days"), _dig(o, "due_in_days")
+                if _is_int(nd) and _is_int(od) and 1 <= nd < od:
+                    out[path[1]] = nd
+        return out
+
+    def pack_free(self, old, found, shortened):
+        """The paths of the differences that a pack may make (design 7), each one checked for what it must be."""
+        free = set()
+        steps, rows = self.plan.get("steps"), _list(self.plan.get("normalize"))
+        for path, kind in found:
+            top = path[0] if path else None
+            if path == ("context",):
+                free.add(path)
+            elif top == "steps" and len(path) == 3 and path[2] in ("how", "window", "approver_holder"):
+                s = _list(steps)[path[1]] if isinstance(steps, list) and path[1] < len(steps) else {}
+                if isinstance(s, dict) and isinstance(s.get(path[2]), str) and s[path[2]].strip() \
+                        and _dig(old, *path) is None:
+                    free.add(path)
+            elif top == "steps" and len(path) == 3 and path[2] in ("gate", "second") and self.flagged(old, path):
+                free.add(path)
+            elif top in ("steps", "measures", "normalize") and len(path) == 4 and isinstance(path[3], int) \
+                    and (top, path[2]) in (("steps", "classes"), ("steps", "because"), ("measures", "classes"),
+                                           ("normalize", "labels_defaulted")) and kind == "added":
+                if isinstance(_dig(self.plan, top, path[1], path[2], path[3]), str):
+                    free.add(path)
+            elif top == "normalize" and len(path) == 3 and path[1] in shortened \
+                    and path[2] in ("due_in_days", "due", "period_why", "overdue"):
+                free.add(path)
+            elif top == "decisions" and len(path) == 3 and path[2] == "due" and path[1] < len(_list(self.plan.get(
+                    "decisions"))):
+                d = _list(self.plan.get("decisions"))[path[1]]
+                rows_shortened = [rows[i] for i in shortened if i < len(rows)]
+                if isinstance(d, dict) and any(r.get("decision") == d.get("id") for r in rows_shortened):
+                    free.add(path)
+        return free
+
+    def flagged(self, old, path):
+        """A step that carries a pack's `how` the screen flagged takes two people (design 7): its gate rises to
+        `two-person` and its second person is added where the plain plan has none."""
+        steps = _list(self.plan.get("steps"))
+        s = steps[path[1]] if path[1] < len(steps) and isinstance(steps[path[1]], dict) else {}
+        was = _dig(old, *path)
+        used = _list(_dig(self.plan, "context", "used"))
+        if s.get("action") not in CHANGING or not isinstance(s.get("how"), str) or not any(
+                isinstance(u, str) and u.startswith("how of %s (flagged by the screen" % s.get("subject")) for u in used):
+            return False
+        if path[2] == "gate":
+            return s.get("gate") == "two-person" and _GATE_RANK.get(was, 9) < 2
+        return was is None and s.get("second") in ROLES
+
+    def context_accounts(self, old, shortened):
+        """R2: a `context` block holds only what a pack that the plan can name accounts for (design 7). The folder is
+        not seen, so the text of a pack is never verified, but nothing is free of a line that says it was used."""
+        block = self.plan["context"]
+        used = block.get("used") if isinstance(block.get("used"), list) else []
+        real = _real_pack(block)
+        if block.get("pack_sha256") is not None and not real:
+            self.add("I31 context.pack_sha256 is neither null nor 64 lower-case hex digits")
+        if not real and (used or any(s.get(k) is not None for s in self.steps
+                                     for k in ("how", "window", "approver_holder")) or shortened):
+            # a block with no pack behind it (a folder that held nothing usable) is the plain plan with a note
+            self.add("I31 context.pack_sha256 is not 64 lower-case hex digits, and the plan holds what a pack adds")
+        if block.get("fit") not in ("generic", "partly-fitted", "fitted"):
+            self.add("I31 context.fit is not generic, partly-fitted or fitted")
+        seen = {"how": {}, "window": {}, "approver_holder": {}}
+        for s in self.steps:
+            for key in ("how", "window", "approver_holder"):
+                if s.get(key) is None:
+                    continue
+                if key == "approver_holder":
+                    who, line = s.get("approver"), "holder of %s" % s.get("approver")
+                else:
+                    who, line = s.get("subject"), "%s of %s" % (key, s.get("subject"))
+                    if s.get("action") not in CHANGING or not _MIT.match(str(s.get("subject"))):
+                        self.add("I31 %s of %s is on a step that is not a measure's pilot or rollout" % (key, _q(s["id"])))
+                if not any(isinstance(u, str) and (u == line or u.startswith(line + " (")) for u in used):
+                    self.add("I31 %s of %s has no line %s in context.used" % (key, _q(s["id"]), _q(line)))
+                if seen[key].setdefault(who, s.get(key)) != s.get(key):
+                    self.add("I31 %s of %s is not the text the other steps of %s carry" % (key, _q(s["id"]), _q(who)))
+        if shortened:
+            days = set(shortened.values())
+            line = "%d period(s) shortened to %d days" % (len(shortened), min(days))
+            if len(days) != 1 or line not in used:
+                self.add("I31 the periods are shortened, and context.used has no line %s for them" % _q(line))
+            rows, was = _list(self.plan.get("normalize")), _list(old.get("normalize"))
+            for i, days in shortened.items():
+                want = "%d days: shortened by the private context; was %s" % (days, was[i].get("period_why"))
+                if rows[i].get("period_why") != want:
+                    self.add("I31 the period_why of the row %s is not the design's line for a shortened period"
+                             % _q(rows[i].get("subject")))
 
 
 _CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31, _Lint.i32, _Lint.i33)

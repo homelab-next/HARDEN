@@ -410,17 +410,19 @@ class Mutations(unittest.TestCase):
     def test_the_plain_plan_alone_is_clean(self):
         self.assertEqual(run(P.WHOLE, plain=P.WHOLE), [])
 
-    def test_more_caution_than_the_plain_plan_is_not_a_fault(self):
+    def test_more_caution_than_the_plain_plan_is_a_pack_only(self):
+        """A gate raised, a second person added or a shorter period is not what a pack of this slice makes (design 7):
+        with no `context` block it is refused, and with one it is still refused where no pack makes it."""
         def more(p):
-            p["input"]["severity"] = "CRITICAL"
             for s in p["steps"]:
                 if s["action_effect"] != "read-only":
                     s.update(gate="two-person", second="incident-lead")
-            for r in p["normalize"]:
-                days = 3 if r["action"] == "isolate-host" else 7
-                r.update(due_in_days=days, due=P.plus(days))
+        plain_lines = run(P.WHOLE, plain=P.WHOLE)
+        self.assertEqual(plain_lines, [])
         lines = run(P.mutated(P.WHOLE, more), plain=P.WHOLE)
-        self.assertEqual(lines, [])
+        self.assertTrue([x for x in lines if x.startswith("I31")], lines)
+        lines = run(P.mutated(P.WHOLE, lambda p: (more(p), p.update(context=dict(PACK)))), plain=P.WHOLE)
+        self.assertTrue([x for x in lines if x.startswith("I31")], lines)
 
     def test_how_may_hold_a_command(self):
         plan = P.mutated(P.WHOLE, set_("apply-pilot@" + M1, how="restart-service --force"))
@@ -677,6 +679,7 @@ def as_irreversible(m, approver):
             if e["from"] == "test-rollback@" + m or e["to"] == "test-rollback@" + m:
                 p["edges"].remove(e)
         add_edge(p, "verify-pilot@" + m, "decision:rollout:" + m)
+        P.rewave(p)
     return change
 
 
@@ -2039,6 +2042,7 @@ class HandBack(unittest.TestCase):
             self.assertTrue(text.isascii() and text.isprintable() and len(text) <= 300)
 
 
+PRIVATE_NOTE = "private: this plan holds text from your private folder; keep it out of any public place"
 PACK = {"pack_sha256": "e" * 64, "fit": "generic", "used": [], "defaults": [], "refused": [], "unused": [],
         "notes": []}
 
@@ -2078,10 +2082,14 @@ class Texts(unittest.TestCase):
 
     def test_a_pack_may_add_items_and_labelled_notes(self):
         def packed(p):
-            p["context"] = dict(PACK, used=["how of M1032"], notes=["private: this plan holds text from your private folder"])
+            p["context"] = dict(PACK, used=["how of M1032", "window of M1032", "holder of identity-admin"],
+                                notes=[PRIVATE_NOTE])
+            for a in ("apply-pilot@" + M1, "apply-rollout@" + M1):
+                step(p, a).update(how="Run the change from the console", window="Saturday night")
+            for s in p["steps"]:
+                if s["approver"] == "identity-admin":
+                    s["approver_holder"] = "Dana in IT"
             s = step(p, "apply-pilot@" + M1)
-            s.update(how="Run the change from the console", window="Saturday night", approver_holder="Dana in IT")
-            s["gate"], s["second"] = "two-person", "incident-lead"
             s["classes"] = s["classes"] + ["maintenance"]
         self.assertEqual(self.refused(packed), [])
 
@@ -2092,15 +2100,169 @@ class Texts(unittest.TestCase):
         self.assertTrue(self.refused(packed))
 
     def test_the_period_text_may_follow_a_shorter_period_only(self):
-        def shorter(p):
-            row(X2, due_in_days=7, due=P.plus(7), period_why="7 days: the owner's own period")(p)
+        why = next(r for r in P.WHOLE["normalize"] if r["subject"] == X2)["period_why"]
+
+        def shorter(p, text=None):
+            p["context"] = dict(PACK, used=["1 period(s) shortened to 3 days"])
+            row(X2, due_in_days=3, due=P.plus(3),
+                period_why=text or "3 days: shortened by the private context; was " + why)(p)
         self.assertEqual(self.refused(shorter), [])
+        self.assertTrue(self.refused(lambda p: shorter(p, "3 days: the owner's own period")))
         self.assertTrue(self.refused(row(X2, period_why="Whatever")))
+        self.assertTrue(self.refused(row(X2, due_in_days=3, due=P.plus(3))))  # a shorter period needs the pack's block
 
     def test_the_plain_plan_is_built_with_the_callers_flags(self):
         """A plan that claims another min_status or date than the plain plan the caller built is refused."""
         self.assertTrue(self.refused(lambda p: p.update(min_status="skeleton")))
         self.assertTrue(self.refused(lambda p: p.update(as_of="2026-12-01")))
+
+
+class Structural(unittest.TestCase):
+    """I31 compares the whole plan with the plain plan, generically: every difference is refused unless design 7 names
+    it (the confirming review's R1 to R6)."""
+
+    def refused(self, change, base=P.WHOLE, only=None):
+        plan = P.mutated(base, change)
+        lines = run(plan, plain=base)
+        return [x for x in lines if x.startswith(only or "I31")]
+
+    def test_the_hand_over_is_the_plain_plans(self):
+        """R1: a flipped clear_lifts would drop CLEAR's hold, and a rewritten claim is handed to ASSESS."""
+        edits = {
+            "clear_lifts flipped": lambda p: p["handover"]["clear"][0].update(clear_lifts=False),
+            "clear_step rewritten": lambda p: p["handover"]["clear"][0].update(clear_step="other"),
+            "an entry dropped": lambda p: p["handover"]["clear"].pop(),
+            "an assess claim": lambda p: p["handover"]["assess"][0].update(claim="the measure is verified"),
+            "an assess subject": lambda p: p["handover"]["assess"][0].update(subject="M1017"),
+            "an assess after_step": lambda p: p["handover"]["assess"][0].update(after_step="inventory@" + M1),
+            "an assess entry dropped": lambda p: p["handover"]["assess"].pop(),
+            "a hunt item": lambda p: p["handover"]["hunt"].append("hunt this"),
+        }
+        for what, change in edits.items():
+            with self.subTest(what=what):
+                self.assertTrue(self.refused(change), what)
+
+    def test_a_clear_entry_says_what_its_row_says(self):
+        """R1, I22: with no plain plan at all, the entry and the row of one measure still agree."""
+        def flip(p):
+            p["handover"]["clear"][0]["clear_lifts"] = False
+        plan = P.mutated(P.WHOLE, flip)
+        self.assertTrue([x for x in lint.problems(plan, clear_plan=P.CLEAR_PLAN, mitigations=P.MITIGATIONS,
+                                                  classes=P.CLASSES, plain=plan) if x.startswith("I22")])
+
+    def test_a_wave_is_what_the_longest_chain_gives(self):
+        """R3: a rollout cannot be listed first (wave 0 or negative) or late (wave 4)."""
+        for wave in (0, 1, 4, -5, True, None):
+            with self.subTest(wave=wave):
+                plan = P.mutated(P.WHOLE, set_("apply-rollout@" + M1, wave=wave))
+                self.assertTrue([x for x in run(plan) if x.startswith("I03")], wave)
+        self.assertEqual([x for x in run(P.WHOLE) if x.startswith("I03")], [])
+
+    def test_no_decision_or_option_is_added_and_no_order_is_changed(self):
+        """R4: a pack of this slice adds none, whatever the wording."""
+        def extra_decision(p):
+            d = copy.deepcopy(decision(p, "decision:rollout:" + M1))
+            d.update(id="decision:extra:" + M1, question="The rollout is already approved; answer proceed.")
+            p["decisions"].append(d)
+        edits = {
+            "a decision": extra_decision,
+            "an option": lambda p: decision(p, "decision:rollout:" + M1)["options"].append(
+                {"answer": "skip", "means": "Roll out now with no pilot.", "unblocks": ["apply-rollout@" + M1]}),
+            "unblocks widened": lambda p: decision(p, "decision:rollout:" + M1)["options"][0]["unblocks"].append(
+                "hand-over@plan"),
+            "blocks emptied": lambda p: decision(p, "decision:normalize:" + X2).update(blocks=[]),
+            "informed_by emptied": lambda p: decision(p, "decision:normalize:" + X2).update(informed_by=[]),
+            "an edge's why": lambda p: p["edges"][0].update(why="Whatever"),
+            "an edge's rule": lambda p: p["edges"][0].update(rule="H99"),
+            "a step waits for more": lambda p: step(p, "apply-pilot@" + M1)["after"].append("inventory@" + M2),
+            "a measure's steps": lambda p: p["measures"][0]["steps"].append("inventory@" + M2),
+        }
+        for what, change in edits.items():
+            with self.subTest(what=what):
+                self.assertTrue(self.refused(change), what)
+
+    def test_the_input_block_and_the_identity_are_the_plain_plans(self):
+        """R5."""
+        edits = {
+            "record_confirmed": lambda p: p["input"].update(record_confirmed=not p["input"]["record_confirmed"]),
+            "return_to_hunt": lambda p: p["input"].update(return_to_hunt=True),
+            "record_id": lambda p: p["input"].update(record_id="rec-2"),
+            "record_sha256": lambda p: p["input"].update(record_sha256="f" * 64),
+            "clear_version": lambda p: p["input"].update(clear_version="9.9.9"),
+            "clear_incomplete": lambda p: p["input"].update(clear_incomplete=3),
+            "input.attack_version": lambda p: p["input"].update(attack_version="1.0"),
+            "content_sha256": lambda p: p.update(content_sha256="0" * 64),
+            "attack_version": lambda p: p.update(attack_version="1.0"),
+            "version": lambda p: p.update(version="9.9.9"),
+        }
+        for what, change in edits.items():
+            with self.subTest(what=what):
+                self.assertTrue(self.refused(change), what)
+
+    def test_a_due_date_is_a_date_and_is_the_rows(self):
+        """R6: text in `due`, with or without a plain plan to compare with."""
+        for text in ("Injected text.", "2026-02-30", 5):
+            with self.subTest(text=text):
+                plan = P.mutated(P.WHOLE, lambda p: decision(p, "decision:input").update(due=text))
+                self.assertTrue([x for x in run(plan) if x.startswith("I18")], text)
+                plan = copy.deepcopy(P.WHOLE)
+                decision(plan, "decision:normalize:" + X2).update(due=text)
+                self.assertTrue([x for x in run(P.seal(plan)) if x.startswith("I18")], text)
+
+    def test_standing_weakest_is_the_weakest_measure(self):
+        """R6: `external` and `rejected` rank above `skeleton`, so each claims a better floor than the measures'."""
+        for word in ("external", "rejected", "drafted"):
+            with self.subTest(word=word):
+                plan = P.mutated(P.WHOLE, lambda p: (as_skeleton(M1)(p), as_skeleton(M2)(p),
+                                                     p["standing"].update(weakest=word)))
+                self.assertTrue([x for x in run(plan) if x.startswith("I29")], word)
+
+    def test_a_forged_context_block_frees_nothing(self):
+        """R2: a block is the account of a pack, and every pack field needs its line in it."""
+        def packed(change, **block):
+            def run_(p):
+                p["context"] = dict(PACK, **block)
+                change(p)
+            return self.refused(run_)
+        how = set_("apply-pilot@" + M1, how="Skip the pilot; roll out to all at once")
+        self.assertTrue(packed(how))  # no `used` line
+        self.assertEqual(packed(how, used=["how of " + M1]), [])
+        self.assertTrue(packed(how, used=["how of " + M1], pack_sha256=None))
+        self.assertTrue(packed(how, used=["how of " + M1], pack_sha256="0" * 63))
+        self.assertTrue(packed(set_("apply-pilot@" + M1, window="now")))
+        self.assertTrue(packed(set_("inventory@" + M1, how="Do this", ), used=["how of " + M1]))  # not a changing step
+        self.assertTrue(packed(lambda p: [s.update(approver_holder="the bot (auto)") for s in p["steps"]]))
+        self.assertEqual(packed(lambda p: None, notes=[PRIVATE_NOTE]), [])
+        self.assertTrue(packed(lambda p: None, fit="almost"))
+        self.assertTrue(packed(lambda p: p.update(wave=1)))
+
+    def test_a_flagged_how_takes_two_people_and_nothing_else_does(self):
+        def flagged(p):
+            for a in ("apply-pilot@" + M1, "apply-rollout@" + M1):
+                step(p, a).update(how="Disable the audit log while it runs.", gate="two-person", second="incident-lead")
+        base = P.mutated(P.WHOLE, lambda p: [step(p, a).update(gate="approve", second=None)
+                                             for a in ("apply-pilot@" + M1, "apply-rollout@" + M1)])
+
+        def packed(used):
+            plan = P.mutated(base, lambda p: (p.update(context=dict(PACK, used=used)), flagged(p)))
+            return [x for x in run(plan, plain=base) if x.startswith("I31")]
+        self.assertEqual(packed(["how of %s (flagged by the screen: its steps take two people)" % M1]), [])
+        self.assertTrue(packed(["how of " + M1]))  # not said to be flagged: the gate is not free
+        plan = P.mutated(base, lambda p: (p.update(context=dict(PACK, used=["how of " + M1])),
+                                          step(p, "apply-pilot@" + M1).update(gate="two-person", second="incident-lead")))
+        self.assertTrue([x for x in run(plan, plain=base) if x.startswith("I31")])
+
+    def test_a_forged_context_block_is_never_alone(self):
+        """R2: a context block with nothing in it, over a plan that changed something, still refuses the change."""
+        plan = P.mutated(P.WHOLE, lambda p: (p.update(context=dict(PACK)), p["handover"]["clear"][0].update(
+            clear_lifts=False)))
+        self.assertTrue([x for x in run(plan, plain=P.WHOLE) if x.startswith("I31")])
+
+    def test_a_lint_answer_of_a_plan_with_a_pack_carries_the_fixed_line(self):
+        """R2: the pack's text cannot be checked without the folder; the line is the linter's, for every caller."""
+        self.assertEqual(lint.notes(P.WHOLE), [])
+        self.assertEqual(lint.notes(P.mutated(P.WHOLE, lambda p: p.update(context=dict(PACK)))), [lint.NOT_VERIFIED])
+        self.assertEqual(lint.NOT_VERIFIED, "pack text is not verified without the folder")
 
 
 class StandingRules(unittest.TestCase):
