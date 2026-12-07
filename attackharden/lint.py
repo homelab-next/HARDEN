@@ -682,11 +682,13 @@ class _Lint:
         return any(isinstance(t, str) and "[withheld:" in t for t in texts)
 
     def need(self, s):
-        """The least gate (0 none, 1 approve, 2 two-person) that the labels and the rules give a step."""
+        """The least gate (0 none, 1 approve, 2 two-person) that the labels and the rules give a step.
+
+        A withheld text raises the gate of a changing step only: a look or a check changes nothing and stays as it is."""
         need = 0
-        if self.withheld(s):
-            need = 2
         if self.changing(s):
+            if self.withheld(s):
+                need = 2
             eff, rev = s.get("action_effect"), s.get("reversible")
             need = max(need, 1)
             if eff == "destructive" or eff not in EFFECTS or rev != "yes":

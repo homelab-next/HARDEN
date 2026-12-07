@@ -684,6 +684,32 @@ class HonestOutput(unittest.TestCase):
             self.assertTrue(_lines("I30", plan), text)
 
 
+class WithheldText(unittest.TestCase):
+    """B2-1a: a withheld text puts two people on the changing steps of its row, and nothing on a look or a check."""
+
+    def test_a_withheld_title_on_a_read_only_step_is_not_a_fault(self):
+        for ident in ("confirm-in-force@" + X3, "verify-after-lift@" + X2, "record-owner@" + X3):
+            for text in ("[withheld: instruction]", "[withheld: wipe]"):
+                with self.subTest(step=ident, text=text):
+                    plan = P.mutated(P.WHOLE, set_(ident, title=text))
+                    self.assertEqual(_lines("I05", plan), [])
+                    self.assertEqual(run(plan), [])
+
+    def test_a_withheld_row_title_leaves_the_looks_alone(self):
+        plan = P.mutated(P.WHOLE, row(X3, title="[withheld: instruction]"))
+        self.assertFalse([x for x in _lines("I05", plan) if "confirm-in-force" in x or "record-owner" in x])
+
+    def test_a_withheld_text_still_needs_two_people_on_a_change(self):
+        for field in ("title", "do", "breaks"):
+            plan = P.mutated(P.WHOLE, set_("adopt@" + X3, **{field: "[withheld: wipe]"}))
+            self.assertTrue(_lines("I05", plan), field)
+        plan = P.mutated(P.WHOLE, row(X3, title="[withheld: wipe]"))
+        plan = P.mutated(plan, set_("adopt@" + X3, gate="two-person", second="incident-lead"))
+        self.assertEqual(run(plan), [])
+        plan = P.mutated(P.WHOLE, lambda p: (row(X3, title="[withheld: wipe]")(p), set_("adopt@" + X3, gate="approve")(p)))
+        self.assertTrue(_lines("I05", plan))
+
+
 class Incomplete(unittest.TestCase):
     def test_a_missing_listed_with_its_decision_is_incomplete(self):
         self.assertEqual(lint.verdict(run(P.INCOMPLETE)), "incomplete")

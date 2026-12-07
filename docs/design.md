@@ -356,6 +356,13 @@ Computed from the labels, with CLEAR's words:
 | `changes` with `partly` or `no`; `destructive`; any lift; a lock-out measure (H07); severity `HIGH` or above (H23); a withheld text on the step; any label that had to be defaulted | `two-person`: the approver and the incident lead |
 | a decision | answered by its decider; no answer means its default |
 
+A withheld text or a defaulted label raises the gate of the **changing** steps of its row only (`adopt`, `lift`, a
+measure's changes). A look (`confirm-in-force`), a check (`verify-after-lift`) and a record change nothing and keep the
+gate `none`. A text that is withheld, or cut at its cap, is therefore not a fault and not a `Missing`: the plan is
+served, and the hostile-hand-over scenario ends in exit 3 only because of what is really missing (an unknown
+mitigation, a temporary ID with no step), never in exit 1 because of a title. What stays refused (exit 1) is a changing
+step with a withheld text and a gate below `two-person`.
+
 A gate is only ever the stricter of what the rules give. No tool, flag, pack or model passes one: a gate is a person's.
 
 ---
