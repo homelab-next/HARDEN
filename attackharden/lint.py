@@ -1018,6 +1018,15 @@ class _Lint:
                 two = self.before(_sid("verify-rollout", b), _sid("apply-pilot", a))
                 if not (one or two):
                     self.add("I17 the lock-out measures %s and %s overlap and may be in change together" % (a, b))
+                    continue
+                # the later one's proof, baseline and notice are made after the earlier change (H11, owner ruling)
+                first, later = (a, b) if one else (b, a)
+                fin = _sid("verify-rollout", first)
+                for action in ("lockout-check", "record-baseline", "notify-affected"):
+                    step = _sid(action, later)
+                    if step in self.step and not self.before(fin, step):
+                        self.add("I17 %s is not after %s, the final check of the overlapping measure %s"
+                                 % (step, fin, first))
 
     # ---- I18 and the rows
     def clear_handover(self):

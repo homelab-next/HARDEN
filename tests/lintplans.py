@@ -93,8 +93,9 @@ def _decision(ident, decider, question, options, informed_by=(), default="do not
             "informed_by": list(informed_by), "default": default, "blocks": list(blocks), "due": None}
 
 
-def _lifecycle(m, approver, reversible, after_measure=(), skip_inventory=False, unhandled=False):
-    """The steps and decisions of a lock-out measure `m`; `after_measure` are steps its pilot waits for."""
+def _lifecycle(m, approver, reversible, after_measure=(), skip_inventory=False, unhandled=False, prep_after=()):
+    """The steps and decisions of a lock-out measure `m`; `after_measure` are steps its pilot waits for and `prep_after`
+    the steps its baseline (and so its lock-out check and notice) wait for: an earlier overlapping measure's final check."""
     st, de = [], []
     hold = ["decision:unhandled:" + m] if unhandled else []
     two = dict(gate="two-person", second="incident-lead", approver=approver)
@@ -102,7 +103,8 @@ def _lifecycle(m, approver, reversible, after_measure=(), skip_inventory=False, 
     base = [] if skip_inventory else ["inventory@" + m]
     if not skip_inventory:
         st.append(_step("inventory", m, inv_after, approver=approver, classes=("inventory",)))
-    st.append(_step("record-baseline", m, ["decision:input"], approver=approver, classes=("baseline",)))
+    st.append(_step("record-baseline", m, ["decision:input"] + list(prep_after), approver=approver,
+                    classes=("baseline",)))
     st.append(_step("lockout-check", m, base + ["record-baseline@" + m], approver=approver, phase="prepare",
                     classes=("lockout-check",)))
     st.append(_step("notify-affected", m, base + ["record-baseline@" + m], approver=approver, classes=("notice",)))
@@ -235,6 +237,7 @@ def whole(incomplete=False):
     decs[1]["informed_by"] = ["decision:input"]
     s1, d1 = _lifecycle(M1, "identity-admin", "yes")
     s2, d2 = _lifecycle(M2, "network-admin", "no", after_measure=["verify-rollout@" + M1],
+                        prep_after=["verify-rollout@" + M1],
                         skip_inventory=incomplete, unhandled=incomplete)
     for st in s1:
         st["status"] = "drafted"  # M1's content is drafted and says it can be undone; M2's is a skeleton
@@ -364,7 +367,8 @@ def scaled(temporaries, measures=0, hosts=0, filler=0):
     prev = M1
     for i in range(measures):
         m = "M%d" % (2001 + i)
-        s, d = _lifecycle(m, "identity-admin", "no", after_measure=["verify-rollout@" + prev])
+        s, d = _lifecycle(m, "identity-admin", "no", after_measure=["verify-rollout@" + prev],
+                          prep_after=["verify-rollout@" + prev])
         steps += s
         decs += d
         plan["measures"].append(_measure(m, "Extra " + m, ["auth-path"], list(pool), [x["id"] for x in s]))

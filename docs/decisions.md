@@ -53,3 +53,10 @@ Dated 2026-12-06.
 - **An unmet `only_if` is a step not applicable** (Stage C finding): it neither runs nor holds back what follows it, so
   on the default answers `record-owner@X` runs and the hand-over proceeds. The linter accepts a plan with no
   `record-owner@X` where no `adopt@X` exists, and refuses an adopt with no `record-owner@X`.
+
+## Final gate rulings (2026-12-07)
+
+- **Overlapping measures are re-checked one after another (F2).** Where overlapping lock-out measures are rolled out
+  one after another, the later measure's `lockout-check`, `record-baseline` and `notify-affected` come after the
+  earlier measure's final verification and before its own pilot (design H11, lint I17). *Overlap* is read from the
+  class (every measure is a lock-out measure) and `where` (a common entry, or either empty).
