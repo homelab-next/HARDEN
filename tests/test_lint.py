@@ -78,8 +78,9 @@ class Whole(unittest.TestCase):
         self.assertEqual(lint.problems(P.SUSPECTED, clear_plan=P.SUSPECTED_CLEAR, mitigations=P.MITIGATIONS,
                                        classes=P.CLASSES), [])
 
-    def test_clean_without_the_input_and_tables(self):
-        self.assertEqual(lint.problems(P.WHOLE), [])
+    def test_clean_without_the_input_and_tables_only_where_none_is_named(self):
+        self.assertEqual(lint.problems(P.EMPTY), [])
+        self.assertEqual(lint.verdict(lint.problems(P.WHOLE)), "refused")
 
     def test_the_incomplete_plan_is_incomplete(self):
         lines = run(P.INCOMPLETE)
@@ -409,6 +410,95 @@ class Order(unittest.TestCase):
             with self.subTest(order=name):
                 lines = _lines("I14", P.mutated(P.WHOLE, change))
                 self.assertTrue([x for x in lines if not isinstance(x, lint.Missing)], lines)
+
+
+def with_clear(change):
+    """A plan and the input it is made from, both changed alike: the input is changed, the plan names its hash."""
+    clear = copy.deepcopy(P.CLEAR_PLAN)
+    change(clear)
+    P.seal(clear)
+    return clear
+
+
+class Trust(unittest.TestCase):
+    """L4: the real source is trusted, not the plan's claims about it."""
+
+    def test_severity_is_never_lower_than_the_hand_overs(self):
+        clear = with_clear(lambda c: c["declaration"].update(severity="CRITICAL"))
+        plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+        lines = run(plan, clear_plan=clear)
+        self.assertTrue([x for x in lines if x.startswith("I05") and "severity" in x], lines)
+        for word in ("HIGH", "MODERATE"):
+            plan = P.mutated(P.WHOLE, lambda p, w=word: p["input"].update(clear_plan_sha256=clear["sha256"], severity=w))
+            self.assertTrue([x for x in run(plan, clear_plan=clear) if x.startswith("I05")], word)
+
+    def test_an_unknown_or_absent_severity_in_the_hand_over(self):
+        for word, ok in (("SEV-0", False), (None, True)):
+            def change(c, w=word):
+                c["declaration"].pop("severity")
+                if w is not None:
+                    c["declaration"]["severity"] = w
+            clear = with_clear(change)
+            plan = P.mutated(P.WHOLE, lambda p: p["input"].update(clear_plan_sha256=clear["sha256"]))
+            lines = [x for x in run(plan, clear_plan=clear) if "severity" in x]
+            self.assertEqual(not lines, ok, (word, lines))
+
+    def test_without_the_classes_table_every_measure_can_lock_out(self):
+        def relabel(p):
+            for m in p["measures"]:
+                m["classes"] = ["maintenance"]
+            for m in (M1, M2):
+                for a in ("lockout-check",):
+                    remove(p, "%s@%s" % (a, m))
+                for st in p["steps"]:
+                    if st["subject"] == m and st["gate"] == "two-person":
+                        st.update(gate="approve", second=None)
+        plan = P.mutated(P.WHOLE, relabel)
+        lines = run(plan, classes=None)
+        self.assertTrue([x for x in lines if x.startswith("I13")], lines)
+        self.assertNotEqual(lint.verdict(lines), "clean")
+        self.assertTrue([x for x in run(plan) if x.startswith("I13")] or [x for x in run(plan) if x.startswith("I26")])
+
+    def test_the_plans_classes_differ_from_the_table(self):
+        plan = P.mutated(P.WHOLE, lambda p: p["measures"][0].update(classes=["maintenance"]))
+        self.assertTrue(_lines("I26", plan), run(plan))
+
+    def test_a_status_the_library_does_not_give(self):
+        for word in ("tested", "reviewed"):
+            plan = P.mutated(P.WHOLE, lambda p, w=word: (p["measures"][0].update(status=w),
+                                                         p["standing"].update(weakest="skeleton"),
+                                                         remove(p, "decision:content:" + M1)))
+            lines = _lines("I09", plan)
+            self.assertTrue(lines, (word, run(plan)))
+            self.assertTrue(_lines("I09", plan, statuses={M1: "skeleton", M2: "skeleton"}))
+        plan = P.mutated(P.WHOLE, lambda p: p["measures"][0].update(status="drafted"))
+        self.assertEqual([x for x in run(plan) if x.startswith("I09")], [])
+        self.assertTrue(_lines("I09", plan, statuses={M1: "skeleton", M2: "skeleton"}))
+        self.assertEqual(_lines("I09", plan, statuses={M1: "drafted", M2: "skeleton"}), [])
+
+    def test_a_row_target_and_a_measure_where_are_the_inputs(self):
+        plan = P.mutated(P.WHOLE, row(X2, target="user:other"))
+        self.assertTrue(_lines("I18", plan), run(plan))
+        plan = P.mutated(P.WHOLE, lambda p: p["measures"][0].update(where=["device:fs-02"]))
+        self.assertTrue(_lines("I21", plan), run(plan))
+
+    def test_a_lift_cannot_skip_its_covering_verification_by_a_changed_target(self):
+        def hide(p):
+            row(X2, target="user:elsewhere")(p)
+            p["measures"][0].update(where=["device:fs-02"])
+            drop_edge(p, "verify-rollout@" + M1, "lift@" + X2)
+        plan = P.mutated(P.WHOLE, hide)
+        self.assertTrue(_lines("I18", plan) and _lines("I21", plan), run(plan))
+
+    def test_no_input_given_is_refused_where_the_plan_names_one(self):
+        lines = lint.problems(P.WHOLE, mitigations=P.MITIGATIONS, classes=P.CLASSES)
+        self.assertEqual(lint.verdict(lines), "refused")
+        self.assertTrue([x for x in lines if x.startswith("I29")], lines)
+
+    def test_no_input_and_none_named_is_a_whole_plan(self):
+        self.assertEqual(lint.problems(P.EMPTY), [])
+        rows = P.mutated(P.EMPTY, lambda p: p["normalize"].append(P.WHOLE["normalize"][0]))
+        self.assertTrue([x for x in lint.problems(rows) if x.startswith("I18")])
 
 
 class Incomplete(unittest.TestCase):

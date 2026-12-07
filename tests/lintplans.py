@@ -281,6 +281,9 @@ def _empty(with_temporary):
 
 
 EMPTY = _empty(False)
+EMPTY["input"].update(clear_plan_sha256=None, clear_plan_hash_ok=False, clear_version=None, record_id=None,
+                      record_sha256=None, attack_version=None, record_confirmed=False)
+seal(EMPTY)
 SUSPECTED = _empty(True)
 SUSPECTED_CLEAR = seal({
     "schema": "clear-plan/1", "library": "clear", "version": "0.1.0", "record_id": "rec-2", "record_confirmed": True,

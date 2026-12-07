@@ -102,8 +102,8 @@ _STEP = {"id": "s", "action": "s", "subject": "s", "kind": "s", "phase": "s", "w
          "status": "s", "classes": ("L", "s")}
 _SHAPE = {
     "schema": "s", "library": "s", "version": "s", "sha256": "s", "as_of": "n", "min_status": "s",
-    "input": ("D", {"clear_plan_sha256": "s", "clear_plan_hash_ok": "b", "clear_version": "s", "record_id": "s",
-                    "record_sha256": "s", "record_confirmed": "b", "attack_version": "s", "severity": "s",
+    "input": ("D", {"clear_plan_sha256": "n", "clear_plan_hash_ok": "b", "clear_version": "n", "record_id": "n",
+                    "record_sha256": "n", "record_confirmed": "b", "attack_version": "n", "severity": "s",
                     "return_to_hunt": "b", "clear_incomplete": "i"}),
     "content_sha256": "s", "rules_sha256": "s", "attack_version": "s",
     "standing": ("D", {"weakest": "s", "counts": ("M", "i"), "rules": "s"}),
@@ -316,6 +316,17 @@ def _text(x):
     return x if isinstance(x, str) else ""
 
 
+_PLAIN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
+
+
+def _safe(text):
+    """An ID or a target of the input as the reader holds it: itself where plainly an ID, else `x-` and a hash."""
+    value = text if isinstance(text, str) else repr(text)
+    if _PLAIN_ID.fullmatch(value):
+        return value
+    return "x-" + hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
 def _sid(action, subject):
     return "%s@%s" % (action, subject)
 
@@ -338,9 +349,10 @@ def _table_row(classes, m):
 
 
 class _Lint:
-    def __init__(self, plan, clear_plan, mitigations, classes, plain, out):
+    def __init__(self, plan, clear_plan, mitigations, classes, plain, out, statuses=None):
         self.plan, self.clear, self.mitigations, self.classes, self.plain, self.out = (
             plan, clear_plan, mitigations, classes, plain, out)
+        self.statuses = statuses
         self.missing = []
         self.steps = [s for s in _dicts(plan.get("steps")) if isinstance(s.get("id"), str)]
         self.step = {}
@@ -365,7 +377,10 @@ class _Lint:
         self._anc, self._desc = {}, {}
         inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
         self.severity = inp.get("severity")
-        self.raising = self.severity not in SEVERITIES or self.severity in RAISING
+        self.floor = self.clear_severity()
+        # the severity that counts is never lower than the hand-over's own
+        self.raising = (self.severity not in SEVERITIES or self.severity in RAISING
+                        or self.floor in RAISING)
         self.rows = {}
         for r in _dicts(plan.get("normalize")):
             if isinstance(r.get("subject"), str):
@@ -377,6 +392,16 @@ class _Lint:
         idle = {i.get("mitigation") for i in _dicts(plan.get("not_planned"))}
         self.ms = sorted(({s.get("subject") for s in self.steps if s.get("kind") == "halt"
                            and isinstance(s.get("subject"), str)} | set(self.measures)) - idle)
+
+    def clear_severity(self):
+        """The hand-over's severity word as the design reads it (absent: LOW, unknown: CRITICAL); None with no input."""
+        if not isinstance(self.clear, dict):
+            return None
+        decl = self.clear.get("declaration")
+        word = decl.get("severity") if isinstance(decl, dict) else None
+        if word is None:
+            return "LOW"
+        return word if word in SEVERITIES else "CRITICAL"
 
     # ---- graph
     def _edge(self, a, b):
@@ -422,7 +447,9 @@ class _Lint:
         self.out.append(line)
 
     def lockout(self, m):
-        row = _table_row(self.classes, m) if self.classes is not None else None
+        if self.classes is None:
+            return True  # nothing says otherwise: the plan's own labels never relax a check
+        row = _table_row(self.classes, m)
         mine = self.measures.get(m, {}).get("classes")
         if self.classes is not None and row is None:
             return True
@@ -630,6 +657,10 @@ class _Lint:
         return need
 
     def i05(self):
+        if self.floor is not None:
+            rank = SEVERITIES.index(self.severity) if self.severity in SEVERITIES else len(SEVERITIES)
+            if rank < SEVERITIES.index(self.floor):
+                self.add("I05 input.severity %s is lower than the hand-over's %s" % (_q(self.severity), self.floor))
         for s in self.steps:
             g = _GATE_RANK.get(s.get("gate"))
             if g is None:
@@ -703,11 +734,25 @@ class _Lint:
                 self.add("I08 decision:scope is not before the change %s" % s["id"])
 
     # ---- I09
+    def real_rank(self, m):
+        """The rank of a measure's content that the library vouches for: above drafted only where `statuses` says so."""
+        status = self.measures.get(m, {}).get("status")
+        claimed = STATUS_RANK.get(status, 0)
+        known = STATUS_RANK.get(self.statuses.get(m), 0) if isinstance(self.statuses, dict) else None
+        if known is not None:
+            return min(claimed, known)
+        return min(claimed, STATUS_RANK["drafted"])
+
     def i09(self):
         floor = STATUS_RANK.get(self.plan.get("min_status"), 99)
+        for m in sorted(self.measures):
+            claimed = STATUS_RANK.get(self.measures[m].get("status"), 0)
+            if claimed > self.real_rank(m):
+                self.add("I09 measure %s claims the status %s, which the library does not give it"
+                         % (m, _q(self.measures[m].get("status"))))
         for m in self.ms:
             status = self.measures.get(m, {}).get("status")
-            if STATUS_RANK.get(status, 0) >= floor:
+            if self.real_rank(m) >= floor:
                 continue
             for s in self.changing_of(m):
                 if not self.before("decision:content:%s" % m, s["id"]):
@@ -882,7 +927,17 @@ class _Lint:
                 self.add("I18 the row %s names a decision that is not there" % sub)
             elif not self.before(_sid("confirm-in-force", r.get("subject")), dec):
                 self.add("I18 confirm-in-force@%s is not before %s" % (r.get("subject"), dec))
+        if isinstance(self.clear, dict):
+            known = self.clear_steps()
+            for r in rows:
+                step = known.get(r.get("clear_step"))
+                if step is not None and isinstance(step.get("target"), str) \
+                        and r.get("target") not in (step["target"], _safe(step["target"])):
+                    self.add("I18 the row %s has the target %s, and the input's step has another"
+                             % (_q(r.get("subject")), _q(r.get("target"))))
         if not isinstance(self.clear, dict):
+            if rows:
+                self.add("I18 the plan has normalize rows and no input was given to check them against")
             return
         temp = self.clear_handover().get("temporary")
         known = self.clear_steps()
@@ -936,6 +991,14 @@ class _Lint:
 
     # ---- I21
     def i21(self):
+        if isinstance(self.clear, dict):
+            for r in _dicts(self.clear_handover().get("harden")):
+                m = r.get("mitigation")
+                if m in self.measures and isinstance(r.get("where"), list):
+                    have = set(map(str, _list(self.measures[m].get("where"))))
+                    for w in r["where"]:
+                        if isinstance(w, str) and w not in have and _safe(w) not in have:
+                            self.add("I21 the scope of %s lacks %s, which the hand-over gives it" % (m, _q(w)))
         for s in self.steps:
             if s.get("action") != "lift":
                 continue
@@ -1033,6 +1096,11 @@ class _Lint:
         for m in sorted(set(wanted)):
             if m not in planned and m not in np:
                 self.add("I26 the mitigation %s of the hand-over is in neither measures nor not_planned" % m)
+        for m in sorted(planned):
+            table = _table_row(self.classes, m)
+            mine = self.measures[m].get("classes")
+            if table is not None and sorted(map(str, _list(mine))) != sorted(map(str, table)):
+                self.add("I26 the classes of %s are not those of the classes table" % m)
         for m in sorted(set(planned) | set(np)):
             words = self.class_words(m)
             idle = any(c in ("people", "no-measure") for c in words)
@@ -1105,6 +1173,10 @@ class _Lint:
             if weakest is not None and isinstance(plan.get("standing"), dict) \
                     and plan["standing"].get("counts") != counts:
                 self.add("I29 standing.counts is not the count of the measures' statuses")
+        if not isinstance(self.clear, dict):
+            inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
+            if inp.get("clear_plan_sha256") is not None:
+                self.add("I29 the plan names an input and none was given to the linter; its source cannot be checked")
         if isinstance(self.clear, dict):
             inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
             got = _hashes(self.clear)
@@ -1193,16 +1265,16 @@ class _Lint:
 _CHECKS = (_Lint.i01, _Lint.i02, _Lint.i03, _Lint.i04, _Lint.i05, _Lint.i06, _Lint.i07, _Lint.i08, _Lint.i09, _Lint.i10, _Lint.i11, _Lint.i12, _Lint.i13, _Lint.i14, _Lint.i15, _Lint.i16, _Lint.i17, _Lint.i18, _Lint.i19, _Lint.i20, _Lint.i21, _Lint.i22, _Lint.i23, _Lint.i24, _Lint.i25, _Lint.i26, _Lint.i27, _Lint.i28, _Lint.i29, _Lint.i30, _Lint.i31)
 
 
-def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None):
+def problems(plan, clear_plan=None, mitigations=None, classes=None, plain=None, statuses=None):
     """Every fault of a plan, one line each, each starting with its invariant's number ("I05 ...").
 
     `clear_plan` is the parsed input, `mitigations` the set of IDs of the skeleton, `classes` the parsed classes table,
-    `plain` the plan made without a pack. A fault that cannot be checked at all is itself a line: nothing is assumed.
+    `plain` the plan made without a pack, `statuses` the library's status word of each mitigation. A fault that cannot be checked at all is itself a line: nothing is assumed.
     """
     if not isinstance(plan, dict):
         return ["I01 the plan is not an object"]
     out = []
-    lint = _Lint(plan, clear_plan, mitigations, classes, plain, out)
+    lint = _Lint(plan, clear_plan, mitigations, classes, plain, out, statuses)
     for check in _CHECKS:
         try:
             check(lint)
