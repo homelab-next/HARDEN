@@ -96,3 +96,5 @@ Dated 2026-12-06.
   A pack adds items and labelled notes (design 7), never a changed text. `how`, `window` and `approver_holder` are pack
   fields: a plan with no `context` block holds none. The caller rebuilds the plain plan from the input it names with
   its own flags, never from the plan's own claims.
+- **`standing.rules` is a status word (confirming gate, N3).** One of the six words of design 8, and the plain plan's
+  value (I04, I31); "reviewed by the CISO" or another case is refused like any unknown word.

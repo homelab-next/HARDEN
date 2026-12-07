@@ -771,6 +771,11 @@ class _Lint:
         plan = self.plan
         if plan.get("min_status") not in STATUSES:
             self.add("I04 min_status %s is not a status word" % _q(plan.get("min_status")))
+        standing = plan.get("standing")
+        if isinstance(standing, dict):
+            for key in ("rules", "weakest"):
+                if key in standing and standing[key] not in STATUSES:
+                    self.add("I04 standing.%s %s is not a status word" % (key, _q(standing[key])))
         for s in self.steps:
             i = s["id"]
             act = s.get("action")

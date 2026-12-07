@@ -615,7 +615,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I01 | Shape: every key of section 4 with its type; IDs unique; no float; every text one printable line within its cap | |
 | I02 | `sha256` is the hash of the document without it | |
 | I03 | The graph is closed and acyclic; `after[]` and `edges[]` say the same; a wave is greater than every predecessor's | |
-| I04 | Every label is a known word; every approver, decider and `second` a role; a step's `second` is never its own approver (two people are two roles) | |
+| I04 | Every label is a known word; every approver, decider and `second` a role; a step's `second` is never its own approver (two people are two roles); `standing.rules` and `standing.weakest` are each one of the six status words of 8 (a spelling, a case or a phrase of another kind is refused) | |
 | I05 | Every gate is at least what the labels, the classes, a lift, the severity of `input` and `labels_defaulted` give, recomputed here | H23 |
 | I06 | Every changing step has an approver, a `verify.text`, and a rollback or `reversible = "no"` with `breaks`; `breaks` of a changing step and of a `normalize[]` row is never blank (`(not stated)` where unknown) | |
 | I07 | `decision:input` is an ancestor of every changing step and every other decision | H01 |
@@ -1096,3 +1096,18 @@ Exact names, for the side that writes the plan and reads the input. Each line is
 6. **Ask CLEAR for `handover.measures[]`** (the lift step and the start of each temporary measure). Default: propose
    it as an `improvement/1`, do not wait for it.
 7. **Rule prefix `H`** (H01 to H24) beside CLEAR's `R`. Default: yes.
+
+## 15. The confirming gate: what the linter now holds
+
+Written for the fixes of the confirming review of the final gate; the planner side builds what each item asks.
+
+1. **The plain plan is the caller's (I31).** `hardenplan lint H --from A` (and MCP `harden_lint`) rebuilds the plain plan
+   from `A`, the input the caller names, with the library's default `min_status` (or the one the caller passes to
+   `lint`) and the caller's `--as-of`; it never reads `min_status` or `as_of` from the plan being checked, nor an input
+   copied inside it. The linter then refuses a plan whose `min_status` or `as_of` is not the plain plan's: a plan made
+   with `--min-status skeleton` (which drops `decision:content`) lints clean only where the caller says
+   `--min-status skeleton`. With no caller `--as-of` the plain plan has no date, and a plan with a date is refused.
+2. **What a pack may add** is defined in 7; I31 compares every text.
+3. **`how`, `window`, `approver_holder` are pack fields** (7): with no `context` block they are absent or `null`.
+4. **The words of `standing` (I04).** `standing.rules` and `standing.weakest` are status words (8), and `standing.rules`
+   is the plain plan's.

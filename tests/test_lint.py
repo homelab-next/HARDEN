@@ -2102,5 +2102,24 @@ class Texts(unittest.TestCase):
         self.assertTrue(self.refused(lambda p: p.update(as_of="2026-12-01")))
 
 
+class StandingRules(unittest.TestCase):
+    def test_the_rules_status_is_one_of_the_six_words(self):
+        for word in ("Reviewed", "REVIEWED", "reviewed by the CISO", "approved", "verified", "Tested", "re\u0435viewed",
+                     "", None, 5):
+            with self.subTest(word=word):
+                plan = P.mutated(P.WHOLE, lambda p: p["standing"].update(rules=word))
+                self.assertTrue(_lines("I04", plan), word)
+                self.assertEqual(lint.verdict(run(plan)), "refused")
+
+    def test_a_status_word_is_accepted_where_it_is_the_plain_plans(self):
+        for word in ("skeleton", "drafted"):
+            plan = P.mutated(P.WHOLE, lambda p: p["standing"].update(rules=word))
+            self.assertEqual(_lines("I04", plan), [])
+
+    def test_a_rules_status_other_than_the_plain_plans_is_refused(self):
+        plan = P.mutated(P.WHOLE, lambda p: p["standing"].update(rules="skeleton"))
+        self.assertTrue([x for x in run(plan, plain=P.WHOLE) if x.startswith("I31")])
+
+
 if __name__ == "__main__":
     unittest.main()
