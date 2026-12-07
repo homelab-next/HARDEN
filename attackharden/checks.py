@@ -25,21 +25,35 @@ STOPS = 12
 SOURCES = 12
 REFERENCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]*")
 
-# the shapes of a command line: a switch, a pipe, an executable after a path (or by name), an assignment in a registry
-# path. Written here and read by the rules' author; none is in any shipped text.
-_COMMAND = (
-    ("a switch", re.compile(r"(?<![\w-])--?[A-Za-z][A-Za-z0-9-]*(?=[\s=:]|$)")),
-    ("a pipe", re.compile(r"\|")),
-    ("an executable", re.compile(r"[\\/][^\s\\/]*\.(?:exe|bat|cmd|ps1|sh|dll|msi|vbs)\b|\b[\w-]+\.(?:exe|ps1|bat|cmd|vbs)\b",
-                                 re.I)),
-    ("a registry assignment", re.compile(r"\bHK(?:EY_)?[A-Z_]*\\[^\n]*=")),
+# the shapes of a command line: the one list of design 6.1, written here, in rules/danger.toml (class command-shape, one row
+# for each line) and in the design, in this order; a test holds the three together. None is in any shipped text.
+COMMAND_SHAPES = (
+    ("a switch", r"(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)"),
+    ("a pipe", r"\|"),
+    ("a command substitution or a back tick", r"\$\(|`"),
+    ("an executable path", r"(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b"),
+    ("an executable name", r"\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b"),
+    ("a registry path", r"\bhk(ey_)?(lm|cu|local_machine|current_user)\\"),
+    ("a registry command", r"\breg\s+(add|delete)\b"),
+    ("a command word", r"\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b"),
 )
+_COMMANDS = tuple((name, re.compile(pattern)) for name, pattern in COMMAND_SHAPES)
+_PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
+
+
+def shape_text(text):
+    """The text as the command shapes are matched: NFKC, lower case, control characters other than tab and line feed
+    out, each `[withheld: <class>]` placeholder a space."""
+    kept = "".join(c for c in unicodedata.normalize("NFKC", text).lower()
+                   if c in "\t\n" or unicodedata.category(c) != "Cc")
+    return _PLACEHOLDER.sub(" ", kept)
 
 
 def command_shape(text):
     """The first command shape the text holds ("a switch", "a pipe", ...), or ""."""
-    for name, pattern in _COMMAND:
-        if pattern.search(text):
+    said = shape_text(text)
+    for name, pattern in _COMMANDS:
+        if pattern.search(said):
             return name
     return ""
 

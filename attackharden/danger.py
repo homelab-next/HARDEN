@@ -96,15 +96,23 @@ class Screen:
 
     def classes(self, text, shape=True):
         """The classes the text falls in, in reading order, as a tuple: () for a text that is plainly none. The text is
-        folded first. shape=False leaves out command-shape (an ID or a target may name a file)."""
+        folded once. shape=False leaves out command-shape (an ID or a target may name a file)."""
         if not isinstance(text, str):
             return ()
         said, mixed = _screened(text)
-        found = {cls for cls, pattern in self.rows if pattern.search(said) or pattern.search(fold(text))}
+        plain = fold(text)
+        shaped = checks.shape_text(text) if shape else None
+        found = set()
+        for cls, pattern in self.rows:
+            if cls in found:
+                continue
+            if cls == "command-shape":
+                if shape and (pattern.search(shaped) or pattern.search(plain) or pattern.search(said)):
+                    found.add(cls)
+            elif pattern.search(said) or pattern.search(plain):
+                found.add(cls)
         if mixed:                                    # a word of two scripts hides what it says: held, not accepted
             found.add("obscured")
-        if shape and checks.command_shape(text):
-            found.add("command-shape")
         return tuple(c for c in CLASSES if c in found)
 
 
@@ -135,7 +143,7 @@ def load(data_dir=None):
         for key in sorted(row, key=str):
             if key not in ROW_KEYS:
                 raise Rejected(f"{where} has the unknown key {str(key)[:40]!r}")
-        if row.get("class") not in CLASSES or row["class"] == "command-shape":
+        if row.get("class") not in CLASSES:
             raise Rejected(f"{where}: the class is not one the table may name")
         if not isinstance(row.get("why"), str) or not row["why"].strip():
             raise Rejected(f"{where}: why is required")

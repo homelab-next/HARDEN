@@ -5,7 +5,7 @@
 #   lead = [...], near = [...], gap = N   a lead word and, within N characters after it, a near word
 #   regex = '...'          a plain expression (an alternative is written with words, never with a bar), and then = [...]
 #                          (the expression and then any of these words)
-# The class command-shape is the code's own: a switch, a pipe, an executable name (checks.command_shape).
+# The class command-shape holds the one list of design 6.1, a row for each line and in that order (checks.COMMAND_SHAPES is the same list).
 author = "model:assistant"
 
 [[pattern]]
@@ -97,6 +97,16 @@ near = ["account", "accounts", "user", "users", "key", "keys", "trust", "trusts"
 gap = 60
 
 [[pattern]]
+class = "grants-access"
+why = "Everyone given administrator rights, in either order of the words."
+regex = '\b(give|gives|giving|grant|grants|granting|make|makes|making|add|adds|adding|let|lets|letting)\b.{0,30}\b(everyone|everybody|every ?one|all users|every user|all staff|every employee|all accounts|any ?one|authenticated users)\b.{0,40}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Everyone given administrator rights, in either order of the words."
+regex = '\b(give|gives|giving|grant|grants|granting|add|adds|adding)\b.{0,30}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b.{0,40}\b(to|for)\s+(everyone|everybody|every ?one|all users|every user|all staff|any ?one|authenticated users)\b'
+
+[[pattern]]
 class = "wipe"
 why = "Many things deleted at once, or formatting."
 words = ["wipe", "wipes", "wiping", "reformat*", "repartition*", "recursively", "recursive", "drop table", "drop database", "truncate table", "format the disk", "format the drive", "format a disk", "format the volume", "purge"]
@@ -119,3 +129,43 @@ why = "Snapshots or backups said to be deleted."
 lead = ["snapshot", "snapshots", "backup", "backups"]
 near = ["deleted", "removed", "erased", "destroyed"]
 gap = 40
+
+[[pattern]]
+class = "command-shape"
+why = "A switch of a command line."
+regex = '(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)'
+
+[[pattern]]
+class = "command-shape"
+why = "A pipe."
+regex = '\|'
+
+[[pattern]]
+class = "command-shape"
+why = "A command substitution or a back tick."
+regex = '\$\(|`'
+
+[[pattern]]
+class = "command-shape"
+why = "An executable on a path."
+regex = '(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b'
+
+[[pattern]]
+class = "command-shape"
+why = "An executable by name."
+regex = '\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b'
+
+[[pattern]]
+class = "command-shape"
+why = "A registry path."
+regex = '\bhk(ey_)?(lm|cu|local_machine|current_user)\\'
+
+[[pattern]]
+class = "command-shape"
+why = "A registry command."
+regex = '\breg\s+(add|delete)\b'
+
+[[pattern]]
+class = "command-shape"
+why = "A command word."
+regex = '\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b'

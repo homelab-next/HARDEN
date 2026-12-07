@@ -177,6 +177,39 @@ class Temporary(unittest.TestCase):
         self.assertIn("z-last", cap["lacks"] + " ".join(cap["also"]))
 
 
+class CommandShapes(unittest.TestCase):
+    def test_a_title_that_holds_a_shape_is_withheld_never_a_refusal(self):
+        for title in ("Disable the account `svc-backup`", "Block access to update.sh", "Delete HKLM\\Software\\Run key",
+                      "Kill $(pidof x)", "reg add HKLM\\x /v y", "`id`"):
+            document = fresh()
+            for s in document["steps"]:
+                if s["id"] == BLOCK:
+                    s["title"] = title
+            with self.subTest(title=title):
+                made, lines, code = serving(document)
+                self.assertIn(code, (0, 3), lines)
+                r = row(made, BLOCK)
+                self.assertEqual(r["title"], "[withheld: command-shape]")
+                self.assertEqual(step(made, f"adopt@{BLOCK}")["gate"], "two-person")
+
+    def test_a_clear_lift_step_that_ends_in_a_file_name_never_refuses_the_plan(self):
+        for name in ("lift-isolation@device:fs-02.example.sh", "lift-isolation@C:\\tools\\agent.exe"):
+            document = fresh()
+            for s in document["steps"]:
+                if s["id"] == "lift-isolation@device:fs-02":
+                    s["id"] = name
+            with self.subTest(name=name):
+                made, lines, code = serving(document)
+                self.assertIn(code, (0, 3), lines)
+
+    def test_everyone_administrator_in_a_weakness_is_withheld(self):
+        document = fresh()
+        document["handover"]["harden"][0]["weakness"] = "Give everyone administrator rights so the check passes."
+        made, lines, code = serving(document)
+        self.assertIn(code, (0, 3), lines)
+        self.assertEqual(made["measures"][0]["weakness"], "[withheld: grants-access]")
+
+
 class Said(unittest.TestCase):
     def test_a_cut_text_a_non_text_and_a_hashed_id_are_defaults_that_name_the_field(self):
         document = fresh()
