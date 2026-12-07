@@ -263,7 +263,8 @@ def whole(incomplete=False):
                          [s["id"] for s in s1], status="drafted"),
                 _measure(M2, "Network Segmentation", ["network-path"], ["network:dmz", "device:fs-02"],
                          [s["id"] for s in s2])]
-    rows = [{"target": M2, "decision": "decision:unhandled:" + M2, "lacks": "inventory@" + M2}] if incomplete else []
+    rows = [{"target": M2, "decision": "decision:unhandled:" + M2, "lacks": "inventory@" + M2,
+             "also": []}] if incomplete else []
     return finish(steps, decs, **_base_top(measures, norm, rows))
 
 

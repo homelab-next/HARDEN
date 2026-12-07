@@ -43,3 +43,8 @@ Dated 2026-12-06.
   `wait_for` names is done: go back to the response.
 - **An empty scope covers every target for H16,** as for H11 (B3-10). **A typed `status` in the classes table is
   ignored** by the linter and the planner: every row reads as the lock-out pair (B3-9).
+- **A cut scope is held (B3-2, B3-4).** A cut keeps every target of a temporary measure, caps the merged scope per
+  mitigation (not per row), and stops at a total of 20,000 scope entries over all measures (design 1.3). Where a host was
+  left out, `decision:unhandled:M` stands before every `lift@X` and before the hand-over, and the `wait_for` of every
+  CLEAR-lifted row names it. Bounds are counts, never a clock; the performance targets are regression tests.
+- **`incomplete[].lacks` is the reader's own words;** the linter's words go in `also`.

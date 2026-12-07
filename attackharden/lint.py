@@ -71,6 +71,8 @@ _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # the most the reader keeps of one list: the rows of temporary measures, and the hosts of one measure's scope
 TEMPORARY_CAP = 1000
 WHERE_CAP = 5000
+# the most scope entries the reader keeps over all measures, those of temporary measures' targets apart (design 1.3)
+TOTAL_WHERE_CAP = 20000
 # the actions of CLEAR's plan that lift a temporary measure (design 1.1)
 CLEAR_LIFT_ACTIONS = ("lift-isolation", "enable-account", "lift-restriction")
 # the stop condition that must stand beside any `wait_for` (design 4)
@@ -120,7 +122,7 @@ _SHAPE = {
     "content_sha256": "s", "rules_sha256": "s", "attack_version": "s",
     "standing": ("D", {"weakest": "s", "counts": ("M", "i"), "rules": "s"}),
     "defaults": ("L", ("D", {"what": "s", "used": "s", "why": "s", "closes": "s"})),
-    "incomplete": ("L", ("D", {"target": "s", "decision": "s", "lacks": "s"})),
+    "incomplete": ("L", ("D", {"target": "s", "decision": "s", "lacks": "s", "also": ("L", "s")})),
     "normalize": ("L", ("D", {"subject": "s", "clear_step": "s", "action": "s", "target": "s", "title": "s",
                               "state": "s", "owner": "s", "due": "n", "due_start": "n", "due_in_days": "i",
                               "period_why": "s", "overdue": "b",
@@ -471,6 +473,7 @@ class _Lint:
                 self._edge(a, d["id"])
         self._anc, self._desc = {}, {}
         self._targets, self._where, self._clear_cache, self._by_target = {}, {}, None, None
+        self._scope = None
         inp = plan.get("input") if isinstance(plan.get("input"), dict) else {}
         self.severity = inp.get("severity")
         self.floor = self.clear_severity()
@@ -1223,25 +1226,30 @@ class _Lint:
 
     # ---- I21
     def i21(self):
-        if isinstance(self.clear, dict):
-            for r in _dicts(self.clear_handover().get("harden")):
-                m = _mit(r.get("mitigation"))
-                if m is not None and m in self.measures and isinstance(r.get("where"), list):
-                    mine = _list(self.measures[m].get("where"))
-                    have = set(map(str, mine))
-                    lacking = [w for w in r["where"] if isinstance(w, str) and w not in have and _safe(w) not in have]
-                    wanted = {_safe(w) for w in r["where"] if isinstance(w, str)}
-                    if lacking and len(mine) == WHERE_CAP and len(wanted) > WHERE_CAP:
-                        # the reader keeps WHERE_CAP hosts and says what it left out: the plan waits for a person
-                        steps = [x["id"] for x in self.changing_of(m)]
-                        waits = set(steps)
-                        for i in steps:
-                            waits |= self.desc(i)
-                        self.miss("I21", m, "scope", sorted(waits | {"hand-over@plan"}),
-                                  "the scope of %s is past the %d hosts the plan keeps" % (m, WHERE_CAP))
-                        continue
-                    for w in lacking:
-                        self.add("I21 the scope of %s lacks %s, which the hand-over gives it" % (m, _q(w)))
+        total = 0
+        lifts = [x["id"] for x in self.steps if x.get("action") == "lift"]
+        for m, (kept, left, short) in sorted(self.scope_plan().items()):
+            have = self.where_set(m)
+            for w in sorted(kept - have):
+                self.add("I21 the scope of %s lacks %s, which the hand-over gives it" % (m, _q(w)))
+            if not left:
+                continue
+            total += short
+            for w in sorted(have - kept)[:5]:
+                self.add("I21 the scope of %s holds %s, which is not among the hosts the reader keeps (the targets of the "
+                         "temporary measures, then the first others in order)" % (m, _q(w)))
+            steps = [x["id"] for x in self.changing_of(m)]
+            waits = set(steps) | set(lifts)
+            for i in steps + lifts:
+                waits |= self.desc(i)
+            rows = [r for r in _dicts(self.plan.get("incomplete")) if r.get("target") == m]
+            if rows and not any(r.get("decision") == "decision:unhandled:%s" % m for r in rows):
+                self.add("I21 the cut scope of %s is not held behind decision:unhandled:%s" % (m, m))
+            self.miss("I21", m, "scope", sorted(waits | {"hand-over@plan"}),
+                      "the scope of %s is past the caps (%d hosts left out)" % (m, left))
+        if total:
+            self.miss("I21", "scope", "scope", ["hand-over@plan"],
+                      "%d hosts are left out by the cap of %d scope entries over all measures" % (total, TOTAL_WHERE_CAP))
         for s in self.steps:
             if s.get("action") != "lift":
                 continue
@@ -1329,9 +1337,39 @@ class _Lint:
             self.add("I22 the plan asks the response to wait and has no stop condition for a lift before what wait_for "
                      "names is done")
 
+    def scope_plan(self):
+        """What the reader keeps of each measure's scope (design 1.3), computed from the input: {M: (kept, left_out)}.
+
+        The scope of a measure is the union of the `where` of all its rows of the hand-over (each host in its own form
+        or its `x-` form). Every host that is a target of a normalize row is kept; of the others the first in plain
+        string order, up to WHERE_CAP for the measure and, going by ascending mitigation ID, up to what is left of
+        TOTAL_WHERE_CAP once every kept target has been counted. `left_out` is the number of hosts not kept."""
+        if self._scope is not None:
+            return self._scope
+        found = {}
+        if isinstance(self.clear, dict):
+            wanted = {}
+            for r in _dicts(self.clear_handover().get("harden")):
+                m = _mit(r.get("mitigation"))
+                if m is not None and m in self.measures and isinstance(r.get("where"), list):
+                    wanted.setdefault(m, set()).update(_safe(w) for w in r["where"] if isinstance(w, str))
+            targets = set()
+            for r in _dicts(self.plan.get("normalize")):
+                targets |= self.targets_of(r)
+            budget = max(0, TOTAL_WHERE_CAP - sum(len(w & targets) for w in wanted.values()))
+            for m in sorted(wanted):
+                keep = wanted[m] & targets
+                others = sorted(wanted[m] - targets)
+                room = min(max(0, WHERE_CAP - len(keep)), len(others))
+                take = min(room, budget)
+                budget -= take
+                found[m] = (keep | set(others[:take]), len(others) - take, room - take)
+        self._scope = found
+        return found
+
     def cut_decisions(self):
-        """`decision:unhandled:M` for each measure whose scope was cut (none until the scope rules of design 1.2 run)."""
-        return []
+        """`decision:unhandled:M` for each measure whose scope was cut, sorted."""
+        return sorted("decision:unhandled:%s" % m for m, (_, left, _) in self.scope_plan().items() if left)
 
     # ---- I23
     def i23(self):
@@ -1465,6 +1503,11 @@ class _Lint:
             if not row:
                 self.add("I28 the missing %s of %s is not listed under incomplete" % (_q(m.lacks), _q(m.target)))
                 continue
+            named = any(r.get("lacks") == m.lacks or _text(r.get("lacks")).startswith(m.lacks + ":")
+                        or m.lacks in _list(r.get("also")) for r in row)
+            if not named:
+                self.add("I28 the missing %s of %s is named neither in lacks nor in also of its incomplete row"
+                         % (_q(m.lacks), _q(m.target)))
             dec = row[0].get("decision")
             for w in m.waits:
                 if w in self.nodes and dec in self.nodes and not self.before(dec, w):

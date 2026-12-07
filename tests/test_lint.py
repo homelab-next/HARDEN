@@ -2,6 +2,7 @@
 import copy
 import re
 import unittest
+import unittest.mock
 
 from attackharden import lint
 from tests import lintplans as P
@@ -132,8 +133,15 @@ def c(inv, name, change, base=None, reseal=True, **args):
     return inv, name, change, base or P.WHOLE, reseal, args
 
 
+def _cut():
+    """A plan whose scope of M2 was cut by the cap, and the input it was made from."""
+    plan, clear, _ = Scope.build(Scope, [["network:dmz", "device:fs-02"] + hosts(5000)])
+    return plan, clear
+
+
 def _cases():
     I = P.INCOMPLETE
+    cut_plan, cut_clear = _cut()
     n = "decision:normalize:" + X2
     return [
         c("I01", "a float", set_("inventory@" + M1, wave=1.5)),
@@ -215,6 +223,19 @@ def _cases():
         c("I20", "a lift that is no change", set_("lift@" + X2, action_effect="read-only")),
         c("I21", "a lift before a covering verification",
           lambda p: drop_edge(p, "verify-rollout@" + M1, "lift@" + X2)),
+        c("I21", "a target of a temporary measure dropped by the cap",
+          lambda p: p["measures"][1].update(where=[w for w in p["measures"][1]["where"] if w != "network:dmz"]),
+          cut_plan, clear_plan=cut_clear),
+        c("I21", "a cut scope that keeps other hosts than the first",
+          lambda p: p["measures"][1]["where"].__setitem__(-1, "device:zzz"), cut_plan, clear_plan=cut_clear),
+        c("I28", "a cut scope left out of the incomplete rows", lambda p: p.update(incomplete=[]), cut_plan,
+          clear_plan=cut_clear),
+        c("I22", "a hold that does not name the cut", wait(X1, ["verify-rollout@" + M2, "verify-rollout@" + M1]),
+          cut_plan, clear_plan=cut_clear),
+        c("I28", "a cut scope not held before a lift", lambda p: drop_edge(p, "decision:unhandled:" + M2, "lift@" + X2),
+          cut_plan, clear_plan=cut_clear),
+        c("I28", "a lack named nowhere in its row", lambda p: p["incomplete"][0].update(lacks="something"), cut_plan,
+          clear_plan=cut_clear),
         c("I21", "a host dropped from a scope", lambda p: p["measures"][0].update(where=["user:adm.kline"])),
         c("I22", "a lift of CLEAR's that waits for only one covering measure", wait(X1, ["verify-rollout@" + M1])),
         c("I22", "candidates that are not the covering measures", row(X1, candidates=[])),
@@ -767,7 +788,8 @@ class ClearLifts(unittest.TestCase):
     def test_a_shared_step_id_takes_the_union_of_its_targets(self):
         other = {"id": X1, "action": "isolate-host", "target": "network:dmz", "title": "Isolate it elsewhere",
                  "action_effect": "changes", "reversible": "yes", "approver": "incident-lead", "gate": "approve"}
-        listed = {"target": X1, "decision": "decision:normalize:" + X1, "lacks": "more than one different step has that ID"}
+        listed = {"target": X1, "decision": "decision:normalize:" + X1, "lacks": "more than one different step has that ID",
+                  "also": ["clear-step"]}
 
         def narrow(p):
             """M2 covers only the zone: X1's two targets (the file server, the zone) are then held by M1 and by M2."""
@@ -1017,9 +1039,10 @@ class HonestOutput(unittest.TestCase):
 
     def test_the_readers_incomplete_decisions(self):
         def reader_rows(p):
-            p["incomplete"] = [{"target": X3, "decision": "decision:normalize:" + X3, "lacks": "no step of that ID"},
-                               {"target": "temporary", "decision": "decision:scope", "lacks": "rows past the cap"},
-                               {"target": "handover", "decision": "decision:input", "lacks": "unreadable"}]
+            p["incomplete"] = [{"target": X3, "decision": "decision:normalize:" + X3, "lacks": "no step of that ID",
+                                "also": ["clear-step"]},
+                               {"target": "temporary", "decision": "decision:scope", "lacks": "rows past the cap", "also": ["rows"]},
+                               {"target": "handover", "decision": "decision:input", "lacks": "unreadable", "also": []}]
             p["input"]["clear_plan_sha256"] = no_step_clear()["sha256"]
         plan = P.mutated(P.WHOLE, reader_rows)
         lines = run(plan, clear_plan=no_step_clear())
@@ -1202,21 +1225,12 @@ class Honest(unittest.TestCase):
         self.assertTrue([x for x in lines if x.startswith("I21")], lines)
         self.assertEqual(lint.verdict(lines), "refused")
 
-    def test_a_scope_past_the_cap_is_missing_and_must_be_listed(self):
-        lines = self.wide(5001, lambda w: w[:5000], base=P.INCOMPLETE)
-        mine = [x for x in lines if x.startswith("I21")]
-        self.assertTrue(mine and all(isinstance(x, lint.Missing) for x in mine), lines)
-        self.assertEqual(lint.verdict(lines), "incomplete", lines)
-        listed = self.wide(5001, lambda w: w[:5000], base=P.WHOLE)
-        self.assertEqual(lint.verdict(listed), "refused", "a Missing nobody listed is a refusal")
-        short = self.wide(5001, lambda w: w[:4999], base=P.INCOMPLETE)
-        self.assertTrue([x for x in short if x.startswith("I21") and not isinstance(x, lint.Missing)], short)
-
     def test_a_shared_step_id_with_other_content(self):
         other = {"id": X3, "action": "block-egress", "target": "network:other", "title": "Block it elsewhere",
                  "action_effect": "changes", "reversible": "yes", "approver": "network-admin", "gate": "approve"}
         clear = with_clear(lambda c: c["steps"].append(other))
-        listed = {"target": X3, "decision": "decision:normalize:" + X3, "lacks": "more than one different step has that ID"}
+        listed = {"target": X3, "decision": "decision:normalize:" + X3, "lacks": "more than one different step has that ID",
+                  "also": ["clear-step"]}
 
         def plan_with(target, rows):
             return P.mutated(P.WHOLE, lambda p: (p["input"].update(clear_plan_sha256=clear["sha256"]),
@@ -1246,7 +1260,7 @@ class Honest(unittest.TestCase):
                                            "decision": "decision:normalize:" + i})
                 if listed:
                     p["incomplete"].append({"target": "temporary", "decision": "decision:scope",
-                                            "lacks": "temporary measures past the cap"})
+                                            "lacks": "temporary measures past the cap", "also": ["rows"]})
             return P.mutated(P.WHOLE, change)
         lines = run(build(True), clear_plan=clear)
         past = [x for x in lines if x.startswith("I18") and "has 0 rows" in x]
@@ -1254,6 +1268,127 @@ class Honest(unittest.TestCase):
         self.assertTrue([x for x in lines if isinstance(x, lint.Missing) and x.target == "temporary"], lines)
         bare = [x for x in run(build(False), clear_plan=clear) if x.startswith("I18") and "has 0 rows" in x]
         self.assertTrue([x for x in bare if "t1000@x" in x], bare)
+
+
+def kept_scope(wanted, targets, cap=None, budget=None):
+    """The oracle of the reader's scope (design 1.3), written again here: the targets, then the first others in order."""
+    cap = lint.WHERE_CAP if cap is None else cap
+    budget = lint.TOTAL_WHERE_CAP - len(set(wanted) & set(targets)) if budget is None else budget
+    keep = set(wanted) & set(targets)
+    others = sorted(set(wanted) - set(targets))
+    take = min(max(0, cap - len(keep)), len(others), budget)
+    return sorted(keep | set(others[:take])), len(others) - take
+
+
+def cut_by(plan, left):
+    """The plan as the reader serves it where the scope of M2 was cut: the decision before every change and lift."""
+    d = copy.deepcopy(decision(P.INCOMPLETE, "decision:unhandled:" + M2))
+    plan["decisions"].append(d)
+    add_edge(plan, "decision:input", d["id"])
+    for ident in ("apply-pilot@" + M2, "lift@" + X2, "lift@" + X3, "hand-over@plan"):
+        add_edge(plan, d["id"], ident)
+    plan["incomplete"] = [{"target": M2, "decision": d["id"], "lacks": "scope: %d hosts left out" % left, "also": []}]
+    P.rewave(plan)
+    held = next(r for r in plan["normalize"] if r["subject"] == X1)["candidates"]
+    wait(X1, sorted([d["id"]] + ["verify-rollout@" + m for m in held]))(plan)
+
+
+class Scope(unittest.TestCase):
+    """B3-2 and B3-4: a cut scope keeps every target of a temporary measure and caps the merged set."""
+
+    TARGETS = ("network:dmz", "device:fs-02", "user:adm.kline")
+
+    def build(self, rows, where=None, left=None, cut=True, **more):
+        """A plan for the input whose harden rows for M2 hold `rows` (lists of hosts); `where` its scope."""
+        clear = with_clear(lambda c: (c["handover"]["harden"].__setitem__(1, {**c["handover"]["harden"][1], "where": rows[0]}),
+                                      c["handover"]["harden"].extend({**c["handover"]["harden"][1], "where": r}
+                                                                     for r in rows[1:])))
+        merged = [h for r in rows for h in r]
+        want, gone = kept_scope(merged, self.TARGETS)
+        where = want if where is None else where
+
+        def change(p):
+            p["input"].update(clear_plan_sha256=clear["sha256"])
+            p["measures"][1].update(where=list(where))
+            P.recandidate(p)
+            if cut and gone:
+                cut_by(p, gone if left is None else left)
+            else:
+                held = next(r for r in p["normalize"] if r["subject"] == X1)["candidates"]
+                wait(X1, sorted("verify-rollout@" + m for m in held))(p)
+        return P.mutated(P.WHOLE, change), clear, gone
+
+    def test_the_caps_are_the_designs(self):
+        self.assertEqual((lint.TEMPORARY_CAP, lint.WHERE_CAP, lint.TOTAL_WHERE_CAP), (1000, 5000, 20000))
+
+    def test_the_repro_keeps_the_target_the_cap_would_have_dropped(self):
+        rows = [["network:dmz", "device:fs-02"] + hosts(5000)]
+        plan, clear, gone = self.build(rows)
+        self.assertEqual(gone, 2)
+        lines = run(plan, clear_plan=clear)
+        self.assertEqual(lint.verdict(lines), "incomplete", lines)
+        self.assertIn("network:dmz", plan["measures"][1]["where"])
+        naive = sorted({h for r in rows for h in r})[:5000]
+        bad, _, _ = self.build(rows, where=naive)
+        self.assertTrue(_lines("I21", bad, clear_plan=clear))
+
+    def test_two_rows_of_4000_hosts_are_one_merged_scope_with_a_cap(self):
+        rows = [["network:dmz"] + hosts(3999), ["device:x%d" % i for i in range(4000)]]
+        plan, clear, gone = self.build(rows)
+        self.assertEqual(gone, 3000)
+        lines = run(plan, clear_plan=clear)
+        self.assertEqual(lint.verdict(lines), "incomplete", lines)
+        self.assertEqual(len(plan["measures"][1]["where"]), 5000)
+        whole, _, _ = self.build(rows, where=sorted({h for r in rows for h in r}), cut=False)
+        self.assertTrue(_lines("I21", whole, clear_plan=clear))
+
+    def test_the_kept_hosts_do_not_depend_on_the_order_of_the_input(self):
+        rows = [["network:dmz", "device:fs-02"] + hosts(5000)]
+        plan, clear, _ = self.build(rows)
+        flipped = [list(reversed(rows[0]))]
+        again, clear2, _ = self.build(flipped)
+        self.assertEqual(plan["measures"][1]["where"], again["measures"][1]["where"])
+        self.assertEqual(run(again, clear_plan=clear2), run(plan, clear_plan=clear))
+
+    def test_the_cut_must_be_held_before_every_lift_and_in_wait_for(self):
+        rows = [["network:dmz", "device:fs-02"] + hosts(5000)]
+        plan, clear, _ = self.build(rows)
+        d = "decision:unhandled:" + M2
+        for ident in ("lift@" + X2,):
+            lines = run(P.mutated(plan, lambda p, i=ident: drop_edge(p, d, i)), clear_plan=clear)
+            self.assertTrue([x for x in lines if x.startswith("I28") and not isinstance(x, lint.Missing)], (ident, lines))
+        short = P.mutated(plan, wait(X1, ["verify-rollout@" + M2, "verify-rollout@" + M1]))
+        self.assertTrue(_lines("I22", short, clear_plan=clear))
+        unsorted_ = P.mutated(plan, wait(X1, ["verify-rollout@" + M2, "verify-rollout@" + M1, d]))
+        self.assertTrue(_lines("I22", unsorted_, clear_plan=clear))
+
+    def test_the_cut_is_listed_with_its_decision(self):
+        rows = [["network:dmz", "device:fs-02"] + hosts(5000)]
+        plan, clear, _ = self.build(rows)
+        for name, change in (("no row", lambda p: p.update(incomplete=[])),
+                             ("another decision", lambda p: p["incomplete"][0].update(decision="decision:scope")),
+                             ("no word of the lack", lambda p: p["incomplete"][0].update(lacks="something")),):
+            with self.subTest(what=name):
+                lines = run(P.mutated(plan, change), clear_plan=clear)
+                self.assertEqual(lint.verdict(lines), "refused", lines)
+
+    def test_the_total_cap_leaves_the_later_measures_short(self):
+        rows = [["network:dmz"] + hosts(8)]
+        with unittest.mock.patch.object(lint, "WHERE_CAP", 6), unittest.mock.patch.object(lint, "TOTAL_WHERE_CAP", 4):
+            want, gone = kept_scope(rows[0], self.TARGETS)
+            self.assertEqual((len(want), gone), (4, 5))
+            plan, clear, _ = self.build(rows, where=want, left=gone)
+            # the plan above was made for the real caps; the linter now reads the small ones
+            lines = run(plan, clear_plan=clear)
+            self.assertTrue([x for x in lines if x.startswith("I21") and "scope entries" in x], lines)
+            self.assertTrue([x for x in lines if isinstance(x, lint.Missing) and x.target == "scope"], lines)
+
+    def test_a_host_of_a_temporary_measure_is_kept_even_past_the_total_cap(self):
+        rows = [["network:dmz", "device:fs-02"] + hosts(8)]
+        with unittest.mock.patch.object(lint, "WHERE_CAP", 6), unittest.mock.patch.object(lint, "TOTAL_WHERE_CAP", 4):
+            plan, clear, _ = self.build(rows, where=["network:dmz", "device:fs-02"], left=8)
+            lines = run(plan, clear_plan=clear)
+            self.assertFalse([x for x in lines if x.startswith("I21") and "lacks" in x], lines)
 
 
 class Incomplete(unittest.TestCase):
@@ -1277,7 +1412,7 @@ class Incomplete(unittest.TestCase):
             def named(p, tgt=tgt, clear=clear):
                 p["input"]["clear_plan_sha256"] = clear["sha256"]
                 p["incomplete"].append({"target": tgt, "decision": "decision:unhandled:" + tgt,
-                                        "lacks": "mitigation"})
+                                        "lacks": "mitigation", "also": []})
                 p["decisions"].append(copy.deepcopy(decision(p, "decision:unhandled:" + M2)))
                 p["decisions"][-1]["id"] = "decision:unhandled:" + tgt
                 p["decisions"][-1]["informed_by"] = ["decision:input"]

@@ -164,9 +164,9 @@ and every rule that reads "the target of the row" reads the **union** of the tar
 of CLEAR's (above) are computed from.
 
 **Limits, and what is said when they bite.** The reader keeps at most `TEMPORARY_CAP = 1000` normalize rows and
-`WHERE_CAP = 5000` hosts in one measure's merged `where` (section 1.4; other lists keep ITEM_CAP = 200). Past the first, an
-`incomplete[]` row `target = "temporary"` with `decision = "decision:scope"`; past the second, an `incomplete[]` row
-`target = M` (the measure) with `lacks = "scope"` and `decision:unhandled:M` before the measure's changing steps. A
+`WHERE_CAP = 5000` hosts in one measure's merged `where` (section 1.3; other lists keep ITEM_CAP = 200). Past the first, an
+`incomplete[]` row `target = "temporary"` with `decision = "decision:scope"`; past the second, what 1.3 says (the targets of the
+temporary measures are kept, the merged scope is capped, `decision:unhandled:M` stands before every change and lift). A
 text entry past the cap and an entry of `temporary` that is not text are counted in the same note, never dropped
 without a word (H13). Two or more steps of the input with one ID and different content: the one normalize row has
 `target = ""`, and an `incomplete[]` row `target = <subject>`, `decision = decision:normalize:<subject>`, says "more
@@ -174,7 +174,36 @@ than one different step has that ID". The linter reads each of these as `Missing
 where the matching `incomplete[]` row is not there; it refuses a scope that lost a host below the cap, and a row
 target that is neither a target of one of the steps of that ID nor `""` for a shared ID.
 
-### 1.3 The other inputs
+### 1.3 Scope caps (owner rulings, 2026-12-07: B3-2, B3-4)
+
+Bounds are **counts**; no clock is read anywhere. `TEMPORARY_CAP = 1000`, `WHERE_CAP = 5000`, `TOTAL_WHERE_CAP = 20000`.
+
+1. **Merge first.** The scope of a mitigation `M` is the union of the `where` of **all** its rows in `handover.harden`
+   (each host read as 1.2 reads an ID: itself where plain, else its `x-` form), without repeats. A measure repeated in
+   many rows is one scope, so the cap cannot be got round by repeating a row.
+2. **Targets are kept.** Every host in that union that is a target of a normalize row (for a shared step ID, any
+   target of the steps sharing it) is kept, whatever the caps. Only the other hosts are capped.
+3. **Per measure.** Of the other hosts, in plain string order of their kept form (never the order of the input), the
+   first `max(0, 5000 - kept targets)` are kept.
+4. **In all.** Counting first every kept target of every measure, the measures in ascending mitigation ID take of their
+   other hosts what is left of 20,000 (a measure that comes after the budget is spent keeps its targets only).
+5. **Where a host was left out** for `M` (by 3 or 4) the plan says so, with the count:
+   - an `incomplete[]` row `{target: "M", decision: "decision:unhandled:M", lacks: "scope: N hosts left out", also: []}`,
+     `N` being the number of `M`'s hosts not kept;
+   - `decision:unhandled:M` stands before every changing step of `M`, before **every `lift@X`** (any row) and before
+     `hand-over@plan`;
+   - **every** CLEAR-lifted row's `wait_for` names `decision:unhandled:M` (3.3): the hosts left out are not known, so no
+     lift of theirs is held by a verification;
+   - where 4 (the total) took a host away, one more row `{target: "scope", decision: "decision:scope", lacks:
+     "scope: N hosts left out by the cap over all measures", also: []}`, `N` the sum of the shortage of 4.
+6. The linter computes this itself from the input (I21), checks the kept hosts exactly, and reads each as `Missing`
+   (served incomplete, exit 3) when it is listed with the decision, refused when it is not.
+
+Performance bounds are regression targets of the tests, never a clock in the code: the worst case (1,000 temporary
+measures, 44 mitigations of up to 20,000 scope entries in all, 20,000 steps of the input) plans and lints in under 10
+seconds on a development machine; 1,000 temporary measures in under 3 seconds; the linter alone meets the same.
+
+### 1.4 The other inputs
 
 - `--as-of YYYY-MM-DD`: the date the plan is made for. No clock is read.
 - `--min-status WORD`: hold changing steps that rest on content below this status behind a decision (default
@@ -374,7 +403,7 @@ replaces it"), and then `replace` is not offered.
 (H17), but a lift by CLEAR on CLEAR's schedule could open the route again before what replaces the measure is
 verified. So the row of a temporary measure that CLEAR lifts is asked to wait: its entry in `handover.clear[]` has
 `wait_for`, the **sorted** list (plain string order, no repeat) of `verify-rollout@M` for each candidate `M`, plus
-`decision:unhandled:M` for each measure `M` whose scope was cut (1.4) — the same for every CLEAR-lifted row, since the
+`decision:unhandled:M` for each measure `M` whose scope was cut (1.3) — the same for every CLEAR-lifted row, since the
 hosts left out are not known —; it is empty where CLEAR does not lift the measure and nothing covers it and no scope
 was cut. The question of `decision:normalize:X` says to ask the response plan to hold its lift (named by `clear_lift`,
 or by "the lift step of CLEAR" where that is `null`; never by the ID itself, 6.1) until those steps are done.
@@ -442,7 +471,9 @@ input        clear_plan_sha256 (as recomputed), clear_plan_hash_ok, clear_versio
 content_sha256, rules_sha256, attack_version
 standing     weakest, counts {status: n}, rules
 defaults[]   what, used, why, closes (what input would replace the default)
-incomplete[] target, decision, lacks                    empty for a whole plan
+incomplete[] target, decision, lacks, also              empty for a whole plan; `lacks` is the reader's own words, never
+             changed; `also` is the sorted list of the linter's words (the `lacks` of its Missing lines, 5.3) that `lacks`
+             does not already say; always present, `[]` when there are none
 normalize[]  subject, clear_step, action, target, title, state ("assumed-in-force"), owner, due, due_start,
              due_in_days, period_why, overdue, clear_lifts, clear_lift (a CLEAR step id or null), decision, candidates[], breaks, rollback,
              labels_defaulted[]
@@ -525,7 +556,7 @@ made without a pack. Each line starts with its invariant's number. A `Missing` l
 | I25 | No step's subject is a mitigation that the input names only under `if_confirmed`; each of those is listed | H20 |
 | I26 | Every mitigation of the input's `handover.harden` is in `measures[]` or `not_planned[]`; a `people` or `no-measure` mitigation has no changing step | H21 |
 | I27 | `hand-over@plan` is a descendant of every final verification, record step and normalize decision, and has no successor | H22 |
-| I28 | Each `incomplete[]` row has its `decision:unhandled:` decision, default "do not proceed", before every step named in what waits and before the hand-over; every `Missing` of this run is listed there | |
+| I28 | Each `incomplete[]` row has its `decision:unhandled:` decision, default "do not proceed", before every step named in what waits and before the hand-over; every `Missing` of this run is listed there, its `lacks` word being the row's `lacks`, the start of it (up to a `:`), or one of its `also` | |
 | I29 | `standing.weakest` is the weakest `status` among the measures; `input.clear_plan_sha256` is the hash of the input given (`null`, with `clear_plan_hash_ok = false`, where the input has no UTF-8 form); `input.as_of` is the plan's date and `input.clear_as_of` the input's own date or `null` | |
 | I30 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question) a command shape | |
 | I31 | With `plain`: every step, edge, decision, option, row and stop condition of the plain plan is there; no gate is weaker; no `action_effect`, `reversible`, default, `only_if` or due date is changed towards less caution | H24 |
