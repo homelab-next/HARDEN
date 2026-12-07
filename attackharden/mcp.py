@@ -284,8 +284,12 @@ class Tools:
         document = json.loads(self.document_argument(arguments, "plan", "harden-plan/1"))
         raw = self.document_argument(arguments, "response_plan", "clear-plan/1", required=False)
         loaded, screen = self.made()
+        as_of, wanted = text_argument(arguments, "as_of"), text_argument(arguments, "min_status")
+        if wanted is not None and wanted not in STATUSES:
+            raise ToolError(f"unknown status {wanted[:30]!r}; valid: {', '.join(STATUSES)}", private=True)
         try:
-            lines, verdict, _ = serving.lint_plan(document, raw, self.library, loaded, screen)
+            lines, verdict, _ = serving.lint_plan(document, raw, self.library, loaded, screen, as_of=as_of,
+                                                  min_status=wanted or "drafted")
         except BadInput as error:
             raise ToolError(str(error), private=True) from None
         head = "status: none (no measure is in this answer)"
@@ -330,7 +334,10 @@ TOOL_LIST = [
     _tool("harden_lint", "Check a hardening plan (harden-plan/1, as an object) with the linter, against the response plan it "
                          "was made from where that is given. Read only: nothing is recorded. The answer is private.",
           {"plan": {"type": "object", "description": "the harden-plan/1 document"},
-           "response_plan": {"type": "object", "description": "the clear-plan/1 document it was made from"}}, ["plan"]),
+           "response_plan": {"type": "object", "description": "the clear-plan/1 document it was made from"},
+           "as_of": _string("the date the plan was made for, YYYY-MM-DD; none if absent"),
+           "min_status": _string("the minimum status the plan was made with; drafted if absent", enum=list(STATUSES))},
+          ["plan"]),
     _tool("harden_list", "Mitigation IDs and names that match every filter given, each with its status per platform.",
           {"technique": _string("an ATT&CK technique ID, for example T1021.001"),
            "platform": _string("for example Linux"),

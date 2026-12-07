@@ -312,7 +312,10 @@ def run_lint(library, args, private):
     plan = plan_document(read_file(args.plan, "plan"))
     raw = read_file(args.source, "response plan") if args.source is not None else None
     from . import danger, rules
-    lines, verdict, _ = serve.lint_plan(plan, raw, library, rules.load(library.data_dir), danger.load(library.data_dir))
+    if args.min_status not in STATUSES:
+        raise ValueError(f"unknown status {args.min_status[:30]!r}; valid: {', '.join(STATUSES)}")
+    lines, verdict, _ = serve.lint_plan(plan, raw, library, rules.load(library.data_dir), danger.load(library.data_dir),
+                                        as_of=args.as_of, min_status=args.min_status)
     code = {"clean": 0, "incomplete": 3, "refused": 1}[verdict]
     if args.json:
         if verdict == "refused":
@@ -499,6 +502,8 @@ def parser(kind=argparse.ArgumentParser):
     checked = add("lint", "check a plan with the linter")
     checked.add_argument("plan")
     checked.add_argument("--from", dest="source", help="the response plan the plan was made from")
+    checked.add_argument("--as-of", dest="as_of", help="the date the plan was made for, YYYY-MM-DD; none if absent")
+    checked.add_argument("--min-status", dest="min_status", default="drafted", help=", ".join(STATUSES))
     add("scenarios", "run every shipped scenario: its plan, its checks and its mutations")
     handed = add("handover", "one part of a plan's hand-over")
     handed.add_argument("plan")

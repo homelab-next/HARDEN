@@ -42,7 +42,7 @@ class Tools(unittest.TestCase):
                 self.assertNotIn(forbidden, tool["inputSchema"]["properties"])
         self.assertEqual(sorted(tools["harden_plan"]["inputSchema"]["properties"]), ["as_of", "min_status", "plan"])
         self.assertEqual(tools["harden_plan"]["inputSchema"]["required"], ["plan"])
-        self.assertEqual(sorted(tools["harden_lint"]["inputSchema"]["properties"]), ["plan", "response_plan"])
+        self.assertEqual(sorted(tools["harden_lint"]["inputSchema"]["properties"]), ["as_of", "min_status", "plan", "response_plan"])
 
     def test_an_argument_that_names_a_folder_or_an_answer_is_refused_and_not_echoed(self):
         for extra in ({"context": "/somewhere"}, {"folder": "/x"}, {"name": "Sam"}, {"answer": "proceed"}, {"decision": "x"}):
@@ -141,12 +141,12 @@ class Lint(unittest.TestCase):
         self.plan = command_plan()
 
     def test_a_served_plan_is_clean_and_the_answer_is_the_commands(self):
-        got = result("harden_lint", {"plan": self.plan, "response_plan": clear_plan()})
+        got = result("harden_lint", {"plan": self.plan, "response_plan": clear_plan(), "as_of": AS_OF})
         self.assertIs(got["isError"], False)
         self.assertEqual(got["structuredContent"]["data"], {"verdict": "clean", "problems": []})
         path = tmp() / "plan.json"
         path.write_text(json.dumps(self.plan), encoding="utf-8")
-        self.assertEqual(got["structuredContent"], json.loads(run("lint", str(path), "--from", str(FIXTURE), "--json")[1]))
+        self.assertEqual(got["structuredContent"], json.loads(run("lint", str(path), "--from", str(FIXTURE), "--as-of", AS_OF, "--json")[1]))
         self.assertIs(got["structuredContent"]["private"], True)
         self.assertIs(got["_meta"]["private"], True)
 
@@ -155,31 +155,41 @@ class Lint(unittest.TestCase):
         for s in edited["steps"]:
             if s["id"] == "lift@quarantine-mail@incident":
                 s["gate"] = "approve"
-        got = result("harden_lint", {"plan": plan.seal(edited), "response_plan": clear_plan()})
+        got = result("harden_lint", {"plan": plan.seal(edited), "response_plan": clear_plan(), "as_of": AS_OF})
         self.assertIs(got["isError"], True)
         found = got["structuredContent"]
         self.assertEqual((found["ok"], found["error"]["code"], found["private"]), (False, "rejected", True))
         self.assertTrue(any(line.startswith("I05") for line in found["error"]["problems"]))
         self.assertTrue(got["content"][0]["text"].count("I05") >= 1)
 
+    def test_the_callers_date_and_minimum_status_are_the_plain_plans(self):
+        none = result("harden_lint", {"plan": self.plan, "response_plan": clear_plan()})
+        self.assertIs(none["isError"], True)
+        low = result("harden_plan", {"plan": clear_plan(), "as_of": AS_OF, "min_status": "skeleton"})["structuredContent"]
+        self.assertIs(result("harden_lint", {"plan": low, "response_plan": clear_plan(), "as_of": AS_OF})["isError"], True)
+        ok = result("harden_lint", {"plan": low, "response_plan": clear_plan(), "as_of": AS_OF, "min_status": "skeleton"})
+        self.assertIs(ok["isError"], False)
+        bad = result("harden_lint", {"plan": low, "response_plan": clear_plan(), "min_status": "nonsense"})
+        self.assertIs(bad["isError"], True)
+
     def test_an_incomplete_plan_lints_incomplete_and_says_so_in_notes(self):
         document = fresh()
         document["handover"]["harden"].append({"mitigation": "M9999"})
         document = sealed(document)
         served = result("harden_plan", {"plan": document, "as_of": AS_OF})["structuredContent"]
-        got = result("harden_lint", {"plan": served, "response_plan": document})
+        got = result("harden_lint", {"plan": served, "response_plan": document, "as_of": AS_OF})
         self.assertIs(got["isError"], False)
         self.assertEqual(got["structuredContent"]["data"]["verdict"], "incomplete")
         self.assertTrue(any("incomplete" in n for n in got["_meta"]["notes"]))
 
     def test_a_plan_with_a_pack_is_held_against_the_plain_plan_rebuilt_from_the_response_plan(self):
         packed = result("harden_plan", {"plan": clear_plan(), "as_of": AS_OF}, env={"FAMILY_PRIVATE_DIR": str(GOOD)})["structuredContent"]
-        self.assertEqual(result("harden_lint", {"plan": packed, "response_plan": clear_plan()})["structuredContent"]["data"]["verdict"], "clean")
+        self.assertEqual(result("harden_lint", {"plan": packed, "response_plan": clear_plan(), "as_of": AS_OF})["structuredContent"]["data"]["verdict"], "clean")
         edited = copy.deepcopy(packed)
         for s in edited["steps"]:
             if s["id"] == "apply-pilot@M1032":
                 s["gate"] = "approve"
-        got = result("harden_lint", {"plan": plan.seal(edited), "response_plan": clear_plan()})
+        got = result("harden_lint", {"plan": plan.seal(edited), "response_plan": clear_plan(), "as_of": AS_OF})
         self.assertIs(got["isError"], True)
 
     def test_what_is_not_a_plan_is_an_error(self):

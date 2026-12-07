@@ -106,15 +106,18 @@ def build(raw, library, rules, screen, *, as_of=None, min_status="drafted", miti
     return laid, found, code
 
 
-def lint_plan(document, raw, library, rules, screen):
+def lint_plan(document, raw, library, rules, screen, *, as_of=None, min_status="drafted"):
     """(the lines as text, clean | incomplete | refused, the lines) of a plan, held against the response plan `raw` it
-    was made from where that is given. A plan with a pack is also held against the plain plan that the response plan
-    gives, made here again (whatever the plan says of a `context` block, which is never trusted)."""
+    was made from where that is given. The plain plan that the plan is held against is made here again from `raw`, with
+    the caller's `as_of` (none where the caller gives none) and `min_status` (the default one unless the caller says),
+    never with what the plan itself says of its date, its minimum status or a `context` block (I31). Raises ValueError
+    for a minimum status that is no status word."""
+    if min_status not in STATUSES:
+        raise ValueError(f"unknown status {str(min_status)[:30]!r}; valid: {', '.join(STATUSES)}")
     parsed = intake.parse(raw) if raw is not None else None
     plain = None
     if isinstance(document, dict) and raw is not None:
-        as_of, status = document.get("as_of"), document.get("min_status")
-        kept = dict(as_of=as_of if isinstance(as_of, str) else None, min_status=status if status in STATUSES else "drafted")
+        kept = dict(as_of=as_of, min_status=min_status)
         plain = _serve(raw, library, rules, screen, mitigations=(), **kept)[0]
         measures = document.get("measures")
         if plain is not None and isinstance(measures, list):       # a measure planned by hand has no row in the input

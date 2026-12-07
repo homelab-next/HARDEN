@@ -120,8 +120,8 @@ class Lint(unittest.TestCase):
         self.plan = json.loads(text)
 
     def test_a_served_plan_is_clean(self):
-        self.assertEqual(run("lint", str(self.path), "--from", FIXTURE), (0, "clean\n", ""))
-        code, out, _ = run("lint", str(self.path), "--from", FIXTURE, "--json")
+        self.assertEqual(run("lint", str(self.path), "--from", FIXTURE, "--as-of", "2026-03-10"), (0, "clean\n", ""))
+        code, out, _ = run("lint", str(self.path), "--from", FIXTURE, "--as-of", "2026-03-10", "--json")
         self.assertEqual((code, json.loads(out)["data"]), (0, {"verdict": "clean", "problems": []}))
 
     def test_a_hand_edited_plan_is_refused(self):
@@ -131,19 +131,32 @@ class Lint(unittest.TestCase):
                 s["gate"] = "approve"
         path = tmp() / "edited.json"
         path.write_text(json.dumps(plan.seal(edited)), encoding="utf-8")
-        code, out, _ = run("lint", str(path), "--from", FIXTURE)
+        code, out, _ = run("lint", str(path), "--from", FIXTURE, "--as-of", "2026-03-10")
         self.assertEqual(code, 1)
         self.assertIn("I05", out)
-        code, out, _ = run("lint", str(path), "--from", FIXTURE, "--json")
+        code, out, _ = run("lint", str(path), "--from", FIXTURE, "--as-of", "2026-03-10", "--json")
         self.assertEqual((code, json.loads(out)["error"]["code"]), (1, "rejected"))
         stale = tmp() / "stale.json"
         stale.write_text(json.dumps({**edited}), encoding="utf-8")
-        self.assertIn("I02", run("lint", str(stale), "--from", FIXTURE)[1])
+        self.assertIn("I02", run("lint", str(stale), "--from", FIXTURE, "--as-of", "2026-03-10")[1])
+
+    def test_the_callers_date_and_minimum_status_are_the_plain_plans_never_the_plans_own(self):
+        # a plan made for one date lints clean only where the caller says that date
+        self.assertEqual(run("lint", str(self.path), "--from", FIXTURE)[0], 1)
+        self.assertEqual(run("lint", str(self.path), "--from", FIXTURE, "--as-of", "2026-03-11")[0], 1)
+        # a plan made with a lower minimum status than the default is refused unless the caller says so
+        code, text, _ = run("plan", "--from", FIXTURE, "--as-of", "2026-03-10", "--min-status", "skeleton", "--json")
+        low = tmp() / "low.json"
+        low.write_text(text, encoding="utf-8")
+        self.assertEqual(run("lint", str(low), "--from", FIXTURE, "--as-of", "2026-03-10")[0], 1)
+        self.assertEqual(run("lint", str(low), "--from", FIXTURE, "--as-of", "2026-03-10", "--min-status", "skeleton"),
+                         (0, "clean\n", ""))
+        self.assertEqual(run("lint", str(low), "--from", FIXTURE, "--min-status", "nonsense")[0], 2)
 
     def test_a_plan_made_from_another_input_is_not_clean_against_this_one(self):
         other = fresh()
         other["handover"]["temporary"] = other["handover"]["temporary"][:3]
-        code, out, _ = run("lint", str(self.path), "--from", written(sealed(other)))
+        code, out, _ = run("lint", str(self.path), "--from", written(sealed(other)), "--as-of", "2026-03-10")
         self.assertEqual(code, 1)
 
     def test_not_a_plan_is_bad_input(self):

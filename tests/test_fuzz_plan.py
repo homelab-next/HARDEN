@@ -285,7 +285,7 @@ class OracleFires(unittest.TestCase):
 
         def lint(plan):
             path.write_text(json.dumps(with_hash(plan)), encoding="utf-8")
-            done = subprocess.run([sys.executable, "-B", "-m", "attackharden", "lint", str(path), "--from", str(src)],
+            done = subprocess.run([sys.executable, "-B", "-m", "attackharden", "lint", str(path), "--from", str(src), "--as-of", "2026-12-07"],
                                   capture_output=True, cwd=str(WORK), timeout=120,
                                   env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(REPO)})
             return done.returncode

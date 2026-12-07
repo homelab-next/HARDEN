@@ -54,7 +54,7 @@ python3 -m attackharden check           # the library, its rules and its records
 python3 -m attackharden catalogue --json --date 2026-12-06   # library-catalogue/1 (--json is required)
 python3 -m attackharden describe --json               # library-describe/1
 python3 -m attackharden plan --from clear-plan.json [--as-of 2026-12-06] [--mitigation M1047] [--min-status drafted] [--context DIR] [--format md|json]
-python3 -m attackharden lint harden-plan.json [--from clear-plan.json]
+python3 -m attackharden lint harden-plan.json [--from clear-plan.json] [--as-of 2026-12-06] [--min-status drafted]
 python3 -m attackharden handover harden-plan.json --to clear
 python3 -m attackharden scenarios
 hardenplan-mcp                          # the read-only MCP server over stdio, once installed
@@ -76,7 +76,8 @@ python3 -m attackharden plan --from clear-plan.json --as-of 2026-12-06 --format 
 clearplan plan --hardening harden-plan.json ...        # CLEAR's command: it reads handover.clear[].wait_for
 ```
 
-The plan of record is the pair (CLEAR's first plan, HARDEN's plan): `hardenplan lint harden-plan.json --from clear-plan.json`.
+The plan of record is the pair (CLEAR's first plan, HARDEN's plan): `hardenplan lint harden-plan.json --from clear-plan.json --as-of DATE` (the date the plan was made for, and the
+minimum status it was made with if that is not `drafted`: the linter builds the plain plan with the caller's flags, never with the plan's own claims).
 CLEAR's second plan (with the holds) names HARDEN's plan; HARDEN's plan never names it, and a CLEAR plan that already
 carries a `hardening` block is not an input (exit 2: give the plan it was made from). What each side carries:
 
