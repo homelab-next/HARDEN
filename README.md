@@ -5,7 +5,8 @@ make temporary measures permanent or lift them. It takes no action: no network, 
 
 ## Status: not yet to be trusted
 
-Read this first. Nothing here is ready to be relied on in a real incident.
+Read this first. Nothing here is ready to be relied on in a real incident: every measure is `skeleton`,
+nothing is reviewed, every content row is a draft, MITRE's text is never an instruction, and HARDEN takes no action.
 
 - **What is built:** the library (every MITRE mitigation by ID, read-only), the planner (`plan`), the linter (`lint`),
   the hand-over to CLEAR (`handover`), eight invented scenarios, the private overlay (`--context`), and the command
