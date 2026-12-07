@@ -148,15 +148,18 @@ def load(data_dir=None):
     except (ValueError, RecursionError):
         raise Rejected("danger: the table is not valid TOML") from None
     for key in sorted(data, key=str):
-        if key not in ("author", "pattern"):
+        if key not in ("author", "pattern", "extra"):
             raise Rejected(f"danger: unknown key {str(key)[:40]!r}")
     if not isinstance(data.get("author"), str) or not data["author"].strip():
         raise Rejected("danger: no author is recorded")
     patterns = data.get("pattern")
     if not isinstance(patterns, list) or not patterns:
         raise Rejected("danger: there are no patterns")
+    extra = data.get("extra", [])
+    if not isinstance(extra, list):
+        raise Rejected("danger: extra is not a list of tables")
     rows = []
-    for i, row in enumerate(patterns, 1):
+    for i, row in enumerate(patterns + extra, 1):
         where = f"danger: pattern {i}"
         if not isinstance(row, dict):
             raise Rejected(f"{where} is not a table")

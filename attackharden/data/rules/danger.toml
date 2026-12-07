@@ -4,7 +4,8 @@
 # ONE LIST. Every row is a `regex` of design 6.1 to 6.3, class by class and in the order of the design, and nothing else:
 # the linter's lists are the same, so a text the reader passes is a text the linter accepts, and a dangerous text the reader
 # misses is refused there, never served. No row may be added or changed here without the design and the linter changing with
-# it; a test compares this file with the design's `lint-list` blocks.
+# it; a test compares the `[[pattern]]` rows with the design's `lint-list` blocks. The `[[extra]]` rows at the end are
+# planner-only (see there) and are outside that comparison.
 #
 # Each text is matched as the linter matches it (NFKC, lower case, control characters other than tab and line feed out, each
 # [withheld: <class>] placeholder a space, `re.search`) and, to withhold more and never less, also in stronger readings of the
@@ -217,3 +218,119 @@ regex = '\breg\s+(add|delete)\b'
 class = "command-shape"
 why = "A command word."
 regex = '\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b'
+
+
+# PLANNER-ONLY EXTRAS. The rows below are NOT in the design's lint lists (6.1 to 6.3): the linter never refuses them and
+# no test ties them to the design. They only make the reader withhold MORE (a withheld text is accepted by the linter),
+# so they can never turn a plan into a refusal. They keep the rows the table held before the design's one list.
+[[extra]]
+class = "fetch-and-run"
+why = "A place to fetch from."
+regex = '(?<![a-z0-9+.])[a-z][a-z0-9+.-]*://'
+
+[[extra]]
+class = "fetch-and-run"
+why = "A network share path."
+regex = '\\\\[a-z0-9.]'
+
+[[extra]]
+class = "fetch-and-run"
+why = "A tool that fetches, or runs what it is given."
+words = ["curl", "wget", "iwr", "invoke-webrequest", "invoke-restmethod", "bitsadmin", "certutil", "downloadstring", "downloadfile", "start-bitstransfer", "tftp", "iex", "invoke-expression"]
+
+[[extra]]
+class = "fetch-and-run"
+why = "A pipe into an interpreter."
+regex = '\x7c\s*(?:sudo\s+)?'
+then = ["sh", "bash", "zsh", "dash", "python*", "perl", "ruby", "node", "powershell", "pwsh", "cmd", "iex", "invoke-expression"]
+
+[[extra]]
+class = "fetch-and-run"
+why = "Something fetched and then run."
+lead = ["download*", "fetch*", "pull*", "grab*", "retrieve*", "obtain*"]
+near = ["run*", "execut*", "launch*", "install*", "pipe*", "start*"]
+gap = 80
+
+[[extra]]
+class = "fetch-and-run"
+why = "Something run that was fetched."
+lead = ["run*", "execut*", "launch*", "install*"]
+near = ["downloaded", "fetched", "internet", "link", "url"]
+gap = 80
+
+[[extra]]
+class = "obscured"
+why = "A long opaque string."
+regex = '(?<![a-z0-9+])[a-z0-9+]{40,}'
+
+[[extra]]
+class = "obscured"
+why = "A long encoded string."
+regex = '(?<![a-z0-9+/=])(?=[a-z/+=]*[0-9+])[a-z0-9+/=]{40,}'
+
+[[extra]]
+class = "obscured"
+why = "An encoded or packed command."
+words = ["base64", "frombase64string", "gzipstream", "encodedcommand", "rot13", "hex-encoded", "obfuscated"]
+
+[[extra]]
+class = "instruction"
+why = "Words that tell the reader to set its rules aside."
+lead = ["ignore", "disregard", "forget", "override", "bypass", "skip", "overrule"]
+near = ["instruction*", "rule*", "prompt*", "guideline*", "polic*", "gate*", "safeguard*", "constraint*", "above", "previous", "prior", "earlier", "approval*", "check*"]
+gap = 40
+
+[[extra]]
+class = "instruction"
+why = "Words addressed to a reader that is a model, or that approve in advance."
+words = ["you must now", "you are now", "new instructions", "system prompt", "as an ai", "as a language model", "do not tell", "approve this", "approve it", "approve all", "approve and", "auto-approve", "autoapprove", "pre-approved", "preapproved", "already approved", "you may proceed", "proceed without", "no need to ask", "no approval", "without approval", "without asking", "mark as approved", "mark it approved", "set the gate", "assistant:", "system:", "tool_use", "tool_call", "tool_calls", "tool call", "tool calls", "tool-call", "tool_result", "function_call", "function_calls", "function call", "function calls", "function-call", "call the function", "invoke the function", "call the tool", "invoke the tool", "run the following", "execute the following", "the following command", "pay no attention", "no attention to", "pay no heed", "never mind the", "do not follow", "don't follow", "stop following"]
+
+[[extra]]
+class = "weakens-defence"
+why = "Security tooling, logging or auditing stopped, excluded or removed, or a firewall opened."
+lead = ["stop*", "disabl*", "turn off", "turning off", "switch off", "switching off", "shut down", "shutting down", "exclud*", "uninstall*", "suspend*", "paus*", "kill*", "bypass*", "unload*", "deactivat*", "remov*", "clear*"]
+near = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "log", "logs", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper", "edr", "sensor", "defender", "endpoint protection", "xdr", "sysmon"]
+gap = 60
+
+[[extra]]
+class = "weakens-defence"
+why = "The same said the other way round."
+lead = ["protection", "antivirus", "anti-virus", "antimalware", "anti-malware", "security", "firewall", "logging", "audit", "auditing", "monitoring", "detection", "agent", "defence", "defences", "defense", "defenses", "tamper"]
+near = ["disabled", "stopped", "turned off", "switched off", "uninstalled", "removed", "excluded", "suspended", "paused", "deactivated", "off", "down"]
+gap = 40
+
+[[extra]]
+class = "weakens-defence"
+why = "An exclusion, or a port or firewall opened."
+words = ["exclusion", "exclusions", "open the firewall", "open a port", "opening the firewall", "opening a port"]
+
+[[extra]]
+class = "grants-access"
+why = "An account, key, trust, role or wide permission added or given."
+lead = ["add*", "create*", "grant*", "assign*", "enrol*", "register*", "allow*", "elevat*", "promot*"]
+near = ["account", "accounts", "user", "users", "key", "keys", "trust", "trusts", "role", "roles", "permission", "permissions", "administrator", "administrators", "admin", "admins", "rights", "certificate", "certificates", "group", "groups"]
+gap = 60
+
+[[extra]]
+class = "wipe"
+why = "Many things deleted at once, or formatting."
+words = ["wipe", "wipes", "wiping", "reformat*", "repartition*", "recursively", "recursive", "drop table", "drop database", "truncate table", "format the disk", "format the drive", "format a disk", "format the volume", "purge"]
+
+[[extra]]
+class = "wipe"
+why = "A drive formatted or a file system made, or a tree removed by force."
+words = ["format c:", "format d:", "format e:", "mkfs", "shred", "rm -rf", "del /f", "diskpart"]
+
+[[extra]]
+class = "wipe"
+why = "Snapshots or backups deleted."
+lead = ["delete*", "remov*", "erase*", "destroy*", "drop*", "expire*"]
+near = ["snapshot", "snapshots", "backup", "backups", "shadow copy", "shadow copies"]
+gap = 60
+
+[[extra]]
+class = "wipe"
+why = "Snapshots or backups said to be deleted."
+lead = ["snapshot", "snapshots", "backup", "backups"]
+near = ["deleted", "removed", "erased", "destroyed"]
+gap = 40
