@@ -94,3 +94,13 @@ def with_harden(rows, document=None):
     document["handover"]["harden"] = [{"mitigation": m, "name": "x", "techniques": ["T1021.001"], "where": list(w),
                                        "weakness": "a weakness", "findings": []} for m, w in rows]
     return sealed(document)
+
+
+def problems(found, clear=None, library=None):
+    """The lines of the linter over a plan, given what it is to be checked against: the input, the skeleton's IDs and
+    the classes table of the library the plan was made over."""
+    import tomllib
+    from attackharden import lint
+    library = library or LIBRARY
+    return lint.problems(found, clear_plan=clear, mitigations=set(library.ids()),
+                         classes=tomllib.loads(library.rules["classes.toml"].decode("utf-8")))

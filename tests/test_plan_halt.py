@@ -4,8 +4,8 @@ import unittest
 from attackharden import intake, lint, plan
 from attackharden.model import LOCKOUT
 
-from .planning import (LIBRARY, RULES, SCREEN, build, decision, fresh, graph, handover, ids, nothing, sealed, step, with_harden,
-                       written)
+from .planning import (LIBRARY, RULES, SCREEN, build, decision, fresh, graph, handover, ids, nothing, problems, sealed, step,
+                       with_harden, written)
 
 PLAIN = ["inventory", "record-baseline", "notify-affected", "apply-pilot", "verify-pilot", "test-rollback", "apply-rollout",
          "verify-rollout", "record-measure"]
@@ -70,8 +70,7 @@ class Lifecycle(unittest.TestCase):
         again = plan.build(intake.read(with_harden([("M1032", ["device:a"])]), library, rules, SCREEN), library, rules,
                            min_status="reviewed")
         self.assertIn("decision:content:M1032", ids(again))
-        self.assertEqual(lint.problems(found, clear_plan=with_harden([("M1032", ["device:a"])]),
-                                       mitigations=set(library.ids())), [])
+        self.assertEqual(problems(found, with_harden([("M1032", ["device:a"])]), library), [])
 
     def test_steps_do_not_hold_mitres_text(self):
         for number in LIBRARY.ids():
@@ -105,8 +104,7 @@ class Irreversible(unittest.TestCase):
         for action in ("apply-pilot", "apply-rollout"):
             self.assertEqual(step(found, f"{action}@M1032")["gate"], "two-person")
             self.assertEqual(step(found, f"{action}@M1032")["reversible"], "no")
-        self.assertEqual(lint.problems(found, clear_plan=with_harden([("M1032", ["device:a"])]),
-                                       mitigations=set(library.ids())), [])
+        self.assertEqual(problems(found, with_harden([("M1032", ["device:a"])]), library), [])
 
 
 class Lockout(unittest.TestCase):
@@ -143,9 +141,8 @@ class Lockout(unittest.TestCase):
             self.assertIn("verify-rollout@M1026", ancestors(f"apply-pilot@{later}"))
 
     def test_the_linter_is_clean(self):
-        self.assertEqual(lint.problems(self.plan, clear_plan=with_harden([("M1018", ["u:1", "u:2"]), ("M1030", ["n:1"]),
-                                                                           ("M1032", ["u:2"]), ("M1047", ["u:1"]), ("M1026", [])]),
-                                       mitigations=set(LIBRARY.ids())), [])
+        self.assertEqual(problems(self.plan, with_harden([("M1018", ["u:1", "u:2"]), ("M1030", ["n:1"]), ("M1032", ["u:2"]),
+                                                          ("M1047", ["u:1"]), ("M1026", [])])), [])
 
 
 class NotPlanned(unittest.TestCase):
@@ -193,7 +190,7 @@ class Fixture(unittest.TestCase):
                     self.assertIn(f"verify-rollout@{m['mitigation']}", g.ancestors(f"lift@{subject}"))
 
     def test_the_linter_is_clean(self):
-        self.assertEqual(lint.problems(self.plan, clear_plan=fresh(), mitigations=set(LIBRARY.ids())), [])
+        self.assertEqual(problems(self.plan, fresh()), [])
 
     def test_the_hash_is_the_hash_of_the_document_without_it(self):
         self.assertEqual(plan.seal(self.plan), self.plan)
@@ -211,14 +208,14 @@ class ByHand(unittest.TestCase):
         self.assertEqual(sorted(measure(found, "M1032")["steps"]),
                          sorted(f"{a}@M1032" for a in PLAIN + ["lockout-check"]))
         self.assertIn("decision:input", ids(found))
-        self.assertEqual(lint.problems(found, mitigations=set(LIBRARY.ids())), [])
+        self.assertEqual(problems(found), [])
 
     def test_no_input_and_no_flag_is_the_hand_over_step_alone(self):
         found = nothing()
         self.assertEqual([s["id"] for s in found["steps"]], ["hand-over@plan"])
         self.assertEqual(found["decisions"], [])
         self.assertEqual([d["what"] for d in found["defaults"]], ["no-date", "no-input"])
-        self.assertEqual(lint.problems(found, mitigations=set(LIBRARY.ids())), [])
+        self.assertEqual(problems(found), [])
 
     def test_a_minimum_status_that_is_no_status_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -237,3 +234,14 @@ class ByHand(unittest.TestCase):
                 rng.shuffle(document["handover"][key])
             rng.shuffle(document["steps"])
             self.assertEqual(same(build(sealed(document), as_of="2026-03-10")), want)
+
+
+class Suspected(unittest.TestCase):
+    def test_a_mitigation_named_by_hand_that_is_only_suspected_is_listed_not_planned(self):
+        suspected = next(r["mitigation"] for r in handover().if_confirmed
+                         if r["mitigation"] not in {h["mitigation"] for h in handover().harden})
+        found = plan.build(handover(), LIBRARY, RULES, as_of="2026-03-10", mitigations=(suspected,))
+        self.assertNotIn(suspected, [m["mitigation"] for m in found["measures"]])
+        self.assertIn(suspected, [r["mitigation"] for r in found["if_confirmed"]])
+        self.assertIn("suspected-flag", [d["what"] for d in found["defaults"]])
+        self.assertEqual(problems(found, fresh()), [])

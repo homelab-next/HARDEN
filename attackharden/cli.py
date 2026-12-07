@@ -9,16 +9,19 @@ Exit 0; 1 for a failed check; 2 for input it does not know; 3 for a document pri
 """
 
 import argparse
+import json
 import os
 import re
 import sys
 import traceback
 
-from . import contract, model, status
+from . import contract, intake, model, status
 from .library import DATA, Library
-from .model import SECTIONS, UnknownId, UnknownPlatform, UnknownSection
+from .model import SECTIONS, STATUSES, BadInput, UnknownId, UnknownPlatform, UnknownSection
 
-COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe")
+COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover")
+PLAN_CAP = 64_000_000
+HANDOVER_PARTS = ("assess", "clear", "hunt")
 ID_FORM = re.compile(r"M\d{4}")
 
 
@@ -186,7 +189,100 @@ def run_check(library, args, private):
     return None, 1 if problems else 0
 
 
-RUNNERS = {"get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
+def read_file(path, what):
+    """The bytes of a file the command line names, or BadInput that never repeats the path."""
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read(PLAN_CAP + 1)
+    except OSError:
+        raise BadInput(f"the {what} file cannot be read") from None
+    if len(raw) > PLAN_CAP:
+        raise BadInput(f"the {what} file is too large")
+    return raw
+
+
+def plan_document(raw):
+    """A harden-plan/1 from its bytes, or BadInput."""
+    def pairs(items):
+        found = {}
+        for key, value in items:
+            if key in found:
+                raise BadInput("a key is given twice in the plan")
+            found[key] = value
+        return found
+    try:
+        found = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=lambda _: 1 / 0)
+    except BadInput:
+        raise
+    except (ValueError, RecursionError, ArithmeticError):
+        raise BadInput("the plan is not JSON") from None
+    if not isinstance(found, dict) or found.get("schema") != "harden-plan/1":
+        raise BadInput("the file is not a harden-plan/1 document")
+    return found
+
+
+def write(text):
+    """Text as UTF-8 whatever the locale says."""
+    binary = getattr(sys.stdout, "buffer", None)
+    sys.stdout.flush()
+    if binary is None:
+        sys.stdout.write(text)
+    else:
+        binary.write(text.encode("utf-8"))
+        binary.flush()
+
+
+def run_plan(library, args, private):
+    from . import danger, plan, render, rules, serve
+    if args.as_of is not None and plan.day_number(args.as_of) is None:
+        raise ValueError("--as-of must be a date as YYYY-MM-DD")
+    if args.min_status not in STATUSES:
+        raise ValueError(f"unknown status {args.min_status[:30]!r}; valid: {', '.join(STATUSES)}")
+    raw = read_file(args.source, "response plan") if args.source is not None else None
+    made, lines, code = serve.build(raw, library, rules.load(library.data_dir), danger.load(library.data_dir),
+                                    as_of=args.as_of, min_status=args.min_status, mitigations=args.mitigation)
+    if code == 2:
+        raise BadInput(lines[0])
+    as_json = args.json or args.format == "json"
+    if made is None:
+        if as_json:
+            return contract.failure("plan", "rejected", "the plan fails its checks and is not served", problems=lines,
+                                    private=True), 1
+        print("\n".join(lines), file=sys.stderr)
+        return None, 1
+    write(render.dumps(made) if as_json else render.markdown(made))
+    if code == 3 and not as_json:
+        print("incomplete: the list at the top of the plan is what is missing", file=sys.stderr)
+    return None, code
+
+
+def run_lint(library, args, private):
+    from . import serve
+    plan = plan_document(read_file(args.plan, "plan"))
+    clear = intake.parse(read_file(args.source, "response plan")) if args.source is not None else None
+    lines, verdict, _ = serve.check(plan, clear, library)
+    code = {"clean": 0, "incomplete": 3, "refused": 1}[verdict]
+    if args.json:
+        if verdict == "refused":
+            return contract.failure("lint", "rejected", "the plan fails the linter", problems=lines, private=True), 1
+        return contract.answer("lint", {"verdict": verdict, "problems": lines}, private=True), code
+    print("\n".join(lines) or "clean")
+    return None, code
+
+
+def run_handover(library, args, private):
+    plan = plan_document(read_file(args.plan, "plan"))
+    part = plan.get("handover")
+    if not isinstance(part, dict) or not isinstance(part.get(args.to), list):
+        raise BadInput("the plan has no such part of the hand-over")
+    if args.json:
+        return contract.answer("handover", {"to": args.to, "items": part[args.to]}, private=True), 0
+    print(json.dumps(part[args.to], indent=1, ensure_ascii=False, sort_keys=True))
+    return None, 0
+
+
+RUNNERS = {"get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check, "plan": run_plan,
+           "lint": run_lint, "handover": run_handover}
 
 
 def emit(document):
@@ -250,7 +346,7 @@ def execute(args):
         if document is not None:
             emit(document)
         return code
-    except (UnknownId, UnknownSection, UnknownPlatform, ValueError) as error:
+    except (UnknownId, UnknownSection, UnknownPlatform, ValueError, BadInput) as error:
         code, message, near = refusal(args, error)
         return refuse(code, message, nearest=near)
     except Exception:   # a program still gets an answer; the detail is not for it
@@ -319,6 +415,18 @@ def parser(kind=argparse.ArgumentParser):
     shot.add_argument("--context", help="refused: a catalogue is public")
     shot.add_argument("--date", help="the day the snapshot is taken, YYYY-MM-DD; without it none is written")
     add("describe", "what this library emits, for a program that has never seen it")
+    made = add("plan", "a hardening plan from the hand-over of a response plan")
+    made.add_argument("--from", dest="source", help="the response plan, a clear-plan/1 JSON file")
+    made.add_argument("--mitigation", action="append", default=[], help="plan this mitigation by hand (repeatable)")
+    made.add_argument("--as-of", dest="as_of", help="the date the plan is made for, YYYY-MM-DD; no clock is read")
+    made.add_argument("--min-status", dest="min_status", default="drafted", help=", ".join(STATUSES))
+    made.add_argument("--format", choices=("md", "json"), default="md")
+    checked = add("lint", "check a plan with the linter")
+    checked.add_argument("plan")
+    checked.add_argument("--from", dest="source", help="the response plan the plan was made from")
+    handed = add("handover", "one part of a plan's hand-over")
+    handed.add_argument("plan")
+    handed.add_argument("--to", choices=HANDOVER_PARTS, required=True)
     return top
 
 

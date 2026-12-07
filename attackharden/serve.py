@@ -1,0 +1,113 @@
+"""Serving a plan (design 5): nothing is served that the linter has not been run on.
+
+`build` reads the input, plans, and lints. A plan with nothing wrong is served (exit 0). Where the only lines are
+`Missing` ones (no step anywhere does what is asked), the plan gets a decision that stops what waits and a row under
+`incomplete[]`, is linted again, and is served incomplete (exit 3): only waiting is added, no step is taken out and no
+edge is dropped. A line of any other kind, or one left after that, refuses the plan (exit 1) and the lines are the
+whole answer. A plan the planner could not make at all is a refusal too. Nothing is ever silently refused.
+"""
+
+import re
+import tomllib
+
+from . import intake, lint, plan
+from .graph import Cycle, Graph
+from .model import STOP, BadInput
+
+NOT_LISTED = re.compile(r"I28 .*not listed under incomplete")
+
+
+def _classes(library):
+    """The classes table as the linter wants it: the parsed file, from the folder the plan is made over."""
+    raw = library.rules.get("classes.toml")
+    try:
+        return tomllib.loads(raw.decode("utf-8")) if raw else None
+    except (ValueError, RecursionError):
+        return None
+
+
+def check(document, parsed, library):
+    """(the lines as text, clean | incomplete | refused, the lines as the linter made them)."""
+    lines = lint.problems(document, clear_plan=parsed, mitigations=set(library.ids()), classes=_classes(library))
+    return [str(line) for line in lines], lint.verdict(lines), lines
+
+
+def _waiting(document, missing):
+    """The plan with `decision:unhandled:<target>` for each Missing, after the input and before what waits and before
+    the hand-over, and a row under `incomplete[]`. Raises Cycle."""
+    decisions = {d["id"]: d for d in document["decisions"]}
+    edges = {(e["from"], e["to"]): e for e in document["edges"]}
+    rows = {r["target"]: dict(r) for r in document["incomplete"]}
+    ids = {s["id"] for s in document["steps"]}
+    root = "decision:input" if "decision:input" in decisions else None
+    why = next((e["why"] for e in document["edges"] if e["rule"] == "H21"), None) or "H21: a mitigation or a measure the plan could not handle is not dropped."
+    for found in sorted(missing, key=lambda m: (m.target, m.lacks, tuple(m.waits))):
+        number = f"decision:unhandled:{found.target}"
+        waits = sorted({w for w in found.waits if w in ids} | {plan.HANDOVER} & ids)
+        if number not in decisions:
+            decisions[number] = {
+                "id": number, "question": plan.QUESTIONS["unhandled"], "decider": "incident-lead",
+                "options": [{"answer": "proceed", "means": plan.ANSWERS["proceed"], "unblocks": waits},
+                            {"answer": STOP, "means": plan.ANSWERS[STOP], "unblocks": []}],
+                "informed_by": [], "default": STOP, "blocks": waits, "due": None}
+        else:
+            decisions[number]["blocks"] = sorted(set(decisions[number]["blocks"]) | set(waits))
+        sources = [(root, number)] if root else []
+        for later in waits:
+            sources.append((number, later))
+        for a, b in sources:
+            edges.setdefault((a, b), {"from": a, "to": b, "kind": "decision" if a.startswith("decision:") else "rule",
+                                      "rule": "H21", "why": why})
+        row = rows.setdefault(found.target, {"target": found.target, "decision": number, "lacks": found.lacks})
+        if found.lacks not in row["lacks"]:
+            row["lacks"] = f"{row['lacks']}; {found.lacks}"
+    graph = Graph()
+    for number in sorted(ids | set(decisions)):
+        graph.add(number)
+    for (a, b), e in sorted(edges.items()):
+        graph.edge(a, b, e["kind"], e["rule"], e["why"])
+    waves = graph.waves()
+    after = {n: [] for n in ids}
+    for a, b in edges:
+        if b in after:
+            after[b].append(a)
+    steps = [{**s, "wave": waves[s["id"]], "after": sorted(after[s["id"]])} for s in document["steps"]]
+    phases = ("coordinate", "normalize", "prepare", "pilot", "rollout", "verify", "record", "handover")
+    steps.sort(key=lambda s: (s["wave"], phases.index(s["phase"]), s["id"]))
+    return plan.seal({**document, "steps": steps, "decisions": [decisions[k] for k in sorted(decisions)],
+                      "edges": sorted(edges.values(), key=lambda e: (e["from"], e["to"])),
+                      "incomplete": [rows[k] for k in sorted(rows)]})
+
+
+def build(raw, library, rules, screen, *, as_of=None, min_status="drafted", mitigations=(), context=None):
+    """(the plan or None, the lines, the exit code): 0 a whole plan; 3 an incomplete plan; 1 a refusal, with no plan;
+    2 input that cannot be read. `raw` is the bytes of the response plan, or None. Raises ValueError for a minimum
+    status that is no status word. `context` is the private overlay, which this reader does not use yet."""
+    try:
+        parsed = intake.parse(raw) if raw is not None else None
+    except BadInput as error:
+        return None, [str(error)], 2
+    found = intake.read(parsed, library, rules, screen, as_of=as_of)
+    try:
+        made = plan.build(found, library, rules, as_of=as_of, min_status=min_status, mitigations=tuple(mitigations))
+    except ValueError:
+        raise
+    except Cycle as error:
+        return None, [f"the order of the plan could not be made: {error}"], 1
+    except Exception as error:
+        return None, [f"the plan could not be made ({type(error).__name__})"], 1
+    lines, verdict, raw = check(made, parsed, library)
+    missing = [line for line in raw if isinstance(line, lint.Missing)]
+    if verdict == "refused" and missing:
+        others = [line for line in raw if not isinstance(line, lint.Missing) and not NOT_LISTED.match(line)]
+        if not others:
+            try:
+                made = _waiting(made, missing)
+            except Cycle as error:
+                return None, [*lines, f"the added decisions could not be placed: {error}"], 1
+            lines, verdict, raw = check(made, parsed, library)
+    if verdict == "refused" or (verdict == "incomplete" and not made["incomplete"]):
+        return None, lines, 1
+    if made["incomplete"]:
+        return made, lines, 3
+    return (made, lines, 0) if verdict == "clean" else (None, lines, 1)

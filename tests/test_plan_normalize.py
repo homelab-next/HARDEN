@@ -4,7 +4,7 @@ import unittest
 from attackharden import lint
 from attackharden.model import KEEP
 
-from .planning import LIBRARY, RULES, build, decision, fresh, graph, ids, nothing, sealed, step
+from .planning import LIBRARY, RULES, build, decision, fresh, graph, ids, nothing, problems, sealed, step
 
 SIX = ["block-endpoint@endpoint:updates.example.net", "disable-account@user:adm.kline", "disable-account@user:m.ortiz",
        "isolate-host@device:fs-02", "isolate-host@device:ws-0142", "quarantine-mail@incident"]
@@ -152,7 +152,7 @@ class Steps(unittest.TestCase):
                              sorted([f"adopt@{subject}", f"lift@{subject}"]))
 
     def test_the_linter_is_clean(self):
-        self.assertEqual(lint.problems(self.plan, clear_plan=fresh(), mitigations=set(LIBRARY.ids())), [])
+        self.assertEqual(problems(self.plan, fresh()), [])
 
 
 class Alone(unittest.TestCase):
@@ -167,13 +167,13 @@ class Alone(unittest.TestCase):
 class Dates(unittest.TestCase):
     def test_day_numbers_round_trip_over_every_day_of_four_hundred_years(self):
         from attackharden import plan
-        day, number = None, plan._date("2000-03-01")
+        day, number = None, plan.day_number("2000-03-01")
         self.assertEqual(plan._text(number), "2000-03-01")
         for step in range(146097 * 2):
-            self.assertEqual(plan._date(plan._text(number + step)), number + step)
-        self.assertEqual(plan._text(plan._date("2024-02-28") + 2), "2024-03-01")
-        self.assertEqual(plan._text(plan._date("2100-02-28") + 1), "2100-03-01")
-        self.assertEqual(plan._text(plan._date("2026-12-31") + 1), "2027-01-01")
-        self.assertIsNone(plan._date("2026-02-30"))
-        self.assertIsNone(plan._date("2026-13-01"))
-        self.assertIsNone(plan._date("not a date"))
+            self.assertEqual(plan.day_number(plan._text(number + step)), number + step)
+        self.assertEqual(plan._text(plan.day_number("2024-02-28") + 2), "2024-03-01")
+        self.assertEqual(plan._text(plan.day_number("2100-02-28") + 1), "2100-03-01")
+        self.assertEqual(plan._text(plan.day_number("2026-12-31") + 1), "2027-01-01")
+        self.assertIsNone(plan.day_number("2026-02-30"))
+        self.assertIsNone(plan.day_number("2026-13-01"))
+        self.assertIsNone(plan.day_number("not a date"))

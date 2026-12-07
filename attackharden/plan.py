@@ -59,7 +59,7 @@ STOP_WHEN = (
 )
 
 
-def _date(text):
+def day_number(text):
     """A calendar date from YYYY-MM-DD as a day number (no clock is read, and no date library is used), or None."""
     if not (isinstance(text, str) and DATE.fullmatch(text)):
         return None
@@ -75,7 +75,7 @@ def _date(text):
 
 
 def _text(days):
-    """The YYYY-MM-DD of a day number made by `_date`."""
+    """The YYYY-MM-DD of a day number made by `day_number`."""
     era, in_era = divmod(days, 146097)
     year_of_era = (in_era - in_era // 1460 + in_era // 36524 - in_era // 146096) // 365
     in_year = in_era - (365 * year_of_era + year_of_era // 4 - year_of_era // 100)
@@ -155,9 +155,9 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
         raise ValueError(f"unknown status {str(min_status)[:30]!r}; valid: {', '.join(STATUSES)}")
     info = handover.input
     severity = info["severity"]
-    today = _date(as_of)
-    today = _date(info.get("as_of")) if today is None else today
-    start = _date(info.get("clear_as_of"))
+    today = day_number(as_of)
+    today = day_number(info.get("as_of")) if today is None else today
+    start = day_number(info.get("clear_as_of"))
     start = today if start is None else start
     nodes = _Nodes(rules, severity)
     defaults = {d["what"]: dict(d) for d in handover.defaults}
@@ -167,8 +167,14 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     # which mitigations are planned, which are only listed
     wanted = {r["mitigation"]: r for r in handover.harden}
     not_planned = {r["mitigation"]: dict(r) for r in handover.not_planned}
+    suspected = {r["mitigation"] for r in handover.if_confirmed}
     for number in sorted(set(mitigations) - set(wanted)):
-        if isinstance(number, str) and number in library.ids():
+        if isinstance(number, str) and number in suspected:
+            defaults["suspected-flag"] = {
+                "what": "suspected-flag", "used": "a mitigation named by hand that the response plan names only as suspected is listed, not planned",
+                "why": "a mitigation of a technique only suspected is never planned (H20)",
+                "closes": "the technique confirmed in the response plan"}
+        elif isinstance(number, str) and number in library.ids():
             measure = library.measure(number)
             wanted[number] = {"mitigation": number, "name": measure.name, "where": [], "weakness": "", "findings": [],
                               "techniques": sorted({t["id"] for t in measure.techniques})}
@@ -192,7 +198,7 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     anything = bool(planned or rows)
 
     # the decisions of the whole plan
-    asked = given or bool(planned)
+    asked = given or bool(planned) or bool(incomplete)
     root = scope = None
     if asked:
         root = nodes.decision("input", None, "incident-lead", question=_input_question(info, given))
@@ -243,7 +249,7 @@ def build(handover, library, rules, *, as_of=None, min_status="drafted", mitigat
     document = {
         "schema": SCHEMA, "library": LIBRARY, "version": __version__, "as_of": _text(today) if today is not None else None,
         "min_status": min_status,
-        "input": {k: ("" if info.get(k) is None else info[k]) for k in INPUT_KEYS},
+        "input": {k: info.get(k) for k in INPUT_KEYS},
         "content_sha256": library.content_sha256, "rules_sha256": rules.sha256, "attack_version": library.attack_version,
         "standing": _standing(library, planned),
         "defaults": [defaults[k] for k in sorted(defaults)], "incomplete": listed, "normalize": normalize,
