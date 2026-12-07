@@ -73,7 +73,7 @@ _REV_RANK = {"yes": 0, "partly": 1, "no": 2}
 PERIOD_DEFAULT = 14
 PERIODS = {"isolate-host": 7, "block-endpoint": 7}
 # the actions of CLEAR's temporary measures the rules know (design 3.4); any other word has the shortest period
-KNOWN_ACTIONS = ("isolate-host", "block-endpoint", "disable-account", "block-egress")
+KNOWN_ACTIONS = ("isolate-host", "block-endpoint", "disable-account", "restrict-resource")
 SHORTEST_PERIOD = min([PERIOD_DEFAULT] + list(PERIODS.values()))  # a row whose labels are unknown (design 3.4)
 LIFT_NO_COVER = "no measure of this plan covers its target; nothing is verified before it"  # design 3.4
 _MIT = re.compile(r"^M\d{4}$")

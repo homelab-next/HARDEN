@@ -102,3 +102,6 @@ Dated 2026-12-06.
   holds the design's sentence (I22). An action word the design's list does not know has the shortest period, and a
   `declaration` that is present and no object reads CRITICAL like a null severity (I18, I05). The planner's screen may
   withhold more than the design's lists (6.3).
+- **The known actions follow CLEAR's lifts (2026-12-07).** `block-egress` is no CLEAR action and leaves the list;
+  `restrict-resource` (lift: `lift-restriction`) joins it. `quarantine-mail` and `quarantine-file` are temporary in
+  CLEAR with no lift, so they stay unknown and get the cautious 7 days.

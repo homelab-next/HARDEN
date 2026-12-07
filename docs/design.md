@@ -517,8 +517,12 @@ The actions the rules know (CLEAR's temporary measures; each has the default per
 isolate-host
 block-endpoint
 disable-account
-block-egress
+restrict-resource
 ```
+
+`restrict-resource` is there because CLEAR undoes it with `lift-restriction`. `block-egress` is no CLEAR action and is
+not listed. `quarantine-mail` and `quarantine-file` are temporary in CLEAR but have no lift, so they stay unknown:
+their rows get the cautious 7 days.
 
 **Text of options and of breaks** (owner ruling, 2026-12-07, F6). The `lift` option of `decision:normalize:X` says
 "lifted after the measures that cover its target are verified" only where `candidates` is not empty. With `candidates

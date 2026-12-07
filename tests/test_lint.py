@@ -640,7 +640,7 @@ class Calendar(unittest.TestCase):
                 for r in p["normalize"]:
                     r.update(due_in_days=action_days[r["action"]], due=P.plus(action_days[r["action"]]))
             return change
-        ok = {"isolate-host": 3, "disable-account": 7, "block-egress": 7}
+        ok = {"isolate-host": 3, "disable-account": 7, "restrict-resource": 7}
         plan = P.mutated(P.WHOLE, at("HIGH", ok))
         self.assertEqual(_lines("I18", plan), [])
         bad = dict(ok, **{"disable-account": 14})
@@ -1301,7 +1301,7 @@ class Honest(unittest.TestCase):
         self.assertEqual(lint.verdict(lines), "refused")
 
     def test_a_shared_step_id_with_other_content(self):
-        other = {"id": X3, "action": "block-egress", "target": "network:other", "title": "Block it elsewhere",
+        other = {"id": X3, "action": "restrict-resource", "target": "network:other", "title": "Block it elsewhere",
                  "action_effect": "changes", "reversible": "yes", "approver": "network-admin", "gate": "approve"}
         clear = with_clear(lambda c: c["steps"].append(other))
         listed = {"target": X3, "decision": "decision:normalize:" + X3, "lacks": "more than one different step has that ID",
@@ -1626,7 +1626,7 @@ class FinalGate(unittest.TestCase):
             self.assertTrue(_lines("I18", plan), text)
 
     def test_a_row_of_unknown_labels_gets_the_shortest_period(self):
-        ghost = "block-egress@network:ghost"
+        ghost = "restrict-resource@network:ghost"
 
         def base(c):
             c["handover"]["temporary"].append(ghost)
@@ -1636,7 +1636,7 @@ class FinalGate(unittest.TestCase):
         def add_row(days):
             def change(p):
                 p["input"]["clear_plan_sha256"] = clear["sha256"]
-                p["normalize"].append(P._row(ghost, "network-admin", "network:ghost", "block-egress", False, None,
+                p["normalize"].append(P._row(ghost, "network-admin", "network:ghost", "restrict-resource", False, None,
                                              days, []))
             return change
         # the ID has no step in the input: 14 days is too long, 7 is within the shortest period
@@ -1647,7 +1647,7 @@ class FinalGate(unittest.TestCase):
 
     def test_a_shared_step_id_gets_the_shortest_period(self):
         def shared(c):
-            c["steps"].append({"id": X3, "action": "block-egress", "target": "network:other", "title": "Other",
+            c["steps"].append({"id": X3, "action": "restrict-resource", "target": "network:other", "title": "Other",
                                "action_effect": "changes", "reversible": "yes", "approver": "network-admin",
                                "gate": "approve"})
         clear = with_clear(shared)
@@ -1659,7 +1659,7 @@ class FinalGate(unittest.TestCase):
 
     def test_the_shortest_period_is_halved_at_high(self):
         def shared(c):
-            c["steps"].append({"id": X3, "action": "block-egress", "target": "network:other", "title": "Other",
+            c["steps"].append({"id": X3, "action": "restrict-resource", "target": "network:other", "title": "Other",
                                "action_effect": "changes", "reversible": "yes", "approver": "network-admin",
                                "gate": "approve"})
             c["declaration"] = {"severity": "HIGH"}
@@ -2143,6 +2143,12 @@ class Cautious(unittest.TestCase):
 
     def test_a_known_action_keeps_its_period(self):
         self.assertEqual(self.with_action("disable-account", 14), [])
+
+    def test_restrict_resource_is_known_and_an_unknown_word_is_not(self):
+        self.assertEqual(self.with_action("restrict-resource", 14), [])
+        for word in ("block-egress", "quarantine-mail", "quarantine-file", "nonsense-action"):
+            with self.subTest(word=word):
+                self.assertTrue(self.with_action(word, 14))
 
     def test_a_null_declaration_reads_critical(self):
         for value in (None, "HIGH", 5, []):

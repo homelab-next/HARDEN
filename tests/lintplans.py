@@ -50,7 +50,7 @@ def sync_handback(plan):
 
 X1 = "isolate-host@device:fs-02"
 X2 = "disable-account@user:adm.kline"
-X3 = "block-egress@network:dmz"
+X3 = "restrict-resource@network:dmz"
 M1, M2 = "M1032", "M1021"
 MITIGATIONS = frozenset({"M1032", "M1021", "M1017", "M1058"})
 # a row of the table is an object with its classes and its status; the status is never read (design 2.4)
@@ -81,7 +81,7 @@ CLEAR_PLAN = seal({
          "approver": "incident-lead", "gate": "two-person"},
         {"id": X2, "action": "disable-account", "target": "user:adm.kline", "title": "Disable the account",
          "action_effect": "changes", "reversible": "yes", "approver": "identity-admin", "gate": "approve"},
-        {"id": X3, "action": "block-egress", "target": "network:dmz", "title": "Block the egress",
+        {"id": X3, "action": "restrict-resource", "target": "network:dmz", "title": "Block the egress",
          "action_effect": "changes", "reversible": "yes", "approver": "network-admin", "gate": "approve"},
     ],
     "handover": {
@@ -302,7 +302,7 @@ def whole(incomplete=False):
     norm = [_row(X1, "system-owner", "device:fs-02", "isolate-host", True, "lift-isolation@device:fs-02", 7,
                  [M2, M1]),
             _row(X2, "identity-admin", "user:adm.kline", "disable-account", False, None, 14, [M1]),
-            _row(X3, "network-admin", "network:dmz", "block-egress", False, None, 14, [M2])]
+            _row(X3, "network-admin", "network:dmz", "restrict-resource", False, None, 14, [M2])]
     measures = [_measure(M1, "Multi-factor Authentication", ["auth-path"], ["user:adm.kline", "device:fs-02"],
                          [s["id"] for s in s1], status="drafted"),
                 _measure(M2, "Network Segmentation", ["network-path"], ["network:dmz", "device:fs-02"],
@@ -395,12 +395,12 @@ def scaled(temporaries, measures=0, hosts=0, filler=0):
     hand = next(s for s in steps if s["action"] == "hand-over")
     must = []
     for i in range(temporaries):
-        x, target = "block-egress@network:t%d" % i, "network:t%d" % i
+        x, target = "restrict-resource@network:t%d" % i, "network:t%d" % i
         s, d = _temporary(x, "network-admin", target, [], False)
         steps += s
         decs += d
-        norm.append(_row(x, "network-admin", target, "block-egress", False, None, 14))
-        clear["steps"].append({"id": x, "action": "block-egress", "target": target, "title": "Block it",
+        norm.append(_row(x, "network-admin", target, "restrict-resource", False, None, 14))
+        clear["steps"].append({"id": x, "action": "restrict-resource", "target": target, "title": "Block it",
                                "action_effect": "changes", "reversible": "yes", "approver": "network-admin",
                                "gate": "approve"})
         clear["handover"]["temporary"].append(x)
