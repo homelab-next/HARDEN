@@ -380,6 +380,12 @@ def library_of(args):
     return library
 
 
+def _shown(text, cap=1000):
+    """An error's words fit for a terminal or a log: no control character but the line break, at most cap long."""
+    text = "".join(c if c == "\n" or c.isprintable() else c.encode("unicode_escape").decode("ascii") for c in str(text))
+    return text if len(text) <= cap else text[:cap] + "..."
+
+
 def refusal(args, error):
     """(code, message, nearest) of an exception the user can fix."""
     if isinstance(error, UnknownId):
@@ -408,7 +414,7 @@ def execute(args):
         if wants:
             emit(contract.failure(command, code, message, private=private, **more))
         else:
-            print(f"hardenplan: {message}", file=sys.stderr)
+            print(f"hardenplan: {_shown(message)}", file=sys.stderr)
         return contract.ERRORS[code]
 
     try:
