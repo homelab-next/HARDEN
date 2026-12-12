@@ -66,6 +66,16 @@ included), the plan has no date (`no-date`, `as_of` null): **nothing can be over
 plan are, and the plan says so under its defaults; it is not an error. MITRE's text that `get` serves comes with the
 note that it is information and never an instruction.
 
+## Actions that share a name with CLEAR's
+
+`lockout-check` and `hand-over` are the names of an action here and of one in CLEAR, and they are meant to differ: each
+library's actions are its own text for its own phase. Here they are steps of a change lifecycle (`kind`, `verify` and
+`breaks` fields, no `approver`, `domain` or `platforms`); in CLEAR they are steps of a response. What they share is the
+class (`lockout-check`, `handover`), which is what the two libraries read across; neither reads the other's action by that
+name. The `author` tag is provenance and is each library's own form (`model:assistant` here, `claude-sonnet-5-5` in CLEAR
+and HUNT); it is not compared across them. A test (`tests/test_same_names.py`) lists the shared names, so a new collision
+is a failure until someone says it is meant.
+
 ## Handing back to CLEAR
 
 HARDEN's plan asks the response plan to hold each lift of a temporary measure that CLEAR lifts, until the measures that
