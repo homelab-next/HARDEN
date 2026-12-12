@@ -29,7 +29,7 @@ The suite needs a git checkout for its hygiene tests (they list the tracked file
 (`data/records/<ID>.toml`, `[[review]]` rows added at the end) that name a hash; it is never typed. A review counts only
 from a `person:` who is not the author; a model's review never counts; a later fail stands until a different person
 passes it, and only where the caller has authenticated the record (none can be here, so nothing is `reviewed`). `tested`
-cannot be reached until ASSESS exists. With shipped content every measure is `skeleton`, but two are `external`.
+cannot be reached yet: ASSESS exists, but nothing here reads its hand-back. With shipped content every measure is `skeleton`, but two are `external`.
 
 ## Scenarios
 

@@ -26,7 +26,7 @@ HARDEN takes no action.
   written measure fails its checks and MITRE's text is served; `drafted` written and passes its checks, which is a
   model's draft that no person has read, and the highest word a plan can state in this slice; `reviewed` the latest
   review of this hash passes, by a `person:` other than the author, and the caller has authenticated the record, which
-  nothing can do here; `tested` cannot be reached before ASSESS exists. A plan states the weakest status it rests on.
+  nothing can do here; `tested` cannot be reached yet: ASSESS exists, but nothing here reads its hand-back. A plan states the weakest status it rests on.
 - **A review is a claim written in a file; HARDEN cannot tell who wrote it.** A `[[review]]` row in `data/records/` with
   `reviewer = "person:anyone"` is never evidence, so no plan says `reviewed` or `tested`, and the linter refuses one
   that does unless its caller names the subject as authenticated. A review must name the hash `hash rules` prints (the

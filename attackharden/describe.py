@@ -13,7 +13,7 @@ STATUS = (
     ("drafted", "draft", "written and passes its checks; a model's draft that no person has read, the highest word in this slice"),
     ("reviewed", "checked", "a person other than the author passed this version and the caller authenticated the record; "
                             "none can be in this slice, and nothing has tested it"),
-    ("tested", "proven", "a recorded test found the measure holding; not reachable before ASSESS exists"),
+    ("tested", "proven", "a recorded test found the measure holding; not reachable yet: ASSESS exists, but nothing here reads its hand-back"),
 )
 TITLES = {"summary": "Summary", "mitre": "MITRE's text", "techniques": "Techniques it mitigates",
           "measure": "The measure", "prereq": "Before it", "breaks": "What it breaks", "rollback": "Rollback",

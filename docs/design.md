@@ -940,7 +940,7 @@ named under `refused`, and never makes the plan refuse.
 | `rejected` | none | a written measure fails its checks; MITRE's text is served |
 | `drafted` | draft | written and passes its checks; a model's draft that no person has read, the highest word of this slice |
 | `reviewed` | checked | the latest review of this hash passes, by a `person:` who is not the author, **and the record is authenticated** (none can be in this slice: below) |
-| `tested` | proven | not reachable before ASSESS exists (H4); the word is declared so that the vocabulary does not change |
+| `tested` | proven | not reachable yet: ASSESS exists, but nothing here reads its hand-back (H4); the word is declared so that the vocabulary does not change |
 
 Records are `data/records/M1032.toml` (`[[review]]`: `sha256`, `reviewer`, `date`, `verdict`, `notes`), added to at
 the end; a fail written after the last pass decides. A review by `model:` or by a bare name never makes `reviewed`.

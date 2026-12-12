@@ -4,7 +4,7 @@ skeleton: MITRE's text only. external: the classes table (a model's draft until 
 measure to take. rejected: a written measure fails its checks. drafted: written and passes its checks; nobody has read it.
 reviewed: the latest review of this hash passes and is by a person who is not the author, AND the caller has authenticated
 the record: a review is a claim written in a file and HARDEN cannot tell who wrote it, so by default nothing is reviewed
-and the highest status is drafted. tested is declared and not reachable until ASSESS exists.
+and the highest status is drafted. tested is declared and not reachable yet: ASSESS exists, but nothing here reads its hand-back.
 """
 
 import unicodedata
