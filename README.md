@@ -6,6 +6,8 @@ make temporary measures permanent or lift them. It takes no action: no network, 
 Apache License 2.0. Python 3.11 or later and its standard library only. The package is `attackharden`; the command is
 `hardenplan` once installed, or `python3 -m attackharden` from a clone.
 
+Uses MITRE ATT&CK (Enterprise 20.1, https://attack.mitre.org), © The MITRE Corporation, under MITRE's terms of use: the full notice is in `NOTICE` and `docs/licences.md`.
+
 ## Status: not yet to be trusted
 
 Version 0.1.0. Nothing here is ready to be relied on in a real incident. Every measure is `skeleton` (MITRE's text, and
