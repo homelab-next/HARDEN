@@ -120,7 +120,7 @@ class Hygiene(unittest.TestCase):
     def test_the_probes_are_caught(self):
         self.assertTrue(ADDRESS.search("host " + ".".join(["10", "1", "2", "3"]) + " here") and not allowed([10, 1, 2, 3]))
         self.assertTrue(allowed([203, 0, 113, 9]) and allowed([127, 0, 0, 1]))
-        self.assertTrue(HOME.search("/home/someone/x") and HOME.search("/Users/someone/x"))
+        self.assertTrue(HOME.search("/" + "home/someone/x") and HOME.search("/Users/someone/x"))
         self.assertTrue(EMAIL.search("a.b@example.org"))
         for bad in ("/home/someone", "C:\\Users\\someone", "c:\\\\users\\\\someone", "/root/x", "cd ~/work", "/root"):
             self.assertTrue(HOME.search(bad), bad)
