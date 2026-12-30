@@ -117,6 +117,35 @@ class Tools(unittest.TestCase):
             for secret in (str(Path.home()), str(REPO), "swordfish-9", "Traceback"):
                 self.assertNotIn(secret, text)
 
+    def test_find_an_id_in_the_question_comes_first(self):
+        # an M-id in any letter case: the measure is first
+        for query in ("M1032", "m1032", "about m1032 please"):
+            with self.subTest(query=query):
+                ids = [i["id"] for i in result("harden_find", {"query": query})["structuredContent"]["data"]["items"]]
+                self.assertEqual(ids[0], "M1032")
+        # a T-id names the measures that list that technique; the sub-techniques and parent follow
+        ids = [i["id"] for i in result("harden_find", {"query": "T1021"})["structuredContent"]["data"]["items"]]
+        self.assertIn("M1032", ids[:5])
+        # an id that does not exist is named in one line and changes nothing else
+        text = result("harden_find", {"query": "T9999.999"})["content"][0]["text"]
+        self.assertIn("no measure names T9999.999", text)
+        text = result("harden_find", {"query": "M9999"})["content"][0]["text"]
+        self.assertIn("M9999 is not a known ID", text)
+        # letters or digits beside it make it another word, not an ID
+        for query in ("M10324", "xyM1032"):
+            said = result("harden_find", {"query": query})
+            self.assertEqual(said["structuredContent"]["data"]["items"], [], query)
+            self.assertNotIn("known ID", said["content"][0]["text"])
+        # a question of filler words only has no terms and no id
+        data = result("harden_find", {"query": "how do I"})["structuredContent"]["data"]
+        self.assertEqual(data["items"], [])
+        # the cookie question: the first hit must not be M1055 (Do Not Mitigate)
+        ids = [i["id"] for i in result(
+            "harden_find", {"query": "how do I close the hole after a stolen session cookie"}
+        )["structuredContent"]["data"]["items"]]
+        self.assertTrue(ids, "the cookie question should return at least one measure")
+        self.assertNotEqual(ids[0], "M1055")
+
     def test_two_processes_say_the_same(self):
         a = result("harden_find", {"query": "multi-factor account"}, env={"PYTHONHASHSEED": "1"})
         b = result("harden_find", {"query": "multi-factor account"}, env={"PYTHONHASHSEED": "2", "TZ": "Pacific/Kiritimati"})

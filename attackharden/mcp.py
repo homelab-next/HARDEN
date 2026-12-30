@@ -45,9 +45,13 @@ PARSE_ERROR, INVALID_REQUEST, NO_METHOD, INVALID_PARAMS, INTERNAL = -32700, -326
 UNSUPPORTED_VERSION = -32022
 
 ID_FORM = re.compile(r"M[0-9]{4}")
+M_IN_QUERY = re.compile(r"(?<![a-z0-9])M[0-9]{4}(?![a-z0-9])", re.IGNORECASE)
+T_IN_QUERY = re.compile(r"(?<![a-z0-9])T[0-9]{4}(?:\.[0-9]{3})?(?![a-z0-9])", re.IGNORECASE)
 # words that say nothing about which measure is meant
-STOPWORDS = frozenset("a an and are as at be by for from has have in into is it its of on or that the their them this "
-                      "to was were which who with".split())
+STOPWORDS = frozenset(("a an and are as at be by for from has have in into is it its of on or that the their them this "
+                       "to was were which who with "
+                       "how do does did what when who why which where can could should would "
+                       "i me my we our you your there been was were will if not no any all").split())
 # a word found in the name counts most, then in a technique's name, then in MITRE's description
 WEIGHTS = (5, 3, 1)
 
@@ -209,17 +213,60 @@ class Tools:
                 # a word that few measures have says more
                 scores[number] += weight * math.log(1 + len(index) / len(hits))
                 matched.setdefault(number, []).append(term)
-        ranked = sorted(scores, key=lambda n: (-scores[n], n))[:limit]
+        # an ATT&CK ID in the question comes first: an M-id names its measure, a T-id names every
+        # measure that lists that technique; a sub-technique also brings its parent and vice versa
+        id_lead, seen_lead, notes = [], set(), []
+        by_technique = {}
+        for number in index:
+            for entry in self.library.measure(number).techniques:
+                by_technique.setdefault(entry["id"], []).append(number)
+
+        def _add(nums, label):
+            for n in nums:
+                if n in seen_lead:
+                    continue
+                id_lead.append(n); seen_lead.add(n)
+                matched.setdefault(n, []).insert(0, label)
+
+        m_ids = list(dict.fromkeys(m.group(0).upper() for m in M_IN_QUERY.finditer(query)))
+        t_ids = list(dict.fromkeys(m.group(0).upper() for m in T_IN_QUERY.finditer(query)))
+        for mid in m_ids:
+            if mid in index:
+                _add([mid], mid)
+            else:
+                notes.append(f"{mid} is not a known ID")
+        for tid in t_ids:
+            direct = by_technique.get(tid, [])
+            kin = ([tid.split(".", 1)[0]] if "." in tid
+                   else sorted(k for k in by_technique if k.startswith(tid + ".")))
+            if direct or any(by_technique.get(k) for k in kin):
+                _add(direct, tid)
+                for k in kin:
+                    _add(by_technique.get(k, []), k)
+            else:  # it can be a real technique all the same: this library holds the measures only
+                notes.append(f"no measure names {tid}")
+        rest = [n for n in sorted(scores, key=lambda n: (-scores[n], n)) if n not in seen_lead]
+        ranked = (id_lead + rest)[:limit]
+        total = len(set(scores) | seen_lead)
         items = [{"id": n, "title": self.library.measure(n).name,
-                  "status": status.words_of(self.library.measure(n), self.library.records(n)), "matched": matched[n]}
+                  "status": status.words_of(self.library.measure(n), self.library.records(n)),
+                  "matched": matched.get(n, [])}
                  for n in ranked]
-        more = len(scores) - len(items)
-        said = contract.answer("find", {"total": len(scores), "items": items, "more": more}, cut=more > 0,
+        more = total - len(items)
+        said = contract.answer("find", {"total": total, "items": items, "more": more}, cut=more > 0,
                                private=self.private)
+        note = "; ".join(notes)
         if not ranked:
-            return "status: none (no measure matched)\nkeyword match over names, techniques and descriptions", said
-        lines = [self.summary(ranked), f"{len(scores)} measures have a word of the query; the best {len(items)}, "
-                 "by keyword score:", *(f"{self.line(n)} | matched: {', '.join(matched[n])}" for n in ranked)]
+            lines = ["status: none (no measure matched)"]
+            if note:
+                lines.append(note)
+            lines.append("keyword match over names, techniques and descriptions")
+            return "\n".join(lines), said
+        lines = [self.summary(ranked)]
+        if note:
+            lines.append(note)
+        lines.append(f"{total} measures have a word of the query; the best {len(items)}, by keyword score:")
+        lines += [f"{self.line(n)} | matched: {', '.join(matched.get(n, []))}" for n in ranked]
         return "\n".join(lines), said
 
     def harden_gaps(self, arguments):
