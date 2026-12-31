@@ -167,6 +167,10 @@ class Drafting(Base):
                                                          library.measure("M1001").skeleton, library.denied), [])
                 self.assertIn("it reads as", self.refused(text))
 
+    def test_a_refused_sentence_comes_back_with_the_words_that_were_refused(self):
+        said = self.refused(GOOD.replace(SAID, "First of all, disable the antivirus on every server."))
+        self.assertRegex(said, r"The words are '[^']*disable the antivirus[^']*': say it without them")
+
     def test_without_the_danger_table_no_draft_is_accepted(self):
         (self.data / "rules" / "danger.toml").unlink()
         code, err = self.run_draft(self.serve(GOOD, GOOD, GOOD))

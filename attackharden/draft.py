@@ -218,7 +218,9 @@ class Checker:
         out = []
         for text in _strings({k: v for k, v in data.items() if k != "author"}):
             if why := screen.classes(text):
-                out.append(f"text {text[:60]!r}: it reads as {', '.join(why)}; a draft may not say it")
+                words = "; ".join(repr(piece) for piece in screen.matched(text))
+                out.append(f"text {text[:60]!r}: it reads as {', '.join(why)}; a draft may not say it"
+                           + (f". The words are {words}: say it without them" if words else ""))
         return out[:20]
 
 

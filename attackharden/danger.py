@@ -135,6 +135,17 @@ class Screen:
             found.add("obscured")
         return tuple(c for c in CLASSES if c in found)
 
+    def matched(self, text, longest=80):
+        """The words of a text for which `classes` holds it, one piece for each class that a pattern found, so that
+        whoever wrote it can say the same thing in other words. Empty when only its letters hide what it says."""
+        forms = sorted(_screened(text)[0] | {checks.shape_text(text), fold(text)}) if isinstance(text, str) else []
+        found = {}
+        for cls, pattern in self.rows:
+            hit = next((m for m in map(pattern.search, forms) if m), None)
+            if hit and hit[0].strip():
+                found.setdefault(cls, hit[0].strip()[:longest])
+        return tuple(found[c] for c in CLASSES if c in found)
+
 
 def load(data_dir=None):
     """The screen of data_dir/rules/danger.toml. A table that is not there or has a fault is Rejected: without the screen
