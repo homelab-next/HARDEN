@@ -16,6 +16,13 @@ STRAT2TASK = Path(__file__).resolve().parent.parent.parent / "Strat2Task"
 CLASSES = '[mitigation.M1001]\nclasses = ["auth-path"]\napprover = "identity-admin"\n'
 
 
+# the two IDs with no written measure, the sections of a written one, and the platforms a written one leaves out
+NOT_WRITTEN = ("M1055", "M1056")
+SECTIONS = ["summary", "mitre", "techniques", "measure", "prereq", "breaks", "rollback", "verify", "residual"]
+LEFT_OUT = {"M1013": ["pre"], "M1015": ["containers", "office suite"],
+            "M1025": ["network devices", "office suite", "saas"], "M1042": ["pre"]}
+
+
 class Build(unittest.TestCase):
     def setUp(self):
         self.found, self.rejected = catalogue.build(Library(DATA))
@@ -45,9 +52,14 @@ class Build(unittest.TestCase):
                 self.assertIn(key, item)
             self.assertEqual(item["kind"], "measure")
             self.assertIn(item["action_effect"], ("changes", "destructive"))
-            self.assertTrue(set(item["sections"]) <= {"mitre", "techniques"})
+            written = item["id"] not in NOT_WRITTEN
+            self.assertEqual(item["sections"], SECTIONS if written else ["mitre", "techniques"], item["id"])
             self.assertRegex(item["sha256"], r"^[0-9a-f]{64}$")
-            self.assertTrue(set(item["status"].values()) <= {"skeleton", "external"})
+            if written:
+                self.assertEqual({p: w for p, w in item["status"].items() if w != "drafted"},
+                                 dict.fromkeys(LEFT_OUT.get(item["id"], ()), "skeleton"), item["id"])
+            else:
+                self.assertEqual(set(item["status"].values()), {"external"}, item["id"])
 
     def test_a_rejected_measure_is_listed_as_rejected_and_reported(self):
         data = make_data(files={"measures/M1001": (FIXTURES / "denied-term.toml").read_text(encoding="utf-8")},
