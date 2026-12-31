@@ -54,6 +54,8 @@ SYSTEM = ("You write hardening measures for system administrators: how one MITRE
 RULES = (
     "Say in plain words what is done, at the level an administrator needs. Write no command line, no option, no path "
     "to a tool and no product or vendor name, even where the quoted text has one.",
+    "\"part\" in stops says how the measure blunts THAT attack, whose name comes with its parent's. The quoted words are "
+    "sometimes general or belong to another attack: then say what little the measure does against this one.",
     "\"breaks\" says what honestly stops working, and for whom.",
     "\"rollback\" is a real way back to what was there before. Where there is none, write reversible = \"no\", leave "
     "rollback out and say in \"breaks\" what is lost.",
@@ -117,6 +119,13 @@ def _shown(entry):
     return sorted(entry["techniques"], key=lambda t: (-len(t["description"]), t["id"]))[:TECHNIQUES]
 
 
+def _full_name(technique, names):
+    """A sub-technique's name alone can mislead ("Domain Controller Authentication" is a way to change how a controller
+    authenticates, not a sign-in): its parent's name goes first, where the library knows it."""
+    parent = names.get(technique["id"].partition(".")[0]) if "." in technique["id"] else None
+    return f"{parent}: {technique['name']}" if parent else technique["name"]
+
+
 def _table(data_dir):
     """The parsed danger table, or {} where it does not load: screened() then accepts no draft."""
     try:
@@ -136,7 +145,8 @@ def build_prompt(library, number):
              f"classes the library has for it: {', '.join(str(c) for c in row.get('classes', [])) or 'none'}",
              "## MITRE's description of the mitigation (quoted)", _cut(entry["description"], 6000),
              "## techniques it stops, with MITRE's words on how (quoted)"]
-    parts += [f"{t['id']} {t['name']}: {_cut(t['description'], SHOWN)}" for t in _shown(entry)]
+    names = {t["id"]: t["name"] for s in library.skeletons.values() for t in s["techniques"]}
+    parts += [f"{t['id']} {_full_name(t, names)}: {_cut(t['description'], SHOWN)}" for t in _shown(entry)]
     parts += ["## format", _format(entry), "## rules", *(f"- {rule}" for rule in RULES),
               *_refusals(library, _table(library.data_dir))]
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]

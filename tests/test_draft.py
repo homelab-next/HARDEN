@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import re
 import threading
 import tomllib
 import unittest
@@ -249,7 +250,10 @@ class Drafting(Base):
         self.assertEqual(len(draft.missing(library)), 42)
         text = draft.build_prompt(library, "M1026")[1]["content"]
         self.assertIn('"network devices"', text)
-        self.assertEqual(sum(f"\n\n{t['id']} {t['name']}: " in text for t in library.measure("M1026").techniques), 12)
+        shown = [line for line in text.split("\n\n") if re.match(r"T\d{4}(\.\d{3})? ", line)]
+        self.assertEqual(len(shown), 12)
+        user_training = draft.build_prompt(library, "M1017")[1]["content"]
+        self.assertIn("T1556.001 Modify Authentication Process: Domain Controller Authentication: ", user_training)
         self.assertIsNotNone(danger.load(library.data_dir))
 
 
