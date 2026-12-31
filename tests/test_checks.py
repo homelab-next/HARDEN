@@ -1,4 +1,5 @@
 """A written measure and its checks: each fault refuses with a line that names it."""
+import copy
 import json
 import unittest
 from pathlib import Path
@@ -41,6 +42,23 @@ class Faults(unittest.TestCase):
                 found = problems_of(name)
                 self.assertTrue(found, name)
                 self.assertTrue(any(word.lower() in line.lower() for line in found), found)
+
+    def test_a_value_of_the_wrong_kind_anywhere_is_answered_and_never_raises(self):
+        def places(value, path=()):
+            for key in (value if isinstance(value, dict) else range(len(value)) if isinstance(value, list) else ()):
+                yield (*path, key)
+                yield from places(value[key], (*path, key))
+
+        sound, _ = checks.load(FIXTURES / "sound.toml")
+        for path in list(places(sound)):
+            for wrong in (["x"], {"x": 1}):
+                with self.subTest(path=path, wrong=wrong):
+                    data = copy.deepcopy(sound)
+                    row = data
+                    for key in path[:-1]:
+                        row = row[key]
+                    row[path[-1]] = wrong
+                    self.assertIsInstance(checks.measure_problems(data, ENTRY, DENIED), list)
 
     def test_a_line_never_holds_a_path_or_a_line_break(self):
         for name in FAULTS:

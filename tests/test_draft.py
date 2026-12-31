@@ -140,7 +140,7 @@ class Drafting(Base):
         for bad, why in ((GOOD.replace(SAID, "Watch it in the splunk console."), "denied term"),
                          (GOOD.replace(SAID, "x" * 500), "over 400"),
                          (GOOD.replace('technique = "T1001"', 'technique = "T9999"'), "does not list technique"),
-                         (GOOD.replace('technique = "T1001"', 'technique = ["T1001"]'), "wrong type"),
+                         (GOOD.replace('technique = "T1001"', 'technique = ["T1001"]'), "does not list technique"),
                          (GOOD.replace("platform.windows", "platform.macos"), "does not list the platform"),
                          (GOOD.replace("rollback =", "prereq ="), "rollback is required")):
             with self.subTest(why=why):

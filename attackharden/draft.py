@@ -212,10 +212,7 @@ class Checker:
             data = tomllib.loads(text)
         except (tomllib.TOMLDecodeError, RecursionError) as error:
             return [f"not readable TOML: {str(error)[:300]}"]
-        try:
-            found = checks.measure_problems(data, self.entry, self.library.denied)
-        except TypeError:          # a list or a table where a text belongs
-            return ["a value has the wrong type: technique, part and reversible are texts"]
+        found = checks.measure_problems(data, self.entry, self.library.denied)
         return found + _missing_parts(data, self.entry) + self.screened(data)
 
     def screened(self, data):

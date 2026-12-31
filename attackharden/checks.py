@@ -160,6 +160,11 @@ def _unknown(table, allowed, where, out):
             out.append(f"{where}: unknown key {str(key)[:40]!r}")
 
 
+def _is_word(value, words):
+    """Whether the value is one of the words. A list or a table is not; it cannot even be looked up in a set."""
+    return isinstance(value, str) and value in words
+
+
 def measure_problems(data, entry, denied):
     """What is wrong with a written measure of the skeleton entry, one line each; [] for a sound one."""
     if not isinstance(data, dict):
@@ -171,8 +176,8 @@ def measure_problems(data, entry, denied):
     if "summary" in data:
         _text(data["summary"], "summary", CAPS["summary"], denied, out, "file")
     classes = data.get("classes", [])
-    if not isinstance(classes, list) or any(c not in CLASSES for c in classes):
-        bad = [c for c in classes if c not in CLASSES] if isinstance(classes, list) else []
+    if not isinstance(classes, list) or any(not _is_word(c, CLASSES) for c in classes):
+        bad = [c for c in classes if not _is_word(c, CLASSES)] if isinstance(classes, list) else []
         out.append(f"file: classes holds a word that is not a class: {', '.join(repr(str(b)[:30]) for b in bad[:3])}"
                    if bad else "file: classes must be a list of class words")
     effect = data.get("effect", "changes")
@@ -195,7 +200,7 @@ def measure_problems(data, entry, denied):
             out.append(f"{where}: must be a table")
             continue
         _unknown(row, STOP_KEYS, where, out)
-        if row.get("technique") not in listed:
+        if not _is_word(row.get("technique"), listed):
             out.append(f"{where}: MITRE does not list technique {str(row.get('technique'))[:30]!r} for {entry.get('id')}")
         _text(row.get("part"), "part", CAPS["part"], denied, out, where)
     platforms = data.get("platform", {})
@@ -218,7 +223,7 @@ def measure_problems(data, entry, denied):
             if key in row:
                 _text(row[key], key, CAPS[key], denied, out, where)
         reversible = row.get("reversible")
-        if reversible not in REVERSIBLE:
+        if not _is_word(reversible, REVERSIBLE):
             out.append(f"{where}: reversible must be one of {', '.join(REVERSIBLE)}")
         elif reversible != "no" and "rollback" not in row:
             out.append(f"{where}: rollback is required unless reversible is no")
