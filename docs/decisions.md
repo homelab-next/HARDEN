@@ -12,6 +12,13 @@ Dated 2026-12-06.
 - Input from CLEAR's hand-over (`handover.harden`), HUNT's evasion gaps (`hunt gaps`), ATT&CK mitigations.
 - Severity words, roles and effect labels are the ones CLEAR uses.
 
+## Drafting written measures (2026-12-31)
+
+- A drafting tool like CLEAR's: `attackharden.draft` lets a model draft a written measure from public text only, and the
+  library's check and the danger screen accept or refuse it. It is run by hand and is the one part that contacts a
+  network and writes files (`llm.py`, `draft.py`, `run.py`); no other module imports them. A draft counts for nothing
+  until a person or another model reviews it.
+
 ## Review B2 rulings (2026-12-06)
 
 - **A lift by CLEAR waits for what replaces it.** A temporary measure that CLEAR lifts itself and that has covering

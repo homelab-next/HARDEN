@@ -1,12 +1,17 @@
-"""HARDEN takes no action: no module of the package, build.py included, may reach a network or start a process."""
+"""HARDEN takes no action: no module of the package, build.py included, may reach a network or start a process.
+
+The one exception is the drafting tool, run by hand: llm.py calls a model, draft.py and run.py write what it answers.
+No other module may import them, so nothing that plans, lints or serves can reach a network."""
 import ast
 import tempfile
 import unittest
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent.parent / "attackharden"
-# no module is let through
-ALLOWED = ()
+# let through: the one module that calls a model
+ALLOWED = ("llm.py",)
+# the drafting tool: what only it may import
+DRAFTING = ("llm", "run", "draft")
 # the only modules of the standard library the package imports: a closed list, so a module nobody thought of (one that
 # opens a socket, runs a file, imports a name it is given) is refused until a person adds it here
 IMPORTS = frozenset({"argparse", "collections", "difflib", "errno", "hashlib", "json", "math", "os", "pathlib", "re", "stat",
@@ -28,7 +33,10 @@ OS_WRITERS = frozenset({"remove", "rename", "renames", "replace", "unlink", "rmd
                         "setxattr", "utime", "mkfifo", "mknod", "lchmod", "lchown", "fchmod", "fchown", "chroot", "removexattr"})
 ENVIRON_WRITERS = frozenset({"update", "pop", "popitem", "setdefault", "clear", "__setitem__", "__delitem__"})
 WRITING = frozenset({"O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND"})
-WRITER_MODULE = "build.py"
+# the modules that write a file: the skeleton's, and the drafting tool's two
+WRITER_MODULES = ("build.py", "draft.py", "run.py")
+# the one module that starts threads
+THREAD_MODULE = "run.py"
 # the one module that opens a descriptor for writing, and only the one call that hands the protocol its own stdout
 SINK_MODULE = "mcp.py"
 # a method of a path that gives another path (`replace` on one of these is the move of a file, on a text it is not)
@@ -78,7 +86,8 @@ def _environ(node, names=("environ",)):
 def faults(path):
     """What in one Python file could act: a list of "<line>: <what>"."""
     path = Path(path)
-    writer = path.name == WRITER_MODULE and path.parent.name == "attackharden"
+    writer = path.name in WRITER_MODULES and path.parent.name == "attackharden"
+    imports = IMPORTS | {"threading"} if path.name == THREAD_MODULE and path.parent.name == "attackharden" else IMPORTS
     tree = ast.parse(path.read_text(encoding="utf-8"))
     found = []
     # every name the os module is bound to, and the places where it is used as os.<something>
@@ -101,10 +110,10 @@ def faults(path):
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found += [(node.lineno, f"imports {a.name.split('.')[0]}") for a in node.names
-                      if a.name.split(".")[0] not in IMPORTS]
+                      if a.name.split(".")[0] not in imports]
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             root = (node.module or "").split(".")[0]
-            if root not in IMPORTS:
+            if root not in imports:
                 found.append((node.lineno, f"imports {root}"))
             elif root == "os":
                 # a name taken from os is the same call under no `os.` prefix: refused as the attribute is
@@ -185,6 +194,17 @@ class NoAction(unittest.TestCase):
     def test_the_package_cannot_act(self):
         self.assertTrue(list(PACKAGE.glob("*.py")))
         self.assertEqual(package_faults(PACKAGE), [])
+
+    def test_only_the_drafting_tool_imports_the_drafting_tool(self):
+        found = []
+        for path in sorted(PACKAGE.rglob("*.py")):
+            if path.stem in DRAFTING:
+                continue
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, (ast.Import, ast.ImportFrom)):
+                    names = [a.name for a in node.names] + [getattr(node, "module", None) or ""]
+                    found += [f"{path.name}:{node.lineno}" for n in names if n.split(".")[-1] in DRAFTING]
+        self.assertEqual(found, [])
 
     def test_a_planted_import_is_found(self):
         self.assertEqual(self.found("import subprocess\n"), ["1: imports subprocess"])

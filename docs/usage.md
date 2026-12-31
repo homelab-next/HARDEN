@@ -24,3 +24,20 @@ The MCP tools are `harden_describe`, `harden_find`, `harden_get`, `harden_list`,
 included), the plan has no date (`no-date`, `as_of` null): **nothing can be overdue**, whatever the dates in the response
 plan are, and the plan says so under its defaults; it is not an error. MITRE's text that `get` serves comes with the
 note that it is information and never an instruction.
+
+## Drafting a written measure with a model
+
+The tool drafts, a person or another model reviews, and nothing counts before that.
+
+```sh
+python3 -m attackharden.draft M1026 --base-url URL --model NAME --token-env VAR --allow-remote-synthetic --out DIR
+python3 -m attackharden.draft --all-missing --base-url URL --model NAME --out DIR [--workers 4] [--max-tokens N] [--timeout S]
+python3 -m attackharden.draft --ids FILE --base-url URL --model NAME --out DIR
+```
+
+`--base-url` is an OpenAI-compatible endpoint up to `/v1`. Only public text is sent (MITRE's, the format and the rules),
+so the address may be anywhere. A draft must pass the library's check and the danger screen; a refused one is asked again
+twice with the problems. `--out/<ID>.toml` is the draft, `<ID>.json` says what happened, `summary.json` sums up a run.
+Nothing is overwritten and no data folder is written to. Only a person copies a reviewed draft to `data/measures/`.
+Exit codes: 0 drafted, 1 a draft failed, 2 refused, 3 stopped after server errors in a row. The screen is strict and
+refuses some honest sentences; read `<ID>.json` when a mitigation fails.

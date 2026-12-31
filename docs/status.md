@@ -7,6 +7,8 @@ HARDEN takes no action.
 - **What is built:** the library (every MITRE mitigation by ID, read-only), the planner (`plan`), the linter (`lint`),
   the hand-over to CLEAR, HUNT or ASSESS (`handover --to`), eight invented scenarios, the private overlay (`--context`), and the command
   line and a read-only MCP server over all of it. `python3 -m attackharden check` and the whole test suite pass.
+- **Drafting, optional:** `python3 -m attackharden.draft` lets a model draft a written measure; a person or another
+  model reviews it, and nothing counts before that. It alone calls a network and writes files.
 - **Every measure is `skeleton`, but two are `external`:** MITRE's text for the mitigation, and nothing written about how to carry it out. No
   plan made here has been carried out by anyone. The order of a plan has passed two adversarial reviews (B2 and B3,
   `docs/decisions.md`) and an independent-oracle fuzz; the full usability round of `docs/plan.md` task 21 has not

@@ -67,7 +67,7 @@ count; the denied-term list; severity words, roles, gate words and effect labels
 | Steps | selected per technique and entity | one fixed lifecycle per measure, one per temporary measure | order inside a change is the same for every change; the rules say what crosses between them |
 | Skeleton | HUNT's `build.py`, vendored per technique | HARDEN's own `build.py`, per mitigation, from the same pinned file | HUNT's skeleton holds a mitigation only as it sits under a technique |
 | The linter | imports the record, danger and derive modules | imports nothing of the package | review rounds found shared helpers sharing faults |
-| Network | `build.py` may download | no code path can: `build.py` takes a file | decisions.md: no network contact |
+| Network | `build.py` may download | no code path of the planner, linter or server can: `build.py` takes a file; only the drafting tool calls a model | decisions.md: no network contact but for drafting |
 
 ---
 

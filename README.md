@@ -2,6 +2,7 @@
 
 Turns what an incident or a hunt showed into ordered hardening plans: close the route, add the missing safeguard,
 make temporary measures permanent or lift them. It takes no action: no network, no process, no change to any system.
+(The one exception, run by hand: the drafting tool calls a model and writes drafts, `docs/usage.md`.)
 
 Apache License 2.0. Python 3.11 or later and its standard library only. The package is `attackharden`; the command is
 `hardenplan` once installed, or `python3 -m attackharden` from a clone.
@@ -51,7 +52,8 @@ be overdue; the plan says so.
 
 ## What it does not do
 
-HARDEN opens no network, starts no process and changes no system, and it writes nothing. It plans a measure only
+HARDEN opens no network, starts no process and changes no system, and it writes nothing (but for the drafting tool,
+`attackharden.draft`, which nothing else imports). It plans a measure only
 because its input (a `clear-plan/1`, or `--mitigation`) names it; a hunt outcome alone plans none. A review in a file is
 a claim, not proof: HARDEN cannot tell who wrote it. Do not run, paste or schedule anything from a plan without a person
 who owns the system reading it first.
