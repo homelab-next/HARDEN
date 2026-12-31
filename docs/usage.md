@@ -40,4 +40,5 @@ so the address may be anywhere. A draft must pass the library's check and the da
 twice with the problems. `--out/<ID>.toml` is the draft, `<ID>.json` says what happened, `summary.json` sums up a run.
 Nothing is overwritten and no data folder is written to. Only a person copies a reviewed draft to `data/measures/`.
 Exit codes: 0 drafted, 1 a draft failed, 2 refused, 3 stopped after server errors in a row. The screen is strict and
-refuses some honest sentences; read `<ID>.json` when a mitigation fails.
+refuses some honest sentences; read `<ID>.json` when a mitigation fails. `--thinking-budget N` ends a long thought after N
+tokens, so that an answer is still written.
