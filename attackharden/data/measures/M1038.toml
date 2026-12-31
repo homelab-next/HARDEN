@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Only software that a named publisher signed or that the policy names may start on each host, container and service. The folders where standard accounts can write are denied for program start, and the scripting shell, the command interpreter, the build tool and the HTML host are denied by rule where a host does not need them. This keeps a substitute binary, a dropped script or an injected snippet from becoming a running process."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1574.007"
+part = "A substitute binary placed in a directory that the environment variable search reaches is refused at start, because the policy names the directories a program may come from."
+
+[[stops]]
+technique = "T1574.008"
+part = "A substitute binary placed beside a program in the search order is refused at start, because it is not signed by a named publisher or named in the policy."
+
+[[stops]]
+technique = "T1574.009"
+part = "An unquoted service path that lets a nearby binary be picked up is refused, because the only binary that may start from that location is the one the policy names."
+
+[[stops]]
+technique = "T1546.008"
+part = "A replacement accessibility helper binary is refused at start, because it is not signed by a named publisher."
+
+[[stops]]
+technique = "T1546.010"
+part = "A new library placed at the startup point is refused, because the policy only lets named and signed libraries load into a process."
+
+[[stops]]
+technique = "T1546.009"
+part = "A library named in the AppCert DLLs setting is refused at start because it is not named in the policy; that setting makes the library load into processes that create new processes."
+
+[[stops]]
+technique = "T1106"
+part = "The unauthorized program that would make the calls cannot start, because it is not named in the policy; calls made by a program the policy already permits are not covered."
+
+[[stops]]
+technique = "T1218.002"
+part = "A control panel applet that is not signed by a named publisher is refused at start."
+
+[[stops]]
+technique = "T1127.001"
+part = "The build automation tool is denied by rule on hosts that do not need it, so a project file cannot make it start."
+
+[[stops]]
+technique = "T1218.005"
+part = "The HTML application host is denied by rule on hosts that do not need it, so a script file cannot make it start."
+
+[[stops]]
+technique = "T1218.015"
+part = "Injected code has a harder time acting outside the app: with the setting that exposes the system interface turned off and only signed, named programs allowed to start, spawning outside programs is blocked or much harder, though code still running inside the app's own permissions is not stopped."
+
+[[stops]]
+technique = "T1219.001"
+part = "The development tunnel feature is denied by central setting on hosts that do not need it, so an unauthenticated tunnel cannot be opened."
+
+[platform.windows]
+measure = "A code integrity policy is enforced on each host: only a program signed by a named publisher or named in the policy may start, and the folders where standard accounts can write are denied for program start. The scripting shell, the command interpreter and the build and HTML hosts are denied by rule where the host does not need them."
+prereq = "An inventory of the software each host needs and the signing certificates behind it must exist first, along with a small set of test hosts and a way to collect denial events."
+breaks = "Unsigned or self-built programs stop starting for everyone on the host, including installers, line-of-business tools and support scripts; developers lose the ability to run unsigned builds until a rule names them."
+reversible = "yes"
+rollback = "The policy moves to a reporting-only mode, and later the policy files are taken away and the host refreshes its settings; the state before had no policy in force."
+verify = "A program that is not named in the policy fails to start and the host records a denial event; the policy state reads as enforced rather than reporting-only."
+residual = "A program from a publisher the policy trusts can still run and can still be abused through its own features, and an attacker holding administrative rights can still alter the policy store or use tools that are already trusted."
+
+[platform.linux]
+measure = "A mandatory access control policy is loaded in enforce mode for each service and for interactive sessions: only the programs named for a role may start from the directories they are installed in, and programs started from user-writable directories are kept from loading libraries or starting a shell."
+prereq = "A baseline of normal program behaviour per host or image must be collected first, and the hosts must boot with the policy loader available."
+breaks = "Administrators and build accounts lose the ability to run ad-hoc scripts and package installers that fall outside the named programs; software updates that write a file and then start it from a writable directory stop working until the policy names them."
+reversible = "yes"
+rollback = "Each policy is put back into permissive reporting mode and then the policy files are taken away; the host returns to the state where no mandatory policy was loaded."
+verify = "A program started from a location the policy does not name is refused, and the refusal is recorded in the kernel log."
+residual = "A process running as a trusted program can still call the native interface directly and reach the files that program may read; an attacker who gains full control can rewrite the policy."
+
+[platform.macos]
+measure = "A code integrity policy is enforced so that only software with a trusted signing identity or named in the policy may start; the folders where standard accounts write are denied for program start, and scripting interpreters are limited to signed scripts for standard accounts."
+prereq = "An inventory of the software in use and its signing identities must exist, and the hosts must be managed by a service that can deliver the policy."
+breaks = "Unsigned tools, home-built scripts and third-party installers stop starting for standard accounts; support staff lose ad-hoc troubleshooting tools until each one is named."
+reversible = "yes"
+rollback = "The policy is moved to a reporting-only mode and later taken away from the host, returning it to the state where no code integrity policy was in force."
+verify = "Unsigned software fails to start and a refusal appears in the system log; the policy status reads as enforced."
+residual = "Trusted signed software can still be abused through its own features, and an attacker with administrative control can alter the policy or boot from external media."
+
+[platform.containers]
+measure = "Images are built from a small named base and only the programs named in the image may start; the runtime is started with a policy that denies program start from writable layers and denies privilege changes."
+prereq = "Each workload has a known list of the programs it needs, and images are built from a controlled base that is rebuilt on a schedule."
+breaks = "Developers lose the ability to install packages inside a running container and to start ad-hoc interpreters; debug containers that need extra tools stop working until those tools are named in the image."
+reversible = "yes"
+rollback = "The runtime policy is returned to its default profile and the image is rebuilt from the previous base; the state before had no start policy in force."
+verify = "A program started from a writable layer is refused, and the runtime records the refusal."
+residual = "A program inside the container can still call the kernel interface directly and reach anything the container identity can reach; a compromised build pipeline can still put code into an image."
+
+[platform.esxi]
+measure = "The host has no general application control of its own, so the measure is to keep it to a known set of components: verified boot is kept on, only signed supplier components are loaded, and the remote management services the host does not need are denied."
+prereq = "The host runs on supported hardware with verified boot confirmed, and an inventory of the extra components it needs exists."
+breaks = "Third-party components and custom startup scripts stop loading, and people who manage the host lose the way to copy a tool onto it and run it there."
+reversible = "yes"
+rollback = "The host is returned to its earlier component set and the boot setting is returned to its earlier value."
+verify = "The host reports that the boot integrity check passed and that only the named components are loaded."
+residual = "An attacker with host administrative access can still alter the boot settings and load unsigned components, and can still reach the management interface from the network."
+
+[platform.iaas]
+measure = "Instances are started only from images that are signed and named in the control plane, and the control plane is set so that only named identities may change an image or start an instance with a custom image."
+prereq = "A set of signed base images exists, and the identity service behind the control plane is known and inventoried."
+breaks = "Teams lose the ability to start an instance from an arbitrary image or to paste a startup script into a new instance; automation that builds an image on the fly stops until that image is signed and named."
+reversible = "yes"
+rollback = "The control plane settings return to their earlier values and instances can again be started from unsigned images."
+verify = "An attempt to start an instance from an image that is not signed and named is refused and recorded."
+residual = "Anyone who can still start an instance can run whatever is inside that image, and workloads already running keep the privileges they were given."
+
+[platform."identity provider"]
+measure = "The service is kept to the signed components its supplier ships and no custom code is loaded into it; administrative actions that reach a joined host are limited to named accounts and named hosts."
+prereq = "The service is one that does not accept custom code, and the list of people who may perform administrative actions is known."
+breaks = "Administrators lose the ability to run custom scripts against the service from a workstation, and any integration that relied on unsigned helper code stops."
+reversible = "yes"
+rollback = "The administrative settings return to their earlier values and the helper code can be loaded again."
+verify = "An administrative action from an account or host that is not named is refused and recorded."
+residual = "A holder of a valid administrative session can still do whatever that session permits, and sessions issued before the change keep working until they end."
+
+[platform."network devices"]
+measure = "The device runs only the firmware image it shipped with or a signed image from its supplier; no extra programs are loaded, and management access is limited to named accounts and named management hosts."
+prereq = "A signed image from the supplier is available and the device model supports verified boot."
+breaks = "Custom scripts and third-party packages that some operators load stop working, and operators lose direct shell access for troubleshooting."
+reversible = "yes"
+rollback = "The device is returned to its earlier firmware image and the management settings are returned to their earlier values."
+verify = "The device reports that the running image passed its signature check at boot."
+residual = "An attacker who reaches the console or the management network can still attempt to alter the boot chain, and a compromised signed image would run with full control."
+
+[platform."office suite"]
+measure = "Macro execution is blocked by default for documents that arrive from outside the organisation; only a document signed by a named publisher or kept in a named trusted location may run macros, and programs outside the suite are denied start from document folders."
+prereq = "The suite is managed from a central setting service, and a list of publishers whose signatures are trusted exists."
+breaks = "Users lose the ability to run macros in documents that arrive from outside, and plug-ins that are not signed stop loading."
+reversible = "yes"
+rollback = "The macro setting returns to its earlier value and the trusted publisher list is returned to its earlier contents."
+verify = "A document with macros that is not signed and not from a named location opens with macros blocked, and the suite records the block."
+residual = "A person who trusts a document can still let its content run for that one document, and a signed plug-in can still do whatever its code does."
+
+[platform.saas]
+measure = "Only the applications the tenant has named may be connected, and the code that runs inside the service, such as scripts, flows and plug-ins, is limited to what named people may build and publish."
+prereq = "An inventory of the connected applications and of the internal scripts and flows that exist today is complete."
+breaks = "Staff lose the ability to paste in a new connector or to publish a personal script that has not been reviewed; integrations built on unsigned helper code stop."
+reversible = "yes"
+rollback = "The connection setting returns to its earlier value and the unpublished scripts can be published again."
+verify = "An attempt to connect an application that is not named is refused, and a script published by someone outside the named list is held back."
+residual = "An application that is already connected keeps its access, and a malicious but signed flow can still move data inside the service."

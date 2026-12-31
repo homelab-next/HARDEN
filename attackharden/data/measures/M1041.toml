@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Sensitive information is kept encrypted where it sits, where it moves and where it is used: disks and volumes are encrypted at rest, backups are written encrypted, transport between machines uses an encrypted channel with a certificate the client trusts, and secrets such as signing keys and service credentials are held in an encrypted store instead of in files that ordinary accounts can read. The measure protects the copy of the data, not the person or process that already has the right to read it."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1119"
+part = "Collection of files by an account that already has access is not stopped; what is stopped is the value of the copies, because files taken from encrypted storage cannot be read elsewhere without the key."
+
+[[stops]]
+technique = "T1530"
+part = "Encryption protects copies of the stored data that leave the service, such as snapshots or discarded media: without the key they are unreadable. It does not stop somebody who reads the objects through the service with a valid sign-in."
+
+[[stops]]
+technique = "T1649"
+part = "A certificate taken from a machine is of little use when its private half is held in hardware and is never written to disk in unencrypted form."
+
+[[stops]]
+technique = "T1114"
+part = "Mailboxes and messages hold content that cannot be read without the recipient's private half, so a copy of the mailbox does not give the message content."
+
+[[stops]]
+technique = "T1114.001"
+part = "A copy of a local mail store gives unreadable message bodies where the message was encrypted for a named recipient."
+
+[[stops]]
+technique = "T1114.002"
+part = "Encryption only helps where messages themselves are encrypted for a recipient, since the server then hands back ciphertext; transport encryption does not stop someone reading mail from the service with valid credentials."
+
+[[stops]]
+technique = "T1114.003"
+part = "A forwarding rule moves the message but not the ability to read it, so a copy sent on to another mailbox stays encrypted for the named recipient."
+
+[[stops]]
+technique = "T1552.004"
+part = "The private half is held in hardware on the machine rather than in a file, so copying the file system does not copy the key."
+
+[[stops]]
+technique = "T1669"
+part = "Encrypting the wireless traffic does not stop someone from associating with the access point, but an adversary who does join still cannot read the content and credentials carried over it."
+
+[[stops]]
+technique = "T1020.001"
+part = "A duplicate of the traffic is unreadable where the link and the application channel are encrypted."
+
+[[stops]]
+technique = "T1040"
+part = "Captured packets carry no readable credential or content where the channel is encrypted end to end."
+
+[[stops]]
+technique = "T1557"
+part = "A position on the path sees an encrypted channel and a certificate it must pass, so content and credentials are not simply readable in the middle."
+
+[platform.containers]
+measure = "Images are built without credentials inside them; secrets are mounted into the running container from an encrypted store held outside the host, the storage area that holds container layers sits on encrypted disk, and the registry that holds images is reached only over an encrypted channel."
+prereq = "The host disk is encrypted, the store that holds the secrets exists and is reachable from the host, and the people who build images know which values must move into that store."
+breaks = "Builds that read a credential baked into an image fail until the value is supplied at run time; a container started by a person who cannot reach the store does not start; an image handed to another site as a file no longer carries what it needs."
+reversible = "yes"
+rollback = "The value can be put back into the image build and the image rebuilt, and the mount can be left out of the run configuration; the copy in the store stays until it is retired."
+verify = "A running container shows the secret only inside its mount, the storage underneath reports encryption, and a scan of the image finds no credential inside its layers."
+residual = "Anything running as the container's user can still read what is mounted, and a process that reads the secret can write it out again, so encryption protects the copy at rest, not the running process."
+
+[platform.esxi]
+measure = "The storage that holds virtual machine disks is encrypted at rest, backup of a virtual machine is written to an encrypted target, and management of the host happens only over an encrypted channel with a certificate the client trusts."
+prereq = "The store that holds the disk encryption keys is reachable by every host that must start the encrypted disks, and a recovery copy of those keys is held somewhere separate from the hosts."
+breaks = "A host that cannot reach the key store cannot start an encrypted disk; restoring one virtual disk needs the key and the person who holds it; a management client that only speaks plain text loses access to the host."
+reversible = "partly"
+rollback = "A virtual machine can be moved to storage that is not encrypted and its disks rewritten there; the encrypted copies stay on the old storage until they are retired, and the keys stay in the key store."
+verify = "The host reports its storage as encrypted, a virtual disk file copied off the storage cannot be opened without the key, and a management attempt in plain text is refused."
+residual = "A host that is powered on gives up the memory and mounted disks of its virtual machines to anyone with control of the host, so encryption at rest does not cover a running machine."
+
+[platform.iaas]
+measure = "Object storage, block volumes and database instances run with server-side encryption on by default, policies on those services refuse a write that is not encrypted, and the keys sit in a managed key service with rotation on a schedule."
+prereq = "The key service is reachable from the accounts and services that use the storage, and the people who run the applications know which values must be read from it."
+breaks = "Clients that write over their own unencrypted channel are refused; applications that read a volume or object directly must now be given the key; a copy of data made before encryption stays unencrypted until it is rewritten."
+reversible = "partly"
+rollback = "Data can be rewritten to a location that is not encrypted, but the encrypted copies remain and their keys stay with the key service; once a key is retired the data behind it cannot be read again."
+verify = "A new object shows an encryption state in its properties, an unencrypted write is refused, and the key service shows a rotation record for the scheduled period."
+residual = "Anything that can assume the storage role still gets the data in plain form from the service, so encryption at rest does not stop abuse of access that is already valid."
+
+[platform."identity provider"]
+measure = "Assertions and tokens are signed, connections to the service are limited to encrypted channels with a certificate the client trusts, and the secrets used to sign or to trust a connection are held in an encrypted store rather than in a configuration file."
+prereq = "A signing secret or certificate exists, and the clients that call the service can be updated to use an encrypted channel and a certificate they trust."
+breaks = "Clients that call the service over plain text are refused; a connector that cannot use a certificate the client trusts fails until it is updated; a person who kept a secret in a file on their own machine loses that copy."
+reversible = "yes"
+rollback = "The earlier certificate set and connector configuration can be put back from the saved copy, and the signing secret can be returned to the file it came from."
+verify = "A call to the service in plain text is refused, the certificate presented is one the client trusts, and no signing secret is readable in a configuration file by an ordinary account."
+residual = "A holder of a valid token or of a stolen signing secret can still use it, because the service acts on what it is given; encryption protects the secret at rest, not the session."
+
+[platform.linux]
+measure = "The disk or the directory that holds sensitive files is encrypted, secrets are kept in an encrypted store outside configuration files, and services that move data between machines use an encrypted channel."
+prereq = "Someone can be present at first boot, or a key is held in hardware on the machine, and the accounts that need the secrets can reach the store."
+breaks = "A machine that loses its passphrase or key cannot be started without recovery; scripts that read a secret from a file stop working until they read it from the store; boot with nobody present needs the key held in hardware."
+reversible = "partly"
+rollback = "Files can be copied out of the encrypted area back to plain storage while the machine is unlocked, but the encrypted copy stays on the disk until it is overwritten."
+verify = "Reading a file from the encrypted area while the machine is not unlocked fails, the mounted area reports encryption, and no secret is readable in a configuration file by an ordinary account."
+residual = "Once the machine is unlocked and a session is open, the files are readable in plain form, so anything running as that user can still read and copy them."
+
+[platform.macos]
+measure = "The startup disk is encrypted and its recovery key is held apart from the machine, files that must leave it are encrypted for a named recipient, and secrets are kept in the encrypted login store rather than in a script."
+prereq = "The recovery key is written down and held somewhere separate, and the people who use the machine know the login password that unlocks the disk."
+breaks = "A machine that loses both the login password and the recovery key cannot be read; starting from another disk or moving the disk to another machine needs the unlock; a script that held a secret in plain form loses that copy."
+reversible = "partly"
+rollback = "The disk can be brought back to plain form while the machine is unlocked and logged in; after that the plain copy is what remains and the recovery key is no longer used."
+verify = "The system reports the startup disk as encrypted, a disk taken from the machine cannot be mounted on another machine without the unlock, and no secret sits in a readable script."
+residual = "A logged-in session can still be read by anything running as that user, and a machine that is left unlocked gives up its data."
+
+[platform."network devices"]
+measure = "Management of the device happens only over an encrypted channel, the configuration and credential files stored on the device are encrypted, and links that carry credentials between sites cross an encrypted tunnel."
+prereq = "Management clients can be updated to use the encrypted channel, and a copy of the current configuration and its secrets is held before the change."
+breaks = "Management clients that only speak plain text lose access; automation that reads a configuration backup in plain form stops; a device whose firmware is too old for the encrypted channel needs updating or replacing."
+reversible = "partly"
+rollback = "The saved configuration can be restored in its earlier form, and the plain text management listener can be brought back for a named address for a short window before it is taken out of use again."
+verify = "A management attempt in plain text is refused, the certificate the device presents is one the client trusts, and a capture from the link shows no readable credential."
+residual = "An attacker who reaches the device with valid credentials still sees the configuration once it is loaded, and the far end of a tunnel reads the traffic it terminates."
+
+[platform."office suite"]
+measure = "Documents that hold sensitive content are encrypted with a passphrase or for a named recipient's certificate, mail carrying such content is sent encrypted, and the mail transport is required to use an encrypted channel."
+prereq = "Recipients have a certificate or a passphrase, and the people who send the documents know which content needs it."
+breaks = "A document forwarded to someone without the certificate or passphrase cannot be opened; search over encrypted attachments returns nothing for those who cannot read them; a macro or add-in that expects a plain file fails."
+reversible = "yes"
+rollback = "The document can be saved again without the passphrase and mail can go back over the plain transport, but copies already handed out stay encrypted."
+verify = "Opening the document without the passphrase asks for it, an intercepted copy of the mail cannot be read, and the transport record shows the mail channel was encrypted."
+residual = "A recipient who opens the document can save an unencrypted copy or forward it, so encryption protects the copy in transit and at rest, not the reader."
+
+[platform.saas]
+measure = "Files and records in the service are encrypted at rest, uploads of sensitive content happen only over an encrypted channel, and shared links that expose content resolve only for named people."
+prereq = "The people who own the content know which records need it, and the service account used by integrations can reach the encrypted store."
+breaks = "Integrations that pull content over plain text are refused; a link shared outside the service stops resolving for people who are not named; an export job that expects unencrypted output fails."
+reversible = "partly"
+rollback = "Content can be exported to a location that is not encrypted, but the encrypted copies in the service remain and their keys stay with the provider."
+verify = "A record read back from the service shows encrypted at rest in its properties, an unencrypted upload is refused, and an anonymous link to a file does not resolve."
+residual = "A signed-in user with access to the record still sees it in plain form, so encryption does not stop misuse by an account that already has rights."
+
+[platform.windows]
+measure = "The system disk and any removable media that hold sensitive data are encrypted, the keys are held in hardware on the machine rather than in a file, and services that move data use an encrypted channel with a certificate the client trusts."
+prereq = "The hardware on the machine supports holding the key, and a recovery passphrase is written down and held apart from the machine."
+breaks = "A machine that loses its hardware key or recovery passphrase cannot be started or read; applications that read a secret from a plain file stop working; older hardware without the needed support cannot be encrypted at all."
+reversible = "partly"
+rollback = "The volume can be brought back to plain form while the machine is unlocked, and the recovery passphrase can be retired once the new key is in use."
+verify = "The system reports the volume as encrypted, a disk taken from the machine cannot be read on another machine, and the key is reported as held in hardware rather than as a file."
+residual = "A machine that is on and logged in gives up its data to anything running as that user, and a stolen recovery passphrase unlocks it."

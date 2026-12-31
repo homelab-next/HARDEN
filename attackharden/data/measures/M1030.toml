@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Systems are divided into separate address spaces or virtual networks, and traffic between them crosses only a filtering point that holds a written list of pairs; anything not on that list is refused. Public-facing services sit in a separate zone, management interfaces sit on a management network, and monitoring and response systems sit apart from production. A compromised host then cannot reach anything outside its stated pairs, and sideways movement must cross a controlled point where it can be recorded and refused."
+classes = ["network-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1669"
+part = "Wireless clients are placed in a segment separate from wired infrastructure, so a host that joins the wireless network cannot reach wired-only management and file services."
+
+[[stops]]
+technique = "T1698"
+part = "Outbound destinations reachable by automated agents that read untrusted content are limited to a stated list, and unrelated internal services are not reachable from that segment."
+
+[[stops]]
+technique = "T1021.006"
+part = "Remote shell traffic to critical hosts is limited to a separate management path, so only named administrative hosts can reach the management port."
+
+[[stops]]
+technique = "T1098"
+part = "Directory and domain control traffic is confined to a segment, so a host outside it cannot reach the services used to change accounts."
+
+[[stops]]
+technique = "T1098.001"
+part = "Little against the step itself: credentials are added through the provider's public management interface, which no segment covers. Separate networks limit which internal systems the added credentials can reach afterwards."
+
+[[stops]]
+technique = "T1136.003"
+part = "Little against the step itself: a cloud identity comes from the provider's public interface, which no segment covers. Segments limit which internal systems such an identity can reach afterwards."
+
+[[stops]]
+technique = "T1095"
+part = "Outbound traffic is limited to named ports through a filtering gateway, and hosts are provisioned to use only the interfaces meant to carry traffic, so raw or unusual protocols have no path out."
+
+[[stops]]
+technique = "T1489"
+part = "Detection, response and logging systems run on their own network, so an adversary in the production segment cannot reach or interfere with them."
+
+[[stops]]
+technique = "T1557"
+part = "Infrastructure that needs no broad access is isolated, which narrows the range of hosts an adversary can sit between."
+
+[[stops]]
+technique = "T1557.001"
+part = "Broadcast and name resolution traffic is confined within a segment, so relayed and poisoned name traffic cannot cross into other segments."
+
+[[stops]]
+technique = "T1040"
+part = "Broadcast and multicast domains are separated, so capture on one segment does not see traffic of another."
+
+[[stops]]
+technique = "T1565"
+part = "Critical data and business systems are placed in a segment where only stated sources may write to them, so tampering must come from a host inside that narrow set."
+
+[platform.containers]
+measure = "Container hosts are attached to per-purpose virtual networks provided by the container platform, and each of those networks is mapped to a separate subnet in the underlying network. Traffic passes only between named pairs; every other pair is refused at a filtering point."
+prereq = "The container platform must support separate virtual networks per host or per purpose, and the underlying network must be able to carry those networks as distinct subnets."
+breaks = "Containers that reach services by address on a shared network lose that path until a pair is named for them, and people who copy a container between networks for testing must ask for the pair to be defined."
+reversible = "yes"
+rollback = "Return the host to the previous shared network and withdraw the per-purpose network mapping; the earlier flat arrangement still exists if it was kept."
+verify = "A host on one container network gets no reply when it addresses an address on another network, and the filtering point records the pairs that were tested."
+residual = "Traffic that leaves through a named destination can still carry stolen data, and a compromised host can still use whatever its pair list names."
+
+[platform.esxi]
+measure = "The hypervisor management interface sits on a separate management network or management port group, and virtual machine traffic uses a separate port group per segment. Traffic between port groups is sent to a filtering point instead of being switched locally."
+prereq = "There must be spare network capacity for a management network, and the virtualisation platform must support separate port groups and a way to send traffic between them to a filter."
+breaks = "Host profiles, backups and migration traffic need named pairs first, so administrators lose the ability to reach the management interface from ordinary workstation subnets."
+reversible = "yes"
+rollback = "Move the management interface back onto the shared port group and let traffic between port groups be switched locally again."
+verify = "The management interface answers only from the management network, and a test host on a workload network gets no reply when it addresses the management address."
+residual = "An adversary who already holds credentials for the management interface can still use it from an administrative host that is named in the list."
+
+[platform.iaas]
+measure = "Workloads are split into separate virtual networks per purpose, with subnet and firewall rules that name each pair that passes traffic. Public-facing tiers sit in one virtual network, internal tiers in another, and connectivity between them goes through a controlled gateway or peering link that holds a written list of pairs."
+prereq = "The cloud account must have address space for several virtual networks, and there must be an inventory of which tiers need to talk to which."
+breaks = "Automation that assumed one flat virtual network stops working until its pairs are named, and administrators lose reachability to internal tiers from ordinary office subnets."
+reversible = "yes"
+rollback = "Peering or gateway links are withdrawn pair by pair and workloads are reattached to the previous virtual network; the earlier flat layout is restored once every workload is back on it."
+verify = "A workload in one virtual network gets no reply when it addresses an address in another, and the rule list at the gateway matches the pairs that were written down."
+residual = "Egress through a named destination still carries data out, and a workload can still reach whatever its own pair list names."
+
+[platform."identity provider"]
+measure = "The identity service sits in a separate segment; its administrative interface is reachable only from a management network, and sign-in and replication traffic is limited to named peers. Client and workload networks reach it only through a filtering point that names the service addresses."
+prereq = "There must be a second network path to the identity service for administration, and the service must be reachable by address rather than by a shared broadcast domain."
+breaks = "Administrators lose the ability to reach the administrative interface from ordinary workstations, and any client that reached the service by broadcast or by an unlisted address stops working."
+reversible = "yes"
+rollback = "The administrative interface is returned to the shared network and the filtering point is set back to the list it held before the change, which is kept as a copy."
+verify = "A host outside the management network gets no reply on the administrative interface, and sign-in succeeds only from the named client ranges."
+residual = "A valid sign-in from a named location still works for an adversary holding credentials, since the segment limits where requests come from, not who they are."
+
+[platform.linux]
+measure = "Hosts are divided into per-purpose segments by address and virtual network membership, and local packet filtering on each host is set to a default-refuse policy with an explicit list of named peers for management, directory and monitoring traffic."
+prereq = "Each host needs a stated list of peers, and the network must be able to carry the separate segments, either as separate subnets or as tagged virtual networks."
+breaks = "Scripts that reached services by scanning an address range stop working, and people who copied configuration between hosts over the network must use a named path."
+reversible = "yes"
+rollback = "The local policy is returned to its earlier state from the saved copy, and the host is moved back to the previous segment."
+verify = "A connection attempt from a host outside the named list times out or is refused, while the named peers still connect."
+residual = "A host can still be reached by whatever its named list covers, and outbound traffic to a named destination is unaffected."
+
+[platform.macos]
+measure = "Endpoints are divided into per-purpose segments by address range or virtual network, and the built-in host firewall is set to refuse everything except named management, file and update peers."
+prereq = "There must be a way to place endpoints into separate segments, such as separate wireless and wired networks or separate virtual networks, and a list of named peers."
+breaks = "Endpoint administrators lose reachability for remote support from ordinary subnets, and file and print sharing stops working for anyone outside the named peer list."
+reversible = "yes"
+rollback = "The host firewall policy is returned to its saved earlier state and the endpoint is moved back to the previous segment."
+verify = "A peer not on the list gets no reply on management and file sharing ports, and a listed peer still connects."
+residual = "An endpoint that is already trusted by a listed peer can still be used as a stepping stone, and traffic to named destinations still leaves the segment."
+
+[platform."network devices"]
+measure = "Switch and router configuration is set so that each segment is a separate virtual network or virtual routing instance, with a default-refuse policy between them and filtering applied where segments meet. Management access to the devices themselves is limited to a management network, and unused ports are placed in a segment for unused ports."
+prereq = "The devices must support separate virtual networks or routing instances and a policy between them, and there must be a management network with addresses for device access."
+breaks = "Administrators lose device management from ordinary subnets, and any link that previously carried several segments together now needs an explicit policy before it passes traffic."
+reversible = "yes"
+rollback = "The inter-segment policy is returned to the state it held before the change, which is kept as a copy, and device management is returned to the previous network."
+verify = "Traffic between two segments appears at the filtering point and is refused unless a policy names it, and device management answers only from the management network."
+residual = "A device that is named to talk across a boundary can still be used to carry traffic, and credentials for device management still work from a named host."
+
+[platform."office suite"]
+measure = "Document applications on desktops and in hosted form are limited to a stated list of external destinations through a filtering gateway, and document-linked content cannot reach internal service addresses that are not on that list. Internal services that office clients use are placed in their own segment."
+prereq = "There must be a filtering point in front of outbound traffic and a list of the external destinations the office clients genuinely need."
+breaks = "Document-linked content that pointed at unlisted addresses no longer loads, and people who pasted links to internal services lose those links."
+reversible = "yes"
+rollback = "The destination list at the filtering gateway is returned to its earlier state from the saved copy, and the internal service segment mapping is undone."
+verify = "A document that points at an unlisted internal address fails to load, while the listed destinations still resolve and connect."
+residual = "Content that uses a listed destination can still carry data out, and a client inside a named segment can still reach what that segment covers."
+
+[platform.saas]
+measure = "Access to hosted services is limited by network location: administrative and sensitive tenants are reachable only from named networks or managed endpoints, and outbound traffic from those services to internal systems passes only through a filtering point with a stated pair list."
+prereq = "The hosted service must support location-based restrictions, and the organisation must know which networks are trusted for administration."
+breaks = "People working from unlisted networks lose access to the hosted service and must use a named path, and integrations that called internal systems directly stop until a pair is named."
+reversible = "yes"
+rollback = "The location restriction is returned to its earlier setting and the filtering point is set back to its saved list."
+verify = "A sign-in attempt from an unlisted network is refused, and the same attempt from a named network succeeds."
+residual = "A valid sign-in from a named network still works for an adversary holding credentials, and data already inside the hosted service can still be moved out through named paths."
+
+[platform.windows]
+measure = "Windows hosts are divided into segments by address range or virtual network, and the host firewall policy on each host is set to a default-refuse rule with named peers for remote management, file sharing and directory traffic. Remote management of critical hosts is limited to a separate management path."
+prereq = "Each host needs a stated peer list, and the network must be able to carry the segments, either as separate subnets or as tagged virtual networks."
+breaks = "Remote management and file sharing stop working for anyone outside the named peers, including support staff working from ordinary subnets, until a peer is named."
+reversible = "yes"
+rollback = "The host firewall policy is returned to its saved earlier state and the host is moved back to the previous segment."
+verify = "Remote management attempts from a host outside the peer list are refused, and listed peers still connect."
+residual = "An adversary on a listed peer can still use remote management, and any host that is named to reach a critical system can still be used against it."

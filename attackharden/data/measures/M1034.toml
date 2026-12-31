@@ -1,0 +1,59 @@
+author = "qwen4-35b"
+summary = "Limits hardware installation by blocking unlisted external media and peripheral classes, restricting driver and firmware changes, and recording device events. It reduces paths for physical exfiltration, removable media replication, input injection hardware, and remote access hardware, while keeping named device classes usable."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1200"
+part = "Blocks unknown devices and accessories through endpoint policy and device event recording."
+
+[[stops]]
+technique = "T1219"
+part = "Blocks unlisted network keyboard-video-mouse hardware when that class is not required."
+
+[[stops]]
+technique = "T1219.003"
+part = "Blocks unlisted network keyboard-video-mouse hardware when that class is not required."
+
+[[stops]]
+technique = "T1052"
+part = "Limits external media use so physical media cannot carry data out unnoticed."
+
+[[stops]]
+technique = "T1052.001"
+part = "Limits external media use so data cannot be copied out over that medium."
+
+[[stops]]
+technique = "T1091"
+part = "Limits external media use so files cannot be copied between systems by that medium."
+
+[[stops]]
+technique = "T1674"
+part = "Limits unlisted input devices that could inject input through a peripheral."
+
+[platform.linux]
+measure = "On managed Linux hosts, policy blocks mounting of unlisted external media, limits loading of new kernel modules for unknown hardware, requires firmware boot restriction where available, and records device arrival and driver load events."
+prereq = "Administrative control over the host policy service and a maintenance window for testing."
+breaks = "People who use unlisted flash drives, card readers, capture hardware, serial adapters, or new peripherals cannot use them until the device is listed."
+reversible = "yes"
+rollback = "Return the host to the prior device policy, list the needed device again, and confirm that mounting and driver loading work for a test user."
+verify = "A test external media device is refused, device events are recorded, and only listed devices can be mounted."
+residual = "An attacker with local privilege can still use already permitted devices, boot from other media if firmware restriction is weak, or connect hardware that matches a listed class."
+
+[platform.macos]
+measure = "On managed macOS hosts, policy limits mounting of unlisted external media, limits installation of unlisted drivers and system extensions, requires firmware boot restriction where available, and records device arrival events."
+prereq = "Management control over the host and a maintenance window for testing."
+breaks = "People who use unlisted flash drives, external docks, capture hardware, serial adapters, or new peripherals cannot use them until the device is listed."
+reversible = "yes"
+rollback = "Return the host to the prior device policy, list the needed device again, and confirm that mounting and driver use work for a test user."
+verify = "A test external media device is refused, device arrival events are recorded, and only listed devices can be mounted."
+residual = "An attacker with local privilege can still use already permitted devices, connect hardware that matches a listed class, or attempt firmware changes if boot restriction is weak."
+
+[platform.windows]
+measure = "On managed Windows hosts, policy denies read and write access to unlisted external storage, limits installation of unlisted device drivers, requires firmware boot restriction, and records device setup events."
+prereq = "Central policy management is available and the host is joined to the managed domain."
+breaks = "People who use unlisted flash drives, external docks, capture cards, serial adapters, or new peripherals cannot use them until the device is listed."
+reversible = "yes"
+rollback = "Return the host to the prior device policy, list the needed device again, and confirm that read and write access works for a test user."
+verify = "A test external media device is refused, device setup events are recorded, and only listed devices can be read or written."
+residual = "An attacker with local privilege can still use already permitted devices, install hardware that matches a listed class, or attempt firmware changes if boot restriction is weak."

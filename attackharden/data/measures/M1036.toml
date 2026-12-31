@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Limits how accounts may be used by requiring lockout after repeated failed sign-ins, approved sign-in times, idle session limits, password age and history rules, and expiry of unused accounts. The measure reduces brute-force, credential reuse, and stale-account risk while keeping account use predictable."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1110"
+part = "Repeated failed sign-ins are limited by lockout rules, so guessing is slowed and noisy."
+
+[[stops]]
+technique = "T1110.001"
+part = "Password guessing is limited by counting failed attempts and locking an account after a set threshold."
+
+[[stops]]
+technique = "T1110.003"
+part = "Password spraying is limited by lockout and sign-in source rules that make broad low-volume guessing less useful."
+
+[[stops]]
+technique = "T1110.004"
+part = "Credential stuffing is limited by lockout, approved source ranges, and blocking risky sign-in paths."
+
+[[stops]]
+technique = "T1648"
+part = "Serverless workflow building is limited by requiring approved people, approved sources, and approved scopes."
+
+[[stops]]
+technique = "T1621"
+part = "Unwanted sign-in prompts are limited by blocking sign-ins from unexpected locations or non-compliant paths before a second factor is requested."
+
+[[stops]]
+technique = "T1550.001"
+part = "Access token use is limited to expected networks, services, and account contexts."
+
+[[stops]]
+technique = "T1697"
+part = "Legacy or app-password paths are limited to named clients, locations, and accounts that still need them."
+
+[[stops]]
+technique = "T1078"
+part = "Valid account use is limited by requiring approved device state, location, time, and session conditions."
+
+[[stops]]
+technique = "T1078.004"
+part = "Cloud account use is limited by conditional sign-in rules for approved sources and device state."
+
+[[stops]]
+technique = "T1684"
+part = "Helpdesk resets, approvals, and app consent are made harder by requiring verification before sensitive account actions."
+
+[[stops]]
+technique = "T1550"
+part = "Alternate authentication material is limited to expected contexts instead of working from any location or client."
+
+[platform.containers]
+measure = "Require short idle timeouts for interactive container sessions, expire unused service identities, and limit sign-in or token use to approved sources."
+prereq = "A central identity source and a way to review container session and token activity."
+breaks = "Long-running unattended jobs and shared service identities may fail if they exceed idle limits or use unexpected sources."
+reversible = "yes"
+rollback = "Return the affected identity or session policy to its prior setting after confirming the workload owner."
+verify = "Idle sessions end, unused identities expire, and token use from unexpected sources is denied."
+residual = "Stolen credentials used from an approved source still work until they are revoked."
+
+[platform.esxi]
+measure = "Require lockout after repeated failed host management sign-ins, limit management access to approved times and sources, and expire unused management accounts."
+prereq = "Host management access is controlled by a central account source or a reviewed local account list."
+breaks = "Emergency maintenance and automated host tasks may fail if they sign in outside approved windows or sources."
+reversible = "yes"
+rollback = "Restore the prior account policy for the affected host or account group."
+verify = "Failed sign-ins reach lockout, out-of-window management sign-ins are denied, and unused management accounts expire."
+residual = "Stolen host credentials still work from approved sources during approved windows until they are revoked."
+
+[platform.iaas]
+measure = "Require approved source ranges, device state, and session limits for cloud console and application programming access; expire unused identities."
+prereq = "Cloud identities are inventoried and the approved source ranges are known."
+breaks = "Automation, temporary contractors, and support staff working from unapproved networks may be blocked."
+reversible = "yes"
+rollback = "Return the affected identity or policy to its prior access condition."
+verify = "Access from unapproved sources is denied, idle sessions end, and unused cloud identities expire."
+residual = "Stolen cloud credentials still work from approved sources until they are revoked."
+
+[platform."identity provider"]
+measure = "Enforce lockout after repeated failed sign-ins, approved sign-in windows, idle session limits, password age and history rules, and expiry for unused or temporary accounts."
+prereq = "All sign-in paths are known, including legacy paths, app passwords, service accounts, and recovery paths."
+breaks = "Users outside approved hours, shared accounts, and unmanaged devices may be unable to sign in."
+reversible = "yes"
+rollback = "Return the affected account or group policy to its prior setting."
+verify = "Repeated failed sign-ins cause lockout, out-of-window sign-ins are denied, idle sessions end, and unused accounts expire."
+residual = "Stolen credentials still work from an approved path until they are revoked."
+
+[platform.linux]
+measure = "Require lockout after repeated failed sign-ins, limit interactive sign-in times for ordinary staff accounts, set idle session limits, and expire unused accounts."
+prereq = "Account ownership is known and service accounts are identified before time or idle limits are applied."
+breaks = "Batch work, remote administration, and unattended sessions may stop outside approved windows or after idle time."
+reversible = "yes"
+rollback = "Restore the prior account policy for the affected account or group."
+verify = "Failed sign-ins reach lockout, out-of-window interactive sign-ins are denied, and idle sessions end."
+residual = "Stolen credentials still work from an approved path until they are revoked."
+
+[platform.macos]
+measure = "Require lockout after repeated failed sign-ins, limit sign-in times for ordinary staff accounts, set idle session limits, and expire unused accounts."
+prereq = "Accounts are managed by a central directory or a reviewed local account list."
+breaks = "People working outside approved hours and long idle sessions may be interrupted."
+reversible = "yes"
+rollback = "Return the affected account or group policy to its prior setting."
+verify = "Repeated failed sign-ins cause lockout, out-of-window sign-ins are denied, and idle sessions end."
+residual = "Stolen credentials still work from an approved path until they are revoked."
+
+[platform."network devices"]
+measure = "Require lockout after repeated failed management sign-ins, limit management sign-in times and sources, set idle session limits, and expire unused management accounts."
+prereq = "Management access paths are known and break-glass accounts are identified."
+breaks = "Out-of-hours maintenance, monitoring systems, and unattended management tasks may be blocked."
+reversible = "yes"
+rollback = "Restore the prior management account policy for the affected device or account group."
+verify = "Failed management sign-ins reach lockout, unapproved sources are denied, and idle management sessions end."
+residual = "Stolen management credentials still work from approved sources until they are revoked."
+
+[platform."office suite"]
+measure = "Require approved sign-in conditions for documents, shared workspaces, and workflow building; limit idle sessions and expire unused collaboration accounts."
+prereq = "Workspace owners know which people and workflows need broad access."
+breaks = "Shared documents, guest collaboration, and automated workflows may require reauthentication or owner review."
+reversible = "yes"
+rollback = "Return the affected workspace, workflow, or account policy to its prior setting."
+verify = "Unapproved sign-in paths are blocked, idle sessions end, and unused collaboration accounts expire."
+residual = "Stolen credentials still reach shared content through an approved path until they are revoked."
+
+[platform.saas]
+measure = "Require approved sources, device state, and session limits for application sign-ins; limit high-risk scopes and expire unused accounts."
+prereq = "Application owners know which accounts and integrations need access."
+breaks = "Third-party integrations, guest users, and workflows using broad scopes may fail until reviewed."
+reversible = "yes"
+rollback = "Return the affected application, account, or scope policy to its prior setting."
+verify = "Sign-ins from unapproved sources are blocked, idle sessions end, and unused application accounts expire."
+residual = "Stolen credentials still reach application features through an approved path until they are revoked."
+
+[platform.windows]
+measure = "Enforce lockout after repeated failed sign-ins, approved sign-in windows for ordinary staff accounts, idle session limits, password age and history rules, and expiry for unused accounts."
+prereq = "Domain and local account policies are reviewed, and service accounts are identified before limits are applied."
+breaks = "Scheduled tasks, remote work outside approved hours, and unattended sessions may fail."
+reversible = "yes"
+rollback = "Return the affected account or group policy to its prior setting."
+verify = "Repeated failed sign-ins cause lockout, out-of-window sign-ins are denied, idle sessions end, and unused accounts expire."
+residual = "Stolen credentials still work from an approved path until they are revoked."

@@ -1,0 +1,133 @@
+author = "qwen4-35b"
+summary = "Code that must run is confined to a small environment with only the files, network reach and privileges it needs, so a compromise stays inside that box instead of reaching the host, other workloads or stored data. Applied to browsers, documents, services and container workloads, it turns one exploited process into a contained event rather than a foothold."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1027.006"
+part = "Browser isolation and enterprise browser policy limit script-built files landing on disk: blob-to-disk payload construction, inline script generation and downloads from untrusted sources are restricted or watched."
+
+[[stops]]
+technique = "T1189"
+part = "A confined browser process can limit what an exploited browser can reach, but sandbox escapes may still exist."
+
+[[stops]]
+technique = "T1203"
+part = "Client applications run confined, so an exploited viewer or browser has only its own files and network reach to work with."
+
+[[stops]]
+technique = "T1068"
+part = "Confinement can make it harder for an exploited process to gain host-level privileges, but it does not eliminate the risk of privilege escalation."
+
+[[stops]]
+technique = "T1210"
+part = "Isolation can limit the reach of an exploited service, but it may still compromise the host or allow lateral movement."
+
+[[stops]]
+technique = "T1211"
+part = "Isolation keeps an exploited component's activity contained and separate from normal host activity, which narrows the space an adversary has to hide in; it does not by itself provide detection, since logging inside the sandbox can still be targeted."
+
+[[stops]]
+technique = "T1212"
+part = "An isolated environment holds no other identity's credentials, so an exploit that lands there finds few secrets to take."
+
+[[stops]]
+technique = "T1611"
+part = "Syscall filtering refuses mounting and similar calls, and container start settings refuse host process, host network and host filesystem access, so a break out has nothing to attach to."
+
+[[stops]]
+technique = "T1700"
+part = "An AI system kept inside the network with no outside reach cannot carry data out beyond that boundary."
+
+[[stops]]
+technique = "T1027.017"
+part = "A confined renderer limits what script in an SVG can reach, though a sandbox escape could still let it act outside."
+
+[[stops]]
+technique = "T1190"
+part = "An exploited public-facing application is confined, so what an attacker can reach is what the application itself can reach and no more."
+
+[[stops]]
+technique = "T1021.003"
+part = "Confining the programs that host COM objects limits what a remotely activated component can reach, but it does not stop an adversary who already has valid accounts from calling DCOM services; it only narrows what such a call can touch."
+
+[platform.containers]
+measure = "Workloads run in containers that start without host process, host network or host filesystem access, with a read-only root filesystem, a reduced set of kernel capabilities, a syscall filter that refuses mounting and module loading, a dedicated non-root identity inside the container, and limits on memory and CPU. Images come from a named internal image store and each container mounts only the volumes it declares."
+prereq = "Workloads can be described as containers and the team that owns them can change how each one starts; a baseline of which workloads need host access is known."
+breaks = "Workloads that need privileged mode, host namespaces, direct device access, filesystem mounting or kernel modules fail to start; debugging tools that attach to a running process inside the container stop working for the people who use them."
+reversible = "yes"
+rollback = "Return each workload to its previous start settings from the stored definition, one workload at a time, and keep the earlier definition in version control so the change can be walked back."
+verify = "A container started from the new definition cannot see host processes, cannot mount a filesystem and is refused the syscalls the filter blocks; the refusal shows in the node's kernel log."
+residual = "A kernel flaw or a flaw in the container runtime can still lead to a break out; secrets handed to the container in its environment can be read by code running inside it, and anything on the container network stays reachable."
+
+[platform.esxi]
+measure = "Each workload keeps its own virtual machine, the host management interface is reachable only from a named management network, guest-to-host sharing features such as clipboard, drag and drop and shared folders stay limited, and virtual machines that handle untrusted content sit on their own virtual network with no route to the host or to other tenants."
+prereq = "Administrators hold host access through a restricted account model, and the host runs a current build."
+breaks = "Clipboard, drag and drop and shared folder features stop working for people who used them to move files between host and guest; isolated networks stop casual reachability between virtual machines, which breaks applications that expect a flat network."
+reversible = "yes"
+rollback = "Restore the previous host profile and the earlier virtual switch and guest isolation settings from the stored configuration, then confirm each virtual machine still reaches what it needs."
+verify = "Attempts from a guest to the host management interface time out, and the guest isolation settings show sharing features limited."
+residual = "A hypervisor flaw can still lead to a break out, a stolen host credential reaches everything, and virtual machines on the same network can still attack each other."
+
+[platform.iaas]
+measure = "Workloads run in separate instances inside separate accounts or projects, each with its own role boundary; instances that do not need inbound reach have no public address, traffic between instances is limited to named pairs and ports, and requests to the instance metadata service require a session so code cannot read them without one."
+prereq = "The organisation can describe network reach and identity boundaries per workload, and instance images are built from a known internal source."
+breaks = "Applications that expect broad reachability between instances lose it, shared file systems that rely on wide network access need rework, and staff who used one shared credential for several environments lose that convenience."
+reversible = "yes"
+rollback = "Put the earlier network rules and role boundaries back from the stored description of each environment; changes are made per environment so a rollback covers only what was changed."
+verify = "A connection attempt between two instances that are not paired is refused, and a request to the instance metadata service without a session is refused."
+residual = "Instances inside one boundary can still reach each other, a stolen instance role credential can be used from elsewhere, and a hypervisor flaw is not covered by this measure."
+
+[platform."identity provider"]
+measure = "Administration of the sign-in service happens from a separate administrative identity that is used nowhere else, from managed devices kept apart from everyday browsing; every connected application receives only the claims it needs, and unreviewed applications are kept in their own boundary with no reach into the main directory."
+prereq = "A separate administrative identity exists for each administrator, and the sign-in service supports scoping what each connected application receives."
+breaks = "People who shared one administrative login lose it; applications that expect broad claims stop receiving them and need rework; break-glass access becomes a controlled exception that only named people may use."
+reversible = "partly"
+rollback = "Return each application to its previous claim set and restore the earlier administrative access model from the stored configuration; work already done on an application that expected broad claims does not come back by itself."
+verify = "An administrative session started from an everyday device or with an everyday identity is refused, and a token issued to a connected application carries only the claims that application was given."
+residual = "A phished administrative session inside its own boundary still works, a token can be replayed inside its lifetime, and an application given broad claims by an earlier decision keeps them until that decision changes."
+
+[platform.linux]
+measure = "Services run under their own low-privilege identities with confinement applied: no root for the service, a syscall filter that refuses the calls the service has no use for, a mandatory access control policy that names the files and sockets the service may touch, private process and network namespaces per service, and desktop browsers kept in their confined mode with a separate profile for risky browsing."
+prereq = "Confinement policies can be written and tested against the services in place, and each service owner knows which files, sockets and network peers the service really needs."
+breaks = "Services that need raw sockets, kernel modules, host devices or broad filesystem visibility fail under confinement until their policy is written. Debugging tools that attach across processes no longer work for developers. Some monitoring agents lose the kernel visibility they were built with."
+reversible = "yes"
+rollback = "Return each service to its previous confinement policy from the stored policy set, one service at a time, keeping the earlier policy file so the change can be walked back."
+verify = "A confined service is refused a file outside its policy and a syscall on the blocked list, and both refusals appear in the audit log."
+residual = "A kernel flaw can still lift confinement, a service given broad policy access keeps it, and data the service can already read can still be taken."
+
+[platform."network devices"]
+measure = "The management plane is kept apart from the traffic the device forwards; only named people from a named management network may reach the management interface; scripting and automation features that are not in use stay limited; components that parse untrusted input have no route to the configuration store; firmware comes from a named internal source."
+prereq = "The device supports separating management access from forwarding, and the team knows which automation features are actually in use."
+breaks = "Custom scripts and third-party add-ons that reach the configuration store stop working; automation that expects broad device access needs rework; staff lose the ability to reach the management interface from anywhere."
+reversible = "partly"
+rollback = "Restore the earlier configuration and bring back the automation features that were limited, from the stored device configuration; a change made in firmware may not come back by configuration alone."
+verify = "A management login attempt from outside the named network is refused, and a component handling untrusted input cannot reach the configuration store."
+residual = "A firmware flaw can still give full control of the device, a stolen management credential from inside the management network still works, and forwarded traffic can still carry an attack toward other devices."
+
+[platform.saas]
+measure = "Access to the service happens through a browser session kept isolated from the endpoint, so page content is rendered away from the local machine and local file writes, clipboard sharing and local downloads from that session are limited; integrations use narrowly scoped tokens held by named service identities rather than personal credentials."
+prereq = "The service supports scoped tokens and the organisation knows which integrations are in use; browser isolation can be applied to the sites in question."
+breaks = "Desktop clients, local caching and plug-ins that expect to work against the local machine stop working for the people who use them; printing to a local file and copy between the session and the local clipboard become limited, which frustrates staff who moved files that way."
+reversible = "yes"
+rollback = "Return the affected sites to direct browsing and restore the earlier token scopes from the stored integration list; the change is per site and per integration."
+verify = "Content from the isolated site does not appear in local process activity or as local file writes, and a token used outside its named integration is refused."
+residual = "Anything shown in the session can still be copied by eye or by a person at the keyboard, a broadly scoped token keeps its reach, and data already inside the service can be exported by someone with access."
+
+[platform.windows]
+measure = "Documents that arrive from outside open in a protected preview that refuses macros and active content. Browsers and document applications are kept from starting child processes and from writing to disk in unusual places. Untrusted programs run in a separate low-privilege account or in a disposable virtual machine. Script-built files and downloads from web pages are limited by policy."
+prereq = "The desktop estate can be managed by policy, and a route exists for a small set of staff to work in a separate low-privilege or virtual environment."
+breaks = "Macros, add-ins and legacy line-of-business applications that write outside their own folders stop working for their owners. Installers that need broad write access fail until an exception is written for them. Developers lose the ability to attach a debugger across processes."
+reversible = "yes"
+rollback = "Each rule and preview setting is returned to its previous value from the stored policy set, and the separate working environment stays until the change is walked back."
+verify = "A document from outside opens in preview with macros refused, a document application that tries to start a child process is blocked and the block is recorded, and an untrusted program in the separate environment cannot see the main account's files."
+residual = "A flaw in the application itself can still be used inside its own sandbox, a program already trusted keeps its access, and credentials held by the signed-in person can still be used by whatever runs as that person."
+
+[platform.macos]
+measure = "Risky work happens in a separate standard account or in a virtual machine kept apart from the main account. Applications keep only the privacy permissions they need, and each of those is reviewed on a schedule. Browsers stay in their confined mode. Kernel-level components that are not needed stay out. Software from outside the named internal source is opened only inside the separate environment."
+prereq = "A separate standard account or virtual machine exists for the people who handle untrusted content, and the privacy settings for each application can be reviewed."
+breaks = "Applications that need wide privacy access stop working until their need is reviewed. Legacy kernel components stop loading. People who moved files between the main account and the separate environment lose that path."
+reversible = "yes"
+rollback = "Return each privacy setting to its previous value, bring back the kernel component from its earlier build, and keep the separate environment until the change is walked back."
+verify = "Work done in the separate environment cannot read the main account's files, and an application that holds no privacy permission is refused when it asks."
+residual = "An application that already holds a privacy permission keeps it, a person working in the main account can still be tricked, and data synced to the main account stays reachable from there."

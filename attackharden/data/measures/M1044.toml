@@ -1,0 +1,43 @@
+author = "qwen4-35b"
+summary = "Only libraries that come from a trusted location and carry a valid signature are loaded into processes. The library search order is fixed so that a folder an ordinary account can write to is not searched before the folders that hold system libraries, the loader variables that name a library to load first are kept out of privileged work, the directories that hold libraries stay writable only by privileged accounts, and every library load is recorded so that a rogue load can be found afterwards."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1574"
+part = "Hijack execution flow through the library search order: a folder an ordinary account can write to is no longer searched before the folders that hold system libraries, and a library that does not come from a trusted folder is refused."
+
+[[stops]]
+technique = "T1574.001"
+part = "DLL search order hijacking and loading a library from a folder an ordinary account can write to or from a remote share: the safe search order moves the current folder later and DLLs loaded from remote paths are blocked, which makes it harder, though not impossible, for a planted DLL to be loaded."
+
+[[stops]]
+technique = "T1547.008"
+part = "A process that holds credentials loads a library from a folder an attacker can write to: the safe search order looks in protected folders first, which makes this harder but not impossible."
+
+[platform.windows]
+measure = "Turn on the safe search mode setting for the session manager so that the folder of the running program is searched last, keep the folders that hold system libraries writable only by privileged accounts, require a valid signature on every library that a program loads through the application control policy, and record each library load with its signing state."
+prereq = "Control over the machine's policy settings and over the folders that hold libraries; a signing arrangement whose trust the machines already accept; a baseline of which libraries each program needs, taken before the policy is switched on."
+breaks = "Programs that keep their own library in the folder they run from, or that load a library by a bare name from a writable folder, start loading a different copy or fail to start; installers and updaters that drop an unsigned library into a program folder are refused; developers testing an unsigned build on a normal workstation see the load refused."
+reversible = "yes"
+rollback = "Set the safe search mode value back to its previous setting, take the library rules out of the application control policy, and return the folder permissions to the state recorded in the baseline; each step is one setting and can be done one machine at a time."
+verify = "The safe search mode value reads as enabled, a library placed in a writable folder next to a program is not loaded by that program, an unsigned library is refused with a load failure, and the load log shows the signing state of each library."
+residual = "A program already running with full privileges can still load a library it writes into a folder it can write to, and a signed library that reads its own configuration from a writable place can still be steered. Loads that happen inside a process that is already trusted show up only in the load log."
+
+[platform.linux]
+measure = "Keep the loader variables that name a directory or a file to search first out of the environment of services and of privileged work, keep the directories that hold shared libraries writable only by privileged accounts, mark the loader configuration files as immutable so they cannot be changed, and record changes to those files and to the library directories."
+prereq = "Control over the service definitions and over the loader configuration files; a way to make a file immutable and to undo that; a list of the library directories and configuration files that must stay unchanged."
+breaks = "Programs and helper scripts that rely on pointing the loader at a private library directory through the environment stop finding that library; installers that write a library into a directory owned by someone else fail; a person who edits the loader configuration by hand gets a change that does not take effect until the file is made writable again."
+reversible = "yes"
+rollback = "Clear the immutable mark from the loader configuration files, put back the environment handling that the service definitions used, and restore the directory ownership recorded in the baseline; the marks and the ownership are per file and per directory, so the change is undone file by file."
+verify = "A library placed in a writable folder is not picked up by a program started from that folder, a change to a loader configuration file is refused while the file is marked immutable, and the change record shows each edit to a library directory."
+residual = "A process that runs with full privileges can still set the loader variables for itself and load a library it wrote, and a service definition that keeps those variables can still be steered that way. A library that is signed but reads its settings from a writable place can still be influenced."
+
+[platform.macos]
+measure = "Keep the folders that hold shared libraries writable only by privileged accounts, require a valid signing identity on the libraries that guarded processes load, and record changes to those folders. The platform already refuses loader variables that name a library to load first, for the processes it guards; where a process is not guarded, those variables still work and I do not know of a setting that closes that."
+prereq = "Control over the machine, a signing identity whose trust the machine accepts, and a list of the library folders and the processes that must only load signed libraries."
+breaks = "Programs that keep a private library next to the program and load it by a bare name fail to find it or load a different copy; helper tools that carry no signing identity the machine accepts are refused; a person who puts a third-party library into a library folder gets a refusal."
+reversible = "yes"
+rollback = "Return the folder permissions to the state recorded in the baseline and take the signing requirement out of the policy that carries it; the change is per folder and per policy, so it can be undone one at a time and checked against the baseline."
+verify = "A library written into a library folder by an ordinary account is not loaded by a program run from that folder, a library with no accepted signing identity is refused, and the change record shows edits to the library folders."
+residual = "Work that runs with full privileges can still set the loader variables for itself and load a library it wrote. A signed library that reads its settings from a writable place can still be steered, and I do not know of a control that stops a signed library from doing that."

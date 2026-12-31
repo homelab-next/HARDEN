@@ -1,0 +1,77 @@
+author = "qwen4-35b"
+summary = "Privileged process integrity keeps the processes that hold credentials and make authentication decisions out of reach of ordinary code: on Windows the local security authority process runs as a protected process, on Linux and macOS mandatory access control and signing rules confine what may load into or attach to a privileged process, and application control limits which signed programs may run in those roles. Code that tries to open, inject into or read such a process is refused, which blocks credential theft from memory and substitution of authentication components."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1547.008"
+part = "A driver or plug-in for the local security authority is only accepted when it carries a signature the protected-process rules accept, so a driver built by an adversary cannot be loaded into that process."
+
+[[stops]]
+technique = "T1547.002"
+part = "Authentication packages are loaded by the local security authority only when they meet the signature requirement of protected process mode, so a substitute package cannot be placed in the path."
+
+[[stops]]
+technique = "T1547.005"
+part = "Security support provider libraries are loaded only when they carry a signature the protected-process rules accept, so a modified provider cannot be injected into the authentication path."
+
+[[stops]]
+technique = "T1003"
+part = "Credential material held by the protected process cannot be read by ordinary user-mode tools, so dumping it from memory is refused by the operating system."
+
+[[stops]]
+technique = "T1003.001"
+part = "Reading the memory of the local security authority process from another process is refused, so cached credentials and tickets are not copied out of memory."
+
+[[stops]]
+technique = "T1556"
+part = "On Windows, the local security authority runs as a protected process, so ordinary code cannot open it or load unsigned authentication parts into it. This does not cover authentication modules on other platforms, nor an attacker who already runs code in the kernel."
+
+[[stops]]
+technique = "T1556.001"
+part = "On a domain controller the same protected-process rules cover the authentication process, so changes to how a domain controller authenticates are refused."
+
+[platform.windows]
+measure = "The local security authority process is started as a protected process, so only code carrying a signature the operating system accepts for that role can be loaded into it. Kernel protections stay on: unsigned kernel code and unexpected kernel changes are refused. Application control limits which signed programs may run in privileged roles, access rights on the process are tightened so that only the system and named service identities may open it, and where the hardware supports it credential material is held in a region isolated from ordinary operating system memory."
+prereq = "The operating system release supports protected process mode for the local security authority. A reboot window exists, the setting can be pushed by configuration management, and the inventory of software that touches credential material is known."
+breaks = "Tools that read credential material from the local security authority process stop working: legacy password filters, some single sign-on and federation components, older backup tools that capture credential material at sign-in, and support sessions that attach a debugger to the process. Vendors must supply a version that works with the protected process."
+reversible = "yes"
+rollback = "The setting is returned to the value recorded before the change and the machine is rebooted; the earlier value is kept in the change record."
+verify = "The local security authority process shows the protected process flag in process listings, and an attempt by an ordinary user-mode tool to open it for reading is refused with an access error."
+residual = "An attacker with kernel-level code execution, a signed but flawed driver, or physical access can still tamper with the machine; credential material can still be taken from the kernel, from a hypervisor, or by tricking a person at sign-in. Phishing and stolen credentials still work."
+
+[platform.linux]
+measure = "Privileged daemons run under a mandatory access control policy that confines what they may load and who may signal or attach to them; kernel module loading is limited to modules that carry a valid signature or are named in the policy, and unprivileged processes cannot read the memory of processes owned by the system. Debugging interfaces for privileged processes are limited, and isolation wrappers place less-trusted work in a separate sandbox."
+prereq = "A mandatory access control framework is present and in enforcing mode, or can be brought to it; the policy for the host's roles is written and tested in a permissive stage first; signing keys for kernel modules are managed by the organisation."
+breaks = "Support and diagnostic work that attaches a debugger to a privileged daemon, or reads its memory, fails for everyone who is not inside the policy. Legacy software that loads its own kernel modules, and backup or inventory tools that need to read process memory, need a policy rule or a new version."
+reversible = "yes"
+rollback = "The host returns to the policy profile and mode recorded before the change; the earlier profile is kept in configuration management and is applied again on reboot."
+verify = "Processes owned by the system show the expected policy label, and an unprivileged attempt to read the memory of a privileged process or to attach a debugger is refused and recorded."
+residual = "Code running as root, or as a process already inside the policy, can still read credential caches and modify authentication configuration; a compromised privileged service, a stolen key, or a kernel flaw still defeats the confinement."
+
+[platform.macos]
+measure = "System processes and system file locations are covered by the built-in integrity protection of the operating system, and only software carrying a valid signature from a trusted signing identity may run in privileged roles. Third-party system extensions and kernel components are limited to those a named person has accepted, and unprivileged processes cannot read the memory of protected ones."
+prereq = "The host is managed under a configuration profile or a management service that can hold the decisions about which components may load; disk decryption recovery keys are held by the organisation; software is signed by an identity the fleet trusts."
+breaks = "Installers and support tools that load their own kernel components, or that read the memory of system processes, stop working until a decision has been recorded for them. Legacy kernel extensions are not accepted by recent releases, so software that still depends on them cannot be used."
+reversible = "partly"
+rollback = "The decisions and the management settings are returned to the values recorded before the change. The built-in integrity protection can be relaxed from the recovery environment by anyone with physical access to the machine, which is a change in posture rather than a way back, so I do not count that as a rollback."
+verify = "System processes carry the protected flag in process listings, and an attempt to read their memory or to load an unsigned kernel component is refused and recorded."
+residual = "An attacker who reaches an administrator session, or who holds a trusted signing identity, can still place components on the machine and read credential material; the built-in protection can be relaxed from the recovery environment by anyone with physical access."
+
+[platform."identity provider"]
+measure = "The services that hold and check credentials run in isolated, signed components: only code that passes the platform's signing and integrity rules is loaded into them, reading their memory from an ordinary session is refused, and administrative access to them is limited to named roles, with a second person checking each change."
+prereq = "The provider states that protected behaviour can be enabled for the credential-handling components, and administration of that service is kept separate from ordinary user administration."
+breaks = "Custom integrations that read token material or credential caches out of the credential-handling service stop working, as do debug sessions against it. Support cases that used to inspect that memory must be raised with the provider instead."
+reversible = "yes"
+rollback = "The setting is returned to the value recorded before the change in the provider's own configuration, and the earlier value is kept in the change record."
+verify = "Attempts to read the memory of the credential-handling service from an ordinary session are refused, and the provider reports the protected mode as active for that service."
+residual = "A stolen session token, a phished sign-in, or a compromised service identity still yields access; the integrity rules do not stop an attacker who already holds valid credentials or who controls a role that can change the configuration."
+
+[platform.iaas]
+measure = "Instance and container hosts run the hardened image: privileged system processes start under the platform's integrity rules, kernel module loading is limited, and the management plane offers no way to read the memory of a running instance from outside. Host isolation keeps one tenant's work away from another's privileged processes."
+prereq = "The image used for hosts is built from a hardened baseline and is versioned; the organisation controls that image and can roll it out; access to instance metadata is restricted."
+breaks = "Tooling that inspects host memory or loads its own kernel modules on the instance stops working, and debugging a running host from outside is no longer possible. Custom images built outside the baseline lose the integrity settings unless they are rebuilt from it."
+reversible = "yes"
+rollback = "The earlier image version is redeployed from the versioned baseline; the previous image is kept until the new one has been in production for a full cycle."
+verify = "Hosts report the integrity settings of the baseline in their inventory, and an attempt from inside an instance to read the memory of a privileged host process is refused."
+residual = "Anyone who reaches an administrative session on the host, or who holds credentials for the management plane, can still change the instance and read what it holds; workloads built outside the baseline are not covered."

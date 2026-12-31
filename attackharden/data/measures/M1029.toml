@@ -1,0 +1,129 @@
+author = "qwen4-35b"
+summary = "Security events and sensitive files are copied to a separate system that the host cannot alter, so an adversary who controls one machine cannot erase or rewrite the record of what happened there. Local copies stay short, remote copies are encrypted in transit and at rest, and retention is set so records outlive the host. This limits damage from local record erasure, stored data manipulation and bulk collection, and it keeps evidence available for later review."
+classes = ["data-protection"]
+effect = "changes"
+
+[[stops]]
+technique = "T1565"
+part = "the only copy of stored data sitting on the host; a second copy held on a separate system with retention that cannot be changed inside the retention window"
+
+[[stops]]
+technique = "T1565.001"
+part = "manipulation of stored data where the working copy is the only copy; a separate copy under retention that named people cannot change"
+
+[[stops]]
+technique = "T1072"
+part = "The deployment tool installs only signed packages, and the trusted signing certificates are kept on a separate system it cannot reach, so an adversary who takes over the tool cannot sign a package of their own; it does not stop commands the tool itself may run."
+
+[[stops]]
+technique = "T1119"
+part = "the value of collecting files from one host; sensitive files are encrypted and a working copy is held elsewhere, so bulk collection on the host yields less"
+
+[[stops]]
+technique = "T1070.008"
+part = "the local mailbox record; mail events and messages are copied to a repository as they arrive, so local deletion leaves a record behind"
+
+[[stops]]
+technique = "T1070"
+part = "the local event record; events leave the host as they are written, so erasing local history does not erase the copy already sent"
+
+[[stops]]
+technique = "T1070.009"
+part = "the record of what was changed on the host; changes to startup items are recorded remotely before they can be undone locally"
+
+[[stops]]
+technique = "T1070.007"
+part = "the local record of connections and configuration changes; those events are copied away as they happen"
+
+[[stops]]
+technique = "T1685.005"
+part = "the local event record on Windows hosts; events are copied away as they are written, so local erasure leaves the remote copy"
+
+[[stops]]
+technique = "T1685.006"
+part = "the local event record on Linux and macOS hosts; events are copied away as they are written, so local erasure leaves the remote copy"
+
+[[stops]]
+technique = "T1070.003"
+part = "the record of commands typed at a shell; command lines are sent to a separate store as they are produced, so editing or deleting local history does not remove the record"
+
+[platform.containers]
+measure = "Container hosts and the containers themselves send their event and audit output to a collector on a separate system; the collector address is set in the platform configuration rather than inside the container, and the container has no way to alter or erase what the collector already holds."
+prereq = "A collector exists on a separate system, the platform configuration can be changed, and the collector address is reachable from the container network."
+breaks = "Containers that only write to local disk lose their history when they are stopped and rebuilt. People who read output from inside the container no longer find it there."
+reversible = "yes"
+rollback = "Point the collector setting back at the local file and rebuild the container from its image; nothing on the collector side changes."
+verify = "A test event written inside a container appears on the collector within seconds, and the container has no way to alter what the collector already holds."
+residual = "Someone with control of the host can still block new events from leaving and can still read anything the container itself holds; the remote copy only preserves what was already sent."
+
+[platform.esxi]
+measure = "Hypervisor hosts send their event output and configuration copies to a management system on a separate machine over an encrypted channel; the host keeps only a short local window and holds no write access to the store."
+prereq = "A management system exists on a separate machine and the hosts can reach it over an encrypted channel."
+breaks = "Hosts with no route to the management system keep no history while the path is down, and administrators who read events only on the host lose that habit."
+reversible = "yes"
+rollback = "Return the host to local-only event storage and restore the previous local window; the management system keeps what it already received."
+verify = "A host event appears on the management system, and the host shows only a short local window."
+residual = "Someone with control of the host can still alter local state and can still block new events from leaving; the remote copy holds only what was already sent."
+
+[platform.iaas]
+measure = "Workloads write their event output and object data to storage in a separate account that the workload cannot reach for alteration; access to that storage is limited to named people and to the service that writes, and stored objects are encrypted with a key held apart from the workload."
+prereq = "A separate storage location exists in an account the workload cannot reach for alteration, and the workload can reach it over the network."
+breaks = "Workloads that write only to local disk must be changed to reach the remote store; if the path fails, writes fail too and the workload may stall."
+reversible = "yes"
+rollback = "Point the workload back at local storage; the remote store is not changed by the switch."
+verify = "A test write from a workload lands in the remote store, and an attempt to alter an object already stored is refused."
+residual = "Credentials the workload already holds can still be used to read what it can read, and encryption at rest does not protect data while it is in use on the host."
+
+[platform.linux]
+measure = "Hosts send their kernel and service event output to a collector on a separate system over an encrypted channel; local copies are kept for a short window and the forwarding identity can write to the collector but cannot alter or erase what arrived."
+prereq = "A collector exists on a separate system, hosts can reach it over an encrypted channel, and the forwarding identity is known to the collector."
+breaks = "Hosts with no route to the collector keep no history, and the disk rules that assumed a large local copy need revisiting; a host with no network buffers only until the buffer fills."
+reversible = "yes"
+rollback = "Set the forwarding target back to the local file and restore the previous local retention window."
+verify = "A test event on the host appears on the collector, and the local copy ages out within the short window."
+residual = "Someone with full control of the host can still alter or erase the local copy and can still block new events; the remote record only covers what was already sent."
+
+[platform.macos]
+measure = "Machines send their event output through the endpoint management layer to a collector on a separate system over an encrypted channel; the local window is kept short and the machine holds no write access to the remote store."
+prereq = "A collector exists on a separate system and the endpoint management layer can be changed to point at it."
+breaks = "Machines that are away from the network for long periods buffer only until the local buffer fills, and people who read events on the machine itself no longer find the full history."
+reversible = "yes"
+rollback = "Return the machine to local-only event storage through the management layer and restore the previous local window."
+verify = "A test event on the machine appears on the collector, and the local window stays short."
+residual = "Someone with control of the machine can still alter or erase the local copy and can still block new events; the remote record only covers what was already sent."
+
+[platform.windows]
+measure = "Hosts send their event output to a collector on a separate system as events are written; the local record is kept small, and the forwarding identity can write to the collector but cannot alter or erase what arrived."
+prereq = "A collector exists on a separate system, hosts can reach it over an encrypted channel, and the forwarding identity can write but not alter."
+breaks = "Applications that read the local event record for their own state lose access to old entries, and hosts that lose the network path keep no history beyond the local window."
+reversible = "yes"
+rollback = "Return the forwarding target to the local record and restore the previous local size setting."
+verify = "A test event appears on the collector within seconds, and the local record stays within its small size limit."
+residual = "Someone with enough control of the host can still alter the local record and can still block new events from leaving; the remote copy holds only what was already sent."
+
+[platform."network devices"]
+measure = "Devices send their event output to a collector on a separate system over an encrypted channel; the device keeps a short local buffer and the collector address is set in the device configuration rather than per session."
+prereq = "A collector exists on a separate system and the device configuration can be changed to name it."
+breaks = "Devices that lose the path to the collector drop events once the local buffer fills, and operators who read events on the device itself see only the short buffer."
+reversible = "yes"
+rollback = "Return the device to local buffering and restore the previous buffer size."
+verify = "A test event on the device appears on the collector, and the local buffer stays short."
+residual = "Someone with control of the device can still change its configuration and can still block events from leaving; the remote copy holds only what was already sent."
+
+[platform."office suite"]
+measure = "Mail events and messages are copied to a repository as they arrive, and shared documents are kept in a location whose retention named people cannot change; both locations are separate from the machine or account being used."
+prereq = "A repository exists on a separate system and a shared document location with retention exists for the people who need it."
+breaks = "People who kept their only copy of a document on their own machine must use the shared location instead, and mail that was expected to stay in the local mailbox is now also held in the repository, which changes what search returns."
+reversible = "yes"
+rollback = "Stop using the shared location and return mail and document handling to local storage; the repository keeps what it already holds."
+verify = "A message received by a user appears in the repository, and a document saved to the shared location can be read by a second named person."
+residual = "Someone with access to a working session can still read and alter what that session can reach, and forwarding does not protect data while it is being edited."
+
+[platform.saas]
+measure = "Service activity records are exported to a store the organisation controls, with retention set so records outlive the tenant and with access limited to named people; the export path is encrypted."
+prereq = "The service supports exporting activity records, and a store outside the tenant exists to receive them."
+breaks = "Exports depend on the service supporting them and on the path staying reachable; some record types cannot be exported at all, and people who worked only inside the service lose the local view."
+reversible = "partly"
+rollback = "The export setting can be returned to the service's own retention; records already exported stay in the store and cannot be recalled."
+verify = "A new activity record appears in the controlled store, and a person outside the named list cannot read it."
+residual = "Records already exported stay readable by whoever the store's access list names, and an adversary with a valid session inside the service can still read what that session can reach."

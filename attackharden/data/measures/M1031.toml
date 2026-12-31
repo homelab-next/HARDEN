@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Put signature-based blocking inline on the paths that carry traffic in and out of the network, so that connections and transfers matching a known-bad signature are refused at the boundary instead of only reported. It breaks or slows contact between a compromised machine and the places it is meant to call, and it records every refusal for later review. It is a filter on what leaves and enters, not a replacement for looking at the machine itself."
+classes = ["network-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1568.002"
+part = "Lookups and connections for generated names that the signature set already knows are refused at the boundary, so a known pattern never reaches its server; a name that is new is not caught."
+
+[[stops]]
+technique = "T1105"
+part = "A tool brought into the network over a protocol the inspection can read is refused when the content or the destination matches a signature; the transfer is cut mid-session and recorded."
+
+[[stops]]
+technique = "T1029"
+part = "A transfer that waits for a quiet window is refused at the time it happens when the destination or protocol matches a signature, so waiting does not help the attacker."
+
+[[stops]]
+technique = "T1041"
+part = "Data pushed back out over the same channel as the command and control is refused once the channel matches a signature, and unusual amounts over a known protocol raise a refusal."
+
+[[stops]]
+technique = "T1132"
+part = "Encoded content that matches a signature for an encoding a known tool uses is refused; the boundary reads what it can of the encoding before deciding."
+
+[[stops]]
+technique = "T1090"
+part = "Connections to addresses and ports that known tools use as relays can be refused at the boundary, which closes some relay paths; a relay on other addresses or ports, or one already inside the network, may still carry the traffic."
+
+[[stops]]
+technique = "T1090.001"
+part = "Relay traffic that stays inside the network is still seen by internal inspection points, and a match on a known relay signature is refused there."
+
+[[stops]]
+technique = "T1090.002"
+part = "Relay traffic that leaves the network is refused at the boundary when the destination or the protocol matches a known relay signature."
+
+[[stops]]
+technique = "T1008"
+part = "A fallback channel is blocked when its destination or protocol matches a signature; fallback channels that match nothing in the signature set can still re-establish contact."
+
+[[stops]]
+technique = "T1132.001"
+part = "Traffic in a common encoding that matches a signature for a known tool is refused at the boundary."
+
+[[stops]]
+technique = "T1132.002"
+part = "Traffic in an unusual encoding is refused where the signature set recognises it; where it does not, the boundary can only act on size, timing and destination."
+
+[[stops]]
+technique = "T1570"
+part = "A copy of a tool moved between machines inside the network is refused when the transfer matches a signature for a known tool or protocol."
+
+[platform."network devices"]
+measure = "Turn on inline inspection on the devices that carry traffic in and out of the network, and set the action for a matched signature to block rather than alert only. Keep the signature set current, keep rules grouped by direction and zone, and send every refusal to the logging store. Stay in alert-only for a settling period first, tune what is wrong, then move the tuned rules to block."
+prereq = "The devices must sit in the path of the traffic they are meant to judge, with enough headroom that inspection does not become the bottleneck. One team must own the signature set and read the refusal log, and there must be a way to reach the device if it begins refusing traffic it should pass."
+breaks = "Anything that matches a signature is refused for everyone on that path, including legitimate services that happen to resemble it. Staff lose access to a destination until a rule is tuned. Encrypted sessions can only be judged by address, port and amount, so most of that traffic passes whatever the content is."
+reversible = "yes"
+rollback = "Move the tuned rules back to alert-only, or take the device out of the inline path; the traffic that was refused flows again and the refusal history stays in the log."
+verify = "A test connection to a known-bad address is refused and a record appears in the log with the rule name, the source address and the destination address, and no refusal appears for destinations the estate is meant to use."
+residual = "Traffic that matches nothing still passes: new or changed command and control, encoded content inside an allowed encrypted session, and transfers to destinations that look ordinary. Anyone who already controls a permitted destination or a permitted protocol keeps a way through."
+
+[platform.linux]
+measure = "Send the machine's outbound traffic through the inspected path instead of letting it leave directly, and point name resolution at the inspected resolver so that lookups for known-bad names are refused before a connection is made. Keep the local firewall limited to the ports a service actually needs."
+prereq = "The host must be able to reach the inspection path from wherever it runs, and its routing and resolver settings must be held in a central record so that one machine is not changed by hand."
+breaks = "A host that leaves the inspected path has no boundary filtering at all. Services that need an unusual destination or protocol fail for the people who need them until that destination is named, and resolution through the inspected resolver adds a step to every lookup."
+reversible = "yes"
+rollback = "Put the previous routing and resolver settings back from the central record; the host returns to its earlier path and the refusal history stays where it was."
+verify = "A connection attempt from the host to a known-bad address is refused and shows in the refusal log, and the list of connections the host makes contains only the destinations it is meant to use."
+residual = "Anything that leaves over a permitted destination, inside an encrypted session, or from a host that was never placed on the inspected path is not seen by the boundary."
+
+[platform.windows]
+measure = "Desktops and servers send their traffic out through the inspected path, and the local firewall keeps inbound reachability to what a service needs. Browsers and update traffic on the machine use the inspected resolver, so a lookup for a known-bad name is refused before any connection is attempted."
+prereq = "The machines are under central policy and the inspection path can be reached from the office network and from remote staff, including people working from shared or travelling addresses."
+breaks = "Software that talks to a destination the signature set refuses no longer works for the staff who need it. I do not know which specific products that would include. Remote staff on a shared address range may find sign-in and update traffic refused until a rule is tuned."
+reversible = "yes"
+rollback = "Return the machine to its earlier routing, resolver and firewall settings from the central record; the earlier path is restored and the refusal history is kept."
+verify = "A test connection from the machine to a known-bad address is refused and appears in the refusal log with the rule name and both addresses."
+residual = "Content inside an encrypted session to a permitted destination is not read, and a machine that never joins the inspected path — a borrowed one, or one used away from the network — is not covered at all."
+
+[platform.macos]
+measure = "Desktop traffic leaves through the inspected path and name resolution uses the inspected resolver, so a lookup for a known-bad name is refused before a connection is attempted. The local firewall keeps inbound reachability to what a service needs, and machines used away from the network are brought back onto the inspected path when they reconnect."
+prereq = "Machines are managed centrally and the inspection path is reachable from wherever the machine works; the local firewall settings must be held in that central record."
+breaks = "Applications that reach a destination the signature set refuses no longer work for the person who needs them. I do not know which applications those would be. Staff working from shared or travelling addresses may find some destinations refused until a rule is tuned."
+reversible = "yes"
+rollback = "Restore the earlier routing, resolver and firewall settings from the central record; the machine returns to its earlier path."
+verify = "A test connection to a known-bad address is refused and appears in the refusal log, and the machine's own connection list shows only intended destinations."
+residual = "Encrypted sessions to permitted destinations are not read, and a machine that works away from the inspected path is not covered while it is away."
+
+[platform.containers]
+measure = "Traffic from a workspace leaves through the node it runs on, so the node is placed on the inspected path and the boundary applies the same signature blocking to it. Where the platform can hold a narrow list of destinations per workspace, keep that list narrow and let the boundary do the rest."
+prereq = "The node must be able to reach the inspection path, and the destination list for each workspace must be held somewhere that is reviewed rather than set once at build time."
+breaks = "A workspace that needs a destination outside its list cannot reach it, which breaks builds and anything that calls out to a third party during a job. I do not know which workspaces that would affect in a given estate."
+reversible = "yes"
+rollback = "Widen the destination list again from the record that holds it, or return the node to its earlier path; the earlier reachability comes back."
+verify = "A connection from a workspace to a known-bad address is refused and appears in the refusal log with the node address as the source."
+residual = "Anything that leaves over a permitted destination, or from a node that was never placed on the inspected path, is not seen, and encrypted content inside a permitted session is not read."
+
+[platform.esxi]
+measure = "The management traffic of the hypervisor is the part that matters: keep it on a network that passes through the boundary inspection, refuse a direct exit from the management interface, and inspect guest traffic where it leaves the host network."
+prereq = "The management network must be reachable by the inspection path, and someone must hold the list of addresses the management interface is meant to talk to."
+breaks = "Management calls to a destination the signature set refuses no longer work, which can affect backup jobs, update checks and time sync if those destinations are caught. I do not know which destinations those would be in a given estate."
+reversible = "yes"
+rollback = "Return the management network to its earlier path and restore the earlier address list from the record that holds it."
+verify = "A connection attempt from the management interface to a known-bad address is refused and appears in the refusal log, and the interface still reaches the addresses it is meant to use."
+residual = "Guest traffic that leaves over a permitted destination is not read, and a compromise inside the host that talks only to permitted addresses is not seen by the boundary."
+
+[platform.iaas]
+measure = "In a hosted environment the equivalent is the inspection service in front of the workload subnets: place the workload address ranges behind it, refuse known-bad destinations there, and keep the management interface for the workload away from the public path."
+prereq = "The hosted network must be able to send its traffic through the inspection service, and the address ranges in use must be known and kept current as they change."
+breaks = "Workloads that call a destination the inspection refuses lose that call, which can affect third party integrations and anything that reaches out during a job. I do not know which integrations those would be."
+reversible = "yes"
+rollback = "Return the address ranges to their earlier path in the hosted network, or move the tuned rules back to alert-only; the earlier reachability comes back."
+verify = "A connection from a workload to a known-bad address is refused and appears in the refusal record for the inspection service."
+residual = "Traffic between workloads that never reaches the inspection service is not seen, and encrypted content inside a permitted session is not read."
+
+[platform."identity provider"]
+measure = "The service itself is reached over the internet and its own traffic is not something an administrator can inspect; what can be done is to place the servers that host or front the service on the inspected path, and to limit which addresses may reach the sign-in pages."
+prereq = "The servers must be able to sit on the inspected path, and the people who sign in must have a way to reach the service from shared or travelling addresses."
+breaks = "Sign-in attempts from an address the boundary refuses are turned away, which can lock out staff who work from shared ranges or who travel. I do not know which ranges those would be."
+reversible = "yes"
+rollback = "Widen the address list the boundary uses for the sign-in pages, or return the servers to their earlier path; the earlier reachability comes back."
+verify = "A sign-in attempt from a known-bad address is refused and appears in the refusal log, while normal sign-ins from the ranges in use still succeed."
+residual = "Valid credentials used from a permitted address still work, so an attacker who holds a password and sits on a permitted path is not stopped by this."
+
+[platform."office suite"]
+measure = "The suite has no boundary of its own, so the measure applies to the path its traffic takes: the machine it runs on sends its traffic through the inspected path and uses the inspected resolver. Content the suite brings in over the network is judged by the same signature blocking. Inspection inside a hosted service is not under an administrator's control."
+prereq = "The machines that run the suite must be on the inspected path, and the people using them must not have a way around it."
+breaks = "Plug-ins and documents that reach a destination the signature set refuses no longer work for the person who needs them. I do not know which plug-ins those would be. A link opened in a browser is judged the same way, so a legitimate link that resembles a known-bad one is refused."
+reversible = "yes"
+rollback = "Return the machine to its earlier routing and resolver settings from the central record; the earlier path comes back."
+verify = "A document that carries a link to a known-bad destination is refused when it is opened, and the refusal appears in the log for that machine."
+residual = "Content that arrives inside an encrypted session to a permitted destination is not read, and a hosted service that does the work server side is outside this path entirely."
+
+[platform.saas]
+measure = "Traffic to a hosted service leaves the network to the provider and is encrypted end to end, so the boundary can only judge addresses, ports and amounts. Keep the addresses the service uses current in the boundary list, refuse known-bad destinations on the way out, and accept that what happens inside the service is not visible."
+prereq = "The provider must publish the addresses the service uses, and those addresses must be kept current as they change."
+breaks = "A change to the addresses the service uses that is not picked up in time refuses legitimate traffic for everyone who needs the service. I do not know how often providers change them."
+reversible = "yes"
+rollback = "Correct the address list, or move the affected rules back to alert-only; the traffic passes again."
+verify = "A connection from the network to a known-bad destination is refused and appears in the refusal log, and connections to the service's current addresses succeed."
+residual = "Content inside the encrypted session is not read, so a transfer that looks like ordinary use of the service is not caught, and provider side controls are not under an administrator's control."

@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Traffic is filtered at every boundary so that only the flows a service needs can cross it: inbound to published services only from named address ranges, outbound only to named destinations and ports, and file sharing, remote administration and directory traffic kept inside the segment that needs it. Flood volume is dropped upstream before it reaches the service, and automated access to public forms is rate limited and checked."
+classes = ["network-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1498"
+part = "The part where flood volume exceeds what the targeted connection can carry and traffic has to be intercepted upstream, or filtered on premises by source address, port or transport protocol."
+
+[[stops]]
+technique = "T1498.001"
+part = "The direct flood arriving at the targeted connection; filtering upstream by the hosting provider or a specialist service, and on premises by source address, port or protocol, drops it before it consumes the link."
+
+[[stops]]
+technique = "T1498.002"
+part = "The reflection part, where replies from third parties are aimed at the target; blocking the transport protocols and source behaviour that carry those replies at the boundary reduces what arrives."
+
+[[stops]]
+technique = "T1499"
+part = "The part where the service or the connection is exhausted; upstream filtering and boundary filtering by source address, port or protocol keep the flood away from the service."
+
+[[stops]]
+technique = "T1499.001"
+part = "The operating system exhaustion path; boundary filtering by source address, port or protocol limits the connection and request rate that reaches the host."
+
+[[stops]]
+technique = "T1499.002"
+part = "The service exhaustion path; filtering by source address, port or protocol at the boundary limits how many requests reach one service at a time."
+
+[[stops]]
+technique = "T1557.003"
+part = "The part where an untrusted machine answers address assignments; filtering that traffic to and from unknown servers, with snooping and port security on access switches, keeps the false answers out."
+
+[[stops]]
+technique = "T1048"
+part = "The part where data leaves over a protocol other than the expected one; egress limited to named destinations and ports, with a small number of resolvers, closes the side channels that were never meant to leave."
+
+[[stops]]
+technique = "T1187"
+part = "The part where a host is made to authenticate to an outside system; outbound file sharing and web-based file access traffic is stopped at the boundary, so the credential is not offered outward."
+
+[[stops]]
+technique = "T1190"
+part = "The stage after a public-facing service has been exploited, where the host calls back to attacker-controlled infrastructure; limiting outbound from that server blocks the follow-on connection."
+
+[[stops]]
+technique = "T1696"
+part = "The automated access path; a filtering layer in front of public resources applies rate limits, reputation and request characteristics so automated traffic is challenged or refused."
+
+[[stops]]
+technique = "T1696.001"
+part = "The part where activity that passed a challenge is treated as human; filtering continues afterwards using request rate, session characteristics, token reuse, source reputation and behaviour."
+
+[platform."network devices"]
+measure = "On the boundary filter and the core switch, rules are written so that only named address ranges may reach published services, outbound flows are limited to named destinations and ports, and file sharing, remote administration and directory traffic are stopped between segments. On access switches, address assignment snooping and port security are switched on so that only the port where the legitimate server sits may answer address requests. Flood filtering is arranged with the upstream provider."
+prereq = "A current map of which flows are needed, a named list of administration ranges and destinations, and a saved copy of the existing rule set before anything is changed."
+breaks = "Hosts that relied on a flat network can no longer reach file shares, printers or management interfaces on other segments. Outbound access to destinations that were never named stops for everyone on the filtered segments, including staff working from unusual locations. New services need a rule before they can be reached."
+reversible = "yes"
+rollback = "The rule set is kept as a saved copy; the earlier copy is loaded back, or a single rule is deleted and the change is logged and checked straight away."
+verify = "A connection attempt from an address outside the named ranges to a published service is refused and logged, while a connection from inside the range succeeds. A host on a filtered segment cannot reach another segment's file sharing port. The switch shows only the expected port answering address requests."
+residual = "Traffic that leaves over an allowed destination, over web ports through a permitted proxy, or inside an allowed segment is still seen. Someone already inside an allowed range keeps the reachability that range has. A flood arriving inside an allowed flow or over an allowed protocol still gets through."
+
+[platform."linux"]
+measure = "On each server the host filter is set to a default of refusing everything that is not named: inbound only to the ports the service listens on and only from named address ranges, outbound only to the destinations and ports the service actually uses. Management access is limited to a named administration segment. Where a host sits behind a network filter, the same intent is written there as well."
+prereq = "The list of ports each service listens on, the destinations it needs to reach, and the administration ranges are known and agreed before the default is changed."
+breaks = "Administration from addresses that were not named loses its session. Build and update steps that reach sources which were not named stop until those destinations are named. Helper scripts and workloads that made unexpected outbound connections fail."
+reversible = "yes"
+rollback = "The earlier rule set is kept as a saved copy and loaded back; a single rule is deleted one at a time, each change is logged, and reachability is checked straight after."
+verify = "From an address outside the named ranges a connection to the service port is refused; from inside it completes. From the host, a connection to a destination that was not named fails at once."
+residual = "Anything the host is permitted to reach outbound can still be used to send data out or to receive instructions. An attacker on an allowed address keeps full reachability. Local filtering does not absorb a flood."
+
+[platform.windows]
+measure = "Host filtering policy on Windows machines is set so that inbound is refused except for named ports from named address ranges, and outbound file sharing and web-based file access traffic is stopped from leaving the network. Workstations get no inbound peer-to-peer sharing at all; servers only answer from named ranges. The same intent is mirrored on the boundary so that a machine away from the site is still covered."
+prereq = "Machine groups are known, the services that must accept inbound are listed, and a saved copy of the current policy exists before the new policy is applied."
+breaks = "Peer-to-peer sharing between workstations stops, including machine-to-machine printer sharing and applications that relied on direct file access between machines. Remote administration from unnamed addresses stops. Some installers and line-of-business tools that reach unnamed addresses fail until those are named."
+reversible = "yes"
+rollback = "The policy is held in a saved copy; the earlier copy is applied again, or the single rule that caused the problem is deleted and the machine is refreshed from policy."
+verify = "From a workstation, a connection to another workstation's file sharing port fails, while a connection to a named server still works. Outbound attempts to an external file sharing address fail immediately."
+residual = "Permitted outbound destinations can still carry data out or receive instructions. Compromised accounts on allowed servers keep their reachability. Filtering does not stop a flood arriving over an allowed port."
+
+[platform.esxi]
+measure = "The management interface of each hypervisor is placed on a network that only named administration hosts can reach, and outbound traffic from that interface is limited to the update and time sources that are named. Guest traffic stays on its own networks with a filter between them, so a compromised guest cannot reach the management interface or another guest's network."
+prereq = "The management network is separated from guest networks, the administration range is named, and the current filter configuration is saved before it is changed."
+breaks = "Administration from addresses outside the named range stops, including temporary access from a laptop or from a partner. Guests that were expected to reach the management interface for backups or cloning lose that path until it is named. Outbound update checks fail until the source is named."
+reversible = "yes"
+rollback = "The filter rules are held as a saved set and the earlier set is loaded back; a single rule is deleted and the change is logged."
+verify = "From an unnamed address the management interface does not answer at all; from the named range it answers. A guest on one network cannot reach a guest on another without passing the filter."
+residual = "Traffic that leaves through a permitted path, or through a guest that has a permitted route, is still seen. Someone on the named administration range keeps full management reachability. Guest-to-guest traffic inside one network is not filtered by this."
+
+[platform.iaas]
+measure = "In the cloud account, the filter attached to each network interface refuses inbound except for published ports from named address ranges, and outbound is limited to the destinations the workload needs. Public services sit behind a filtering layer that absorbs floods before they reach the address. Access to management endpoints is limited by address condition where the service supports it."
+prereq = "The workloads, their published ports and their outbound destinations are listed, and the current rule set is exported and kept before it is changed."
+breaks = "Workloads that were reachable from anywhere stop answering everyone else, including partners and staff on changing addresses. Outbound calls to destinations that were not named fail, which breaks integrations built without a fixed destination. Management access from an unnamed address stops."
+reversible = "yes"
+rollback = "The exported rule set is applied again, or a single rule is deleted; changes are prepared on a copy first and applied once they have been checked."
+verify = "A connection from outside the named ranges to a published port is refused or times out, while from inside it completes. A workload attempt to an unnamed external destination fails."
+residual = "Anything reachable through a permitted outbound destination can still be used. An attacker holding credentials and connecting from a permitted range keeps access. A flood arriving inside permitted traffic still reaches the service."
+
+[platform.containers]
+measure = "Each container network is given a default of refusing traffic that is not named: inbound only on the ports the service publishes and only from the networks that call it, outbound only to the addresses and ports it needs. Traffic between workloads is filtered so that only the pairs that need to talk may do so. Name resolution is pointed at a small number of resolvers that are permitted to leave."
+prereq = "The call pairs between workloads and their outbound destinations are known, and the current policy set is saved before the default is changed."
+breaks = "Workloads that reached out to unnamed addresses fail, including update checks, telemetry and third-party calls. Batch jobs that connect to databases they were not paired with stop. Local development that relied on unrestricted outbound stops until the destination is named."
+reversible = "yes"
+rollback = "The policy set is kept as a saved copy and the earlier copy is applied; a single rule is deleted and the workload is checked straight after."
+verify = "A container that tries to reach an unnamed address gets no answer, while the paired workloads still connect. A connection from a network that was not named to a published port is refused."
+residual = "Permitted outbound destinations can still be used to send data out or to receive instructions. A compromised container keeps whatever its permitted destinations give it. Filtering does not absorb a flood."
+
+[platform.macos]
+measure = "Endpoint filtering on managed machines refuses inbound connections except for named services from named ranges, and stops outbound file sharing and remote administration traffic from leaving. Outbound is limited to named destinations for machines in sensitive groups. The same intent is written on the network filter so that machines away from the site are still covered."
+prereq = "The managed machine groups, the services that must accept inbound and the destinations they need are listed, and the current filtering profile is saved."
+breaks = "File sharing between machines on the same local network stops, including printer sharing and screen sharing between colleagues. Staff who connected in from unnamed addresses lose access. Applications that reach unnamed destinations fail until those are named."
+reversible = "yes"
+rollback = "The filtering profile is held in a saved copy; the earlier copy is applied again, or the single rule is deleted and the machine is checked."
+verify = "From another machine on the same network the file sharing port does not answer, while the named service still does. An outbound attempt to an unnamed external address fails."
+residual = "Permitted outbound destinations can still carry data out. A compromised machine keeps the reachability of its permitted destinations. Local filtering does not stop a flood."
+
+[platform.saas]
+measure = "Access to the service is limited by network location: the administrative console and sensitive applications only answer from named address ranges, and connections from anywhere else are refused. Outbound from the service to third parties is limited to named destinations. A filtering layer in front of public forms and sign-in pages applies rate limits and bot checks based on request characteristics and reputation."
+prereq = "The ranges that legitimately reach the console are known, and the current location conditions are saved before they are changed."
+breaks = "Staff working from home, from a partner site or on a changing address lose console access until their range is named or another path is provided. Integrations that call the service from an unnamed address fail. Automated clients that do not present expected characteristics are challenged or rate limited."
+reversible = "yes"
+rollback = "The location conditions are held as a saved set; the earlier set is applied again, or the single condition is deleted and access is tried from an unnamed range."
+verify = "A sign-in attempt to the console from an unnamed range is refused; from a named range it reaches the normal check. Requests that fail the bot check are rate limited rather than served."
+residual = "A stolen credential used from a permitted range still works. Traffic that leaves over a permitted integration is still seen. A flood arriving inside permitted traffic still reaches the service."
+
+[platform."identity provider"]
+measure = "The administrative console of the service answers only from named address ranges; connections from anywhere else are refused before the sign-in page appears. Outbound from the service is limited to the named partner and directory endpoints it must talk to. Public sign-in sits behind a filtering layer that applies rate limits and refuses addresses already known for abuse."
+prereq = "The ranges that legitimately reach the console are agreed with the people who administer it, and the current conditions are saved before they are changed."
+breaks = "Administrators working from an unnamed range, from a hotel or on a changing address cannot reach the console until their range is named or another path is provided. Federation with a partner whose address changes stops until the new address is named."
+reversible = "yes"
+rollback = "The conditions are kept as a saved set; the earlier set is applied again, or the single condition is deleted and a sign-in from an unnamed range is tried."
+verify = "A connection from an unnamed range never reaches the console sign-in page; from a named range it does. Outbound attempts to an unnamed partner endpoint fail."
+residual = "A stolen credential used from a permitted range still works. Sign-in from permitted ranges is still exposed to guessing if no other control is present. A flood inside permitted traffic still reaches the service."
+
+[platform."office suite"]
+measure = "The office application is set so that it does not load content from external addresses on its own and so that it only talks to the document, mail and update locations that are named. Outbound from the desktop is limited by the host filter to those locations, which covers the office application as well. Embedded links in received documents are not followed automatically."
+prereq = "The document, mail and update locations that are needed are known, and the current application policy is saved before it is changed."
+breaks = "Documents that load live content from the internet show placeholders instead of updated data. Content that used to appear as soon as a received document was opened now has to be saved first. Automatic update of the application fails until its source is named."
+reversible = "yes"
+rollback = "The setting is held as a saved policy copy; the earlier copy is applied again, or the single setting is returned to its previous value and one document is opened to check."
+verify = "A document containing an external content reference shows a placeholder and makes no outbound connection; no such connection appears in the network log."
+residual = "A person who is asked to enable content can still do so. Anything the application is permitted to reach can still be used to send data out. Filtering does not stop a flood."

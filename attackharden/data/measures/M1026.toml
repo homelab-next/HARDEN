@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Privileged access is kept apart from everyday access: administrative work happens from named accounts never used for mail or browsing, shared and default privileged logins are gone, secrets live in a vault and change after use, administrative rights are handed over for a limited time after approval, and every privileged session is recorded. A stolen everyday credential then carries no administrative reach, and privileged actions can be tied to a person."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1556"
+part = "The part where an adversary changes authentication so that privileged credentials can be obtained: shared and default privileged logins are gone, privileged accounts are named and kept apart from everyday logins, and changes to authentication settings are limited to a few people and recorded."
+
+[[stops]]
+technique = "T1556.001"
+part = "The part where authentication on domain controllers is modified: changes to authentication settings and to privileged group membership are limited to a few named people, and every change is recorded and reviewed."
+
+[[stops]]
+technique = "T1556.005"
+part = "Privileged account passwords are held in a vault and rotated after use, and reversible password encryption is enabled only where a specific legacy need exists, so a recovered plaintext password is short-lived and covers few accounts."
+
+[[stops]]
+technique = "T1078"
+part = "The part where valid accounts are used from outside: privileged accounts are named, separated, protected by a second factor, time-limited and logged, so a stolen everyday credential carries no administrative reach."
+
+[[stops]]
+technique = "T1078.002"
+part = "The part where domain accounts sit in local administrator groups on many machines with the same password: domain administrative accounts are kept out of local groups, credential overlap between machines is avoided, and administrative tiers are kept separate."
+
+[[stops]]
+technique = "T1078.003"
+part = "The part where local accounts are reused across machines: each host holds a unique local administrator secret that changes after use, and local administrative accounts are not used for everyday work."
+
+[[stops]]
+technique = "T1078.004"
+part = "The part where wide cloud roles are held permanently by accounts that also do everyday work: the widest roles are held by named cloud-only accounts with a second factor and an end time, and role use is reviewed."
+
+[[stops]]
+technique = "T1003"
+part = "The part where credentials are scraped from memory or dumped from a machine: fewer people hold rights on a given host, the same secret is not repeated between hosts, and administrative sessions are kept apart from everyday ones."
+
+[[stops]]
+technique = "T1134"
+part = "The part where a user can make or replace a token: the right to hold a token object and to replace a process-level token is limited to system and service accounts, and administrative work begins from a session that holds no administrative token."
+
+[[stops]]
+technique = "T1134.001"
+part = "Limiting the right to create token objects and to replace process-level tokens to system and service accounts, and having administrators work from a standard session, leaves fewer privileged tokens to duplicate and less to gain from impersonating one."
+
+[[stops]]
+technique = "T1134.002"
+part = "The part where a process is started with a token that belongs to someone else: only system and service accounts may hold or replace such a token, and administrators work from a session that holds no administrative token."
+
+[[stops]]
+technique = "T1134.003"
+part = "The rights to make a token object and to replace a process token stay with system and service accounts, and administrative work runs in its own session. That narrows what a made token is worth; valid credentials can still open a new logon session."
+
+[platform.windows]
+measure = "Administrative work is done from named accounts that are never used for mail or browsing; those accounts sit in a group that may only log on to administrative machines, and a vault holds a unique local administrator password per machine that changes after each use. Policy settings limit who may hold a token object and who may replace a process-level token to system and service accounts. Administrative rights are handed over for a limited time after approval, and every privileged logon is recorded and sent to central logging."
+prereq = "A working policy channel to every host, a vault that staff can reach, and a list of the people who genuinely need administrative rights."
+breaks = "Anyone who kept a shared local password in a script or in a bookmark stops working; installers and service scripts that expect to run as the logged-on administrator fail until they are reworked; remote tools that cached one password for many machines lose access."
+reversible = "yes"
+rollback = "The policy settings go back to their earlier values, the vault stops handing out passwords for the affected machines, and the old group membership is put back after each change is checked."
+verify = "A normal logon shows no administrative token; the local administrator name and password differ per machine and change after use; a logon attempt with an administrative account on an ordinary desktop is refused and recorded."
+residual = "Someone who already holds an administrative session, or who abuses a service account or a flaw in the system, still has full control of that machine; the measure narrows reach, it does not undo a stolen administrative session."
+
+[platform.linux]
+measure = "Root login over the network is refused; administration happens through named personal accounts that gain higher rights for one command at a time through a recorded delegation file, with a per-host secret kept in a vault. Mandatory access control confines services to their own files, and privileged sessions are written to central logging."
+prereq = "Every host reaches the central logging collector, the delegation file is deployed to all hosts, and each administrator has a personal account."
+breaks = "Scripts that assume a shared root password or an unattended root session fail; batch jobs that ran as root must be rewritten to run as a service account with only the rights they need; people who used one shared login lose that convenience."
+reversible = "yes"
+rollback = "The delegation entries are taken back out, network root login returns to its earlier setting, and the vault entry for the host is restored; each host is checked afterwards."
+verify = "A direct root login over the network is refused and recorded; each administrative action shows a personal name in the log; no two hosts hold the same local secret."
+residual = "A kernel flaw, a writable service definition or a stolen personal credential still gives root on that host; delegation limits who may act, not what a held credential can do."
+
+[platform.macos]
+measure = "Administrative work uses named personal accounts; the built-in first account stays unused and its secret is held by no one; local administration is limited to a small named group; time-limited administrative rights come from the directory after approval; sessions are recorded centrally."
+prereq = "Devices are managed by the directory, reach the central logging collector, and each administrator has a personal account."
+breaks = "Imaging and first-boot scripts that used the built-in first account stop working; software that writes to protected locations asks for approval each time; people used to one shared administrative login must use their own."
+reversible = "yes"
+rollback = "The named group returns to its earlier membership, the first account is used again with a new secret held in the vault, and directory-sourced administration goes back to the previous setting."
+verify = "An everyday logon shows no administrative rights; the first account cannot be used; each administrative action names a person in the central log."
+residual = "A local flaw, a stolen personal credential, or software running inside the person's own session still gives an attacker that machine's rights."
+
+[platform."identity provider"]
+measure = "Every administrative role in the directory and in the cloud control plane is held by a named cloud-only account that is separate from mail accounts, protected by a second factor, and handed over for a limited time after approval instead of being held permanently. The number of people holding the widest roles is kept as small as the on-call rota needs, and every role activation is written to central logging and reviewed."
+prereq = "A second factor that staff carry, a way to hand over role membership for a limited time, and a current list of who holds each role."
+breaks = "Anyone who relied on a permanent wide role loses it and must ask for a short one; long unattended jobs that used a role-bound credential fail until they use a managed identity or a secret from the vault; work that needs a role now waits for approval."
+reversible = "yes"
+rollback = "Role membership goes back to permanent for the accounts that need it, the second factor requirement is lifted for those accounts only, and the change is written down."
+verify = "A role list shows only named cloud-only accounts in the widest roles, each with an end time; signing in with one asks for a second factor; activations appear in the central log with a person's name."
+residual = "Someone who already holds an active role, or an application with wide directory rights, can still do damage inside that scope; the measure narrows who holds roles, not what a held role can do."
+
+[platform.iaas]
+measure = "Console root and default administrative logins are replaced by named identities from the directory, control-plane access is limited to a small set of roles with an end time, machine secrets live in a vault and rotate, and every control-plane action is written to a log that staff cannot edit."
+prereq = "The identity service is trusted for console login, a vault holds machine secrets, and the organisation knows which roles reach the infrastructure."
+breaks = "Old access keys that scripts still hold stop working; break-glass console logins become rare and slower to reach; automation that used one wide identity must move to a managed identity or a secret from the vault."
+reversible = "yes"
+rollback = "The earlier identities and their rights are put back one at a time, each change is checked against the log, and the vault entry for the old secret is restored."
+verify = "No shared or default console login exists; each infrastructure action in the log names a person; role use expires and must be asked for again."
+residual = "Anyone holding an active infrastructure role can still change or destroy resources inside that role's scope; a secret taken during a session still works until it rotates."
+
+[platform.containers]
+measure = "Workloads run as a non-privileged user, the runtime refuses containers that run with higher rights or with host-level mounts, a short list of workloads is excepted and each has a named owner, image build and deploy rights sit with named people only, and runtime logs go to central logging."
+prereq = "The runtime supports dropping higher rights and refusing privileged workloads, and the platform team keeps a list of the few workloads that need them."
+breaks = "Workloads that wrote inside the container filesystem, used host mounts or needed raw device access fail until they are rebuilt; debugging tools that expected a privileged container no longer start."
+reversible = "yes"
+rollback = "The privilege setting for a workload returns to its earlier value one workload at a time, with a check that the workload still behaves."
+verify = "The runtime refuses a privileged workload; processes inside a container show a non-zero user with no higher rights; the short exception list has a named owner for each entry."
+residual = "A flaw in the shared kernel, a secret baked into an image, or a compromised build path still gives a way in; the setting limits reach inside the host, not inside the workload."
+
+[platform.esxi]
+measure = "The shared root login is not used for daily work: administrators sign in with named directory accounts, the root account is reserved for emergencies with its secret in a vault and changed after each use, lockout and permission settings are pushed to every host, and host log traffic goes to central logging."
+prereq = "The hosts trust the directory for authentication, the vault holds one secret per host, and a change channel reaches every host."
+breaks = "Scripts and backup jobs that used the shared root login fail until they get their own named account; emergency access is slower because the secret must be fetched from the vault."
+reversible = "yes"
+rollback = "The host returns to its earlier permission setting, the block on root login for that host is lifted, and the change is written down and checked."
+verify = "Host logs show named accounts for administrative actions; the root secret differs per host and changes after use; a root login without the vault secret is refused."
+residual = "Someone holding the vault secret for a host still has full control of it; a hypervisor flaw or a stolen administrative session is not covered."
+
+[platform."network devices"]
+measure = "Default and shared administrative logins are replaced by named accounts authenticated against a central directory, access to the management plane is limited to named people and to a management network, a second factor is required for configuration changes, and every change is written to central logging."
+prereq = "The devices can authenticate against the directory, a management network exists, and each administrator has a personal account."
+breaks = "Automation that logged in with one shared account fails until it has a named account or a device-local secret; console recovery is slower because the secret sits in the vault; some older devices cannot do a second factor and stay on passwords."
+reversible = "yes"
+rollback = "The earlier local account list is put back, directory authentication returns to the previous server group, and the change is checked by logging in with the old account."
+verify = "A login with the old shared account is refused; configuration changes in the log carry a personal name; the management interface answers only from the management network."
+residual = "Someone with a valid named account can still reconfigure the device; a firmware flaw or an exposed management interface is not covered."
+
+[platform.saas]
+measure = "Administrative roles inside the service are held by named accounts only, each protected by a second factor, with a small number of people holding the widest role and time-limited activation for the rest; guest and external sharing is limited, and the service's own audit log is forwarded to central logging."
+prereq = "The service supports a second factor and an audit log feed, and the organisation knows which roles reach data or billing."
+breaks = "People who shared one administrative login lose it and must wait for a named role; integrations that used a wide role stop until they use a service identity with a narrower role; waiting for approval slows incident response."
+reversible = "yes"
+rollback = "The earlier role membership is put back for the accounts that need it, the second factor requirement is lifted for those accounts only, and the change is recorded."
+verify = "The role list shows named accounts only in wide roles, each activation has an end time, and a sign-in with an administrative role asks for a second factor."
+residual = "An attacker holding a valid session or an application token with a wide role still acts inside that role; the measure narrows who holds roles, not what the role can reach."
+
+[platform."office suite"]
+measure = "Administrative roles in the office suite are held by named accounts that are separate from everyday mail accounts, each protected by a second factor, and the number of people holding the widest role is kept small. I do not know of a stronger control that fits this platform."
+prereq = "The suite supports separate administrative roles and a second factor; I do not know what else is needed."
+breaks = "People who used one shared administrative login lose it; I do not know of anything else that stops working."
+reversible = "yes"
+rollback = "Role membership returns to what it was and the second factor requirement is lifted for those accounts only."
+verify = "The role list shows named accounts only, and a sign-in with an administrative role asks for a second factor."
+residual = "I do not know what remains possible on that platform; a held administrative role can still change settings and data inside its scope."

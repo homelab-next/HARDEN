@@ -1,0 +1,80 @@
+author = "qwen4-35b"
+summary = "Keeps credential material away from processes and people that have no need for it: the local account database and the secret stores are readable only by a small named set of administrators, secrets held by the logon service are isolated from ordinary processes, cached logon material is limited, device configurations hold secrets in encrypted form, and reads of these stores are watched for. It raises the cost of collecting passwords, hashes, tickets and keys; it does not cover someone who already holds the account that owns the secret."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1003"
+part = "Reading of local account secrets from the account database and of secrets held by the logon service, on machines where the isolation setting and the cache limit are in place."
+
+[[stops]]
+technique = "T1003.001"
+part = "Reading of the logon service's process memory by an ordinary administrative process; the isolated region is not readable from outside it."
+
+[[stops]]
+technique = "T1547.008"
+part = "With the isolation setting on, the logon service's secrets sit in a separate protected area, so a driver added to the logon service has less to reach; it does not stop a driver being added for persistence."
+
+[[stops]]
+technique = "T1601"
+part = "Encrypted local passwords mean a modified or replaced image does not hand over usable account secrets; it does nothing to stop the image itself from being changed."
+
+[[stops]]
+technique = "T1601.001"
+part = "Encrypted local passwords limit what a patched image exposes, but they do not prevent the image from being patched."
+
+[[stops]]
+technique = "T1601.002"
+part = "Encrypted local passwords mean an older image brought back onto the device does not reveal usable account secrets; it does not stop the downgrade itself."
+
+[[stops]]
+technique = "T1599"
+part = "Encrypting local passwords on network devices makes it harder for an adversary to obtain credentials needed to compromise a device and bridge network boundaries."
+
+[[stops]]
+technique = "T1599.001"
+part = "Encrypting local passwords on network devices makes it harder for an adversary to obtain credentials needed to compromise a device and bridge network boundaries."
+
+[[stops]]
+technique = "T1558"
+part = "SELinux labels on ticket caches and keyrings prevent processes running under other labels or accounts from reading them, limiting ticket theft."
+
+[[stops]]
+technique = "T1558.005"
+part = "SELinux labels on ticket caches and keyrings prevent processes running under other labels or accounts from reading them, limiting ticket theft."
+
+[platform.windows]
+measure = "Turn on virtualization-based isolation of the logon service so that its secrets sit in a region no ordinary process can read; keep the local account database and its files readable only by a small named set of administrators; limit how many earlier logons keep a cached copy on the machine; require a signed boot chain and memory protections such as execution prevention and randomised memory layout; and watch for processes that open handles into the logon service or read the account database in bulk."
+prereq = "Hardware and firmware that support virtualization-based isolation, a machine that can be rebooted under management, and a small test group before a wider rollout."
+breaks = "Software that injects into or loads a driver into the logon service, older helpers that read secrets from that process, sign-in helpers that rely on a cached copy, and anyone who logs on while the network is unreachable and has no cached copy."
+reversible = "yes"
+rollback = "Set the isolation setting back to its earlier value, restore the earlier cache limit, and reboot; the machine then behaves as it did before."
+verify = "The isolation state is reported as running on the endpoint, and a test read of the logon service's memory by an ordinary administrative process is refused and the refusal is recorded."
+residual = "Someone with kernel-level control, physical access, or a signed driver can still take secrets; secrets held by other processes, and tickets already issued to a session, remain readable by whoever owns that session."
+
+[platform.linux]
+measure = "Label the ticket caches, keyring files and stored secret files so that only the owning account and named administrative roles may read them; define which process types may open them; keep caches off shared filesystems; limit who may take the root-equivalent role; and watch for bulk reads of those files by processes that do not normally touch them."
+prereq = "A kernel with a mandatory access control framework available, a permissive trial period first so that mislabeled files can be found, and a list of the services that legitimately read credential files."
+breaks = "Scripts and backup jobs that read another account's ticket cache or keyring, tools that expect to open credential files across accounts, and shared service accounts whose caches were read by several parties."
+reversible = "yes"
+rollback = "Return the labels and process types to their earlier values and put the affected services back into the trial mode used before the change."
+verify = "A process running under a label that does not own a credential file is refused when it tries to read that file, and the refusal shows up in the kernel audit records."
+residual = "A process running as the owning user can still read its own cache; anything that captures keystrokes, a session left unlocked, or a copy of a secret file taken before the labels were applied still works."
+
+[platform.macos]
+measure = "Keep the login secret store and the account's secret files owned by that account alone and unreadable to other accounts; require a signed boot chain and memory protections; require full-volume encryption with the recovery held by a named person; keep secret stores off shared folders; and refuse cleartext authentication protocols on management paths."
+prereq = "Encryption already in place with the recovery held by a named person, a management channel that can push the settings, and a way to test on one machine first."
+breaks = "Tools that open another account's secret store, migration helpers that copy secret items between accounts, and automation that expects to unlock a store without a passphrase."
+reversible = "yes"
+rollback = "Put the earlier owner and permissions back on the secret stores and return the boot chain and encryption settings to their earlier values."
+verify = "An attempt by a process running as another account to open the login secret store is refused, and the store's owner is the account itself."
+residual = "A process running as the owning user, or one that gets the user to unlock the store, still gets the items; secrets typed into a session can still be captured."
+
+[platform."network devices"]
+measure = "Store local account secrets in encrypted form rather than in cleartext in the device configuration; keep the configuration readable only by named management roles and never across an unencrypted management path; limit which roles may read the secret section; and watch for reads of the configuration by accounts that do not normally read it."
+prereq = "A device software version that supports encrypted secret storage, a maintenance window, and a known-good copy of the configuration kept apart from the device."
+breaks = "Management tools and backup jobs that parse the configuration expecting cleartext secrets, and anyone who reads a stored password in order to reuse it on another device."
+reversible = "yes"
+rollback = "Load the configuration copy taken before the change during a maintenance window; the device then returns to its earlier secret storage setting."
+verify = "The stored configuration shows the secret section in encrypted form, and a management session that lacks the secret-reading role cannot see it."
+residual = "Secrets that were already in cleartext and were copied out before the change remain known; a management role that can read the secret section, or physical access to the device, still exposes them."

@@ -1,0 +1,86 @@
+author = "qwen4-35b"
+summary = "Windows privilege separation is enforced so that everyday work runs without administrative rights and any change to the operating system, to shared services, or to machine-wide settings needs a separate confirmation with credentials from someone entitled to give them. The confirmation dialog stays on a separate protected screen, silent approval is limited to signed and verified binaries, and the same restrictions apply to local identities used over the network, so a standard process cannot quietly gain higher privilege and attempts are recorded."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1574"
+part = "A hijacked lookup runs the attacker's code with the rights of the program that was started. The confirmation prompt does not stop the hijack; it only keeps an ordinary session from silently gaining an administrator's rights that way."
+
+[[stops]]
+technique = "T1574.005"
+part = "The swap itself still works where file permissions are weak. Requiring credentials for an installation means a person sees the prompt before the swapped file runs as administrator, and the attempt is recorded."
+
+[[stops]]
+technique = "T1574.010"
+part = "Little: a service whose file can be replaced runs the new code at its next start, whatever the confirmation prompt is set to. The prompt only stands in the way when an ordinary session wants to change or restart the service itself."
+
+[[stops]]
+technique = "T1550.002"
+part = "Reuse of a local identity's credential material over the network, where the remote session would otherwise receive an unfiltered token carrying full privilege; applying the same elevation restrictions to network logons of local identities takes that away."
+
+[[stops]]
+technique = "T1548"
+part = "Abuse of the built-in separation mechanism itself, including the known workarounds that get past the confirmation step; the highest enforcement level plus closing the file and search-order weaknesses those workarounds depend on."
+
+[[stops]]
+technique = "T1548.002"
+part = "A process that already holds higher privilege can make changes without showing a prompt; keeping UAC at the highest enforcement level and closing the file and search-order weaknesses those workarounds rely on makes such bypasses harder, though they still exist."
+
+[[stops]]
+technique = "T1546.011"
+part = "Loading a compatibility shim to redirect program execution, which normally happens without any notice; the always-notify level makes every request for higher privilege visible to the person at the console."
+
+[platform.windows]
+measure = "Enforce the separation between everyday work and higher privilege on every Windows host: the setting that makes everyone holding administrative rights work in approval mode is on, the confirmation level is the highest so that every request for higher privilege shows a dialog, the built-in administrative identity is also subject to approval mode, the dialog appears on a separate protected screen, silent approval is limited to signed and verified binaries, and the same restrictions apply to local identities on network logons. Values come from the central policy point."
+prereq = "Administrators hold a separate everyday identity without administrative rights, plus a second identity or a credential holder for the rare moments when a change needs higher privilege. A central policy point exists, hosts are Windows versions that support the setting, and a change window is agreed with whoever maintains software deployment."
+breaks = "Scripts and installers that assume a full administrative token meet the dialog and may fail or wait for input when nobody is at the console. Scheduled jobs running under an administrative identity can stop. The built-in administrative identity loses its silent path. Installers that write to protected locations ask more often."
+reversible = "yes"
+rollback = "Each value is recorded before the change, so the prior state can be restored through the same central policy point; after a restart the old behaviour returns. Where a host was changed by hand, the recorded value is written back."
+verify = "On a host the values read back as intended: approval mode for everyone holding administrative rights, highest confirmation level, dialog on a protected screen, silent approval only for signed and verified binaries, network-logon restriction present. A test change to a protected location from a standard identity shows a dialog and lands in the security log as a process start event, identifier 4688."
+residual = "Workarounds that use a process which already holds higher privilege, or that write to a location a standard identity can modify, still exist on many hosts; the measure raises the cost without removing them. Someone at the console who knows the credential holder's password can still confirm a change. Code already running under an administrative token is unaffected."
+
+[platform.macos]
+measure = "macOS has no direct equivalent of this control. The comparable measure is to keep the number of people in the administrative group small, require a name and password for system-wide changes through the built-in authorisation dialog, and keep the console locked when nobody is using it so that the dialog cannot be answered from an unattended screen."
+prereq = "A directory or local identity store where group membership is managed, an inventory of who currently holds administrative rights on each machine, and agreement on who may answer an authorisation dialog."
+breaks = "People who type an administrator name and password for routine updates lose the habit of doing it silently; helpdesk staff cannot make system-wide changes without a credential holder present, and unattended maintenance windows need a plan."
+reversible = "yes"
+rollback = "The membership list of the administrative group is recorded before the change, so the previous list can be restored exactly."
+verify = "The membership list matches the recorded set, and a system-wide change from a standard identity brings up an authorisation dialog that needs a name and password."
+residual = "Applications that a standard identity can write to may still be replaced, and a process that already runs with higher privilege keeps it. Known workarounds for the authorisation dialog exist on some versions; I do not know of a complete list."
+
+[platform.linux]
+measure = "Linux has no direct equivalent of this control. The comparable measure is to keep the number of identities with full administrative rights small, delegate single commands through the privilege delegation mechanism with per-person rules, and require a password at the point of delegation."
+prereq = "A central identity store, a way to distribute the delegation rules to each host, and an inventory of who currently needs the ability to make system-wide changes."
+breaks = "Administrators lose the habit of a permanently privileged shell; routine maintenance now goes through named commands, and scripts written for a permanently privileged session stop working. Software that expects to write to system locations from a normal session will fail."
+reversible = "yes"
+rollback = "The delegation rules and the membership of the privileged group are recorded before the change, so both can be restored exactly."
+verify = "The delegation rules on a host match the recorded set, and a system-wide change from a standard identity is refused unless a password is supplied at the point of delegation."
+residual = "Anyone holding the credential of a privileged identity can still make changes, and a process that starts with full privilege keeps it. Weaknesses in the kernel and in drivers sit outside this control."
+
+[platform.iaas]
+measure = "In cloud infrastructure the equivalent is that no day-to-day identity holds standing authority over the estate. Privileged operations go through a short-lived role that a named person assumes, every assumption is recorded with a time and an identity, and the number of identities able to assume it stays small. Console and automation credentials are kept separate from everyday ones."
+prereq = "An inventory of the identities and roles that currently hold administrative rights over the estate, and a record of every assumption of a privileged role."
+breaks = "Automation that used a long-lived privileged credential stops working until it is given a narrower identity; people who used a shared administrative login must assume a role each time, which is one more step in routine work."
+reversible = "yes"
+rollback = "The role definitions and the membership lists are recorded before the change, so the earlier state can be restored and automation returned to its previous credential."
+verify = "A review shows that day-to-day identities hold no standing authority over the estate, that every assumption of a privileged role is recorded, and that the recorded lists match the intended set."
+residual = "Anyone who can assume a privileged role can still change everything in scope, and a stolen credential of such a person is as good as the role until it expires. Infrastructure outside the managed estate is untouched."
+
+[platform."identity provider"]
+measure = "At the identity provider the equivalent is that no everyday identity carries standing authority to change directory-wide settings. The right to manage the directory is held by a small set of named identities, each protected with a second factor, and every directory change is recorded. Federation trusts to other services are reviewed so that only named ones remain."
+prereq = "An inventory of the identities that can change directory-wide settings, and a way to require a second factor from each of them."
+breaks = "Service accounts and scripts that used a privileged directory identity to make changes stop working until they are given a narrower identity or a delegated scope; administrators must answer a second factor for each directory change."
+reversible = "yes"
+rollback = "The membership of the privileged groups and the second-factor requirements are recorded before the change, so both can be restored exactly."
+verify = "The list of identities that can change directory-wide settings matches the recorded set, each of them answers a second factor, and directory changes appear in the audit record."
+residual = "A holder of a privileged identity can still change everything in scope, and a stolen session with the second factor already answered can be reused until it expires. I do not know of a way to make this impossible."
+
+[platform."office suite"]
+measure = "In the office suite the equivalent is that files arriving from outside open in a protected view with editing held back, that macros in such files wait for a deliberate decision, and that the trust placed in a document location is limited to locations a person controls. Desktop privilege separation is handled as on the operating system."
+prereq = "A way to push the same document-handling settings to every desktop in the estate, and an inventory of the extensions and macros that people rely on for routine work."
+breaks = "Macros and extensions used for routine work are held back and need a deliberate decision each time; templates that depend on a macro running from a shared location may stop until that location is named as trusted by the people who maintain it."
+reversible = "yes"
+rollback = "The document-handling settings and the list of trusted locations are recorded before the change, so both can be restored exactly."
+verify = "A file that arrived from outside opens in a protected view with editing held back, and a macro in such a file does nothing until a person confirms."
+residual = "A person who decides to enable content has handed control to that file's code, so social engineering still works. Software installed with administrative rights keeps whatever it was given."

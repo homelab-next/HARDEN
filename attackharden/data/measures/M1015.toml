@@ -1,0 +1,124 @@
+author = "qwen4-35b"
+summary = "Sign-in and logon rights are set centrally in the directory instead of on each machine: hosts take their identity from the directory rather than local accounts, service and privileged identities are refused interactive and remote sessions, remote management is limited to named identities, high-value people sit in a protected group that keeps credentials out of cached logon material, replication rights and cross-trust identifier handling are tightened, older sign-in protocols that cannot carry a second factor are refused, and the ticket-signing account password is changed on a schedule."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1134.005"
+part = "The cross-trust part: identifier filtering is set on trusts so that identifiers carried in an account's history are not accepted by the trusting domain, and history entries left over from a migration are cleaned up once the move is finished."
+
+[[stops]]
+technique = "T1649"
+part = "The certificate template part: templates that let a requester name another identity are placed under manager approval before issuance, and the protocol settings that accept such names in sign-in are narrowed so a certificate maps to one identity."
+
+[[stops]]
+technique = "T1550.003"
+part = "Changing the ticket-signing account's password twice, with replication in between, ends every master ticket signed with the old key, forged or captured. Service tickets already taken from a host stay valid until they run out."
+
+[[stops]]
+technique = "T1558"
+part = "The same ticket-signing account rotation, applied per domain with replication between the two changes, so a forged ticket built from an older hash stops validating."
+
+[[stops]]
+technique = "T1558.001"
+part = "The same ticket-signing account rotation: after two changes with replication between them, tickets forged from the previous hash no longer validate, and the schedule keeps the window small."
+
+[[stops]]
+technique = "T1003"
+part = "The replication-rights control, plus the protected group, which keeps credential material out of host memory that an attacker would otherwise read."
+
+[[stops]]
+technique = "T1003.005"
+part = "High-value identities are placed in a group that keeps their credentials out of the host's cached logon material and blocks older authentication packages, so fewer usable secrets remain on a host after an interactive logon."
+
+[[stops]]
+technique = "T1003.006"
+part = "The replication-rights part: the extended rights used to copy directory data are held only by domain controllers and a small named set of service identities, and membership of that set is reviewed on a schedule."
+
+[[stops]]
+technique = "T1078"
+part = "The sign-in protocol part: older protocols that cannot carry a second factor are refused at the directory, so a stolen password alone no longer produces a session."
+
+[[stops]]
+technique = "T1078.004"
+part = "The same protocol control for hosted sign-in: only modern protocols are accepted, and administrative identities in the hosted service must use them."
+
+[[stops]]
+technique = "T1072"
+part = "The isolation part: policy objects keep critical systems in their own zone and keep deployment identities separate from interactive identities, so one compromised host is not a route to the rest."
+
+[[stops]]
+technique = "T1606.002"
+part = "The federation part: the certificate that signs sign-on assertions is changed twice in quick succession, so assertions forged with the earlier certificate stop being accepted."
+
+[platform.windows]
+measure = "Hosts and servers take their sign-in identity from the directory instead of local accounts. Policy objects deny interactive and remote logon for service and privileged identities, limit remote desktop to named identities, place high-value people in a protected group, and keep directory replication rights with domain controllers and a small named set. Trust settings filter identifiers arriving from other domains, and the ticket-signing account password is changed twice with replication in between on a schedule."
+prereq = "The directory is reachable from every host, current copies of the directory and of the policy settings exist, and each change is tested on a small set of machines before it is linked widely."
+breaks = "Service accounts that staff used for console or remote sessions lose those sessions. Applications that cache credentials for offline use, and older clients that speak a protocol without a second factor, fail to sign in. Local scripts that expect a local account on each host stop finding one."
+reversible = "yes"
+rollback = "The policy objects are unlinked or returned to their earlier values, the interactive and remote logon rights come back for the identities that need them, protected group membership is taken away again, and cached credentials return after the next successful sign-in."
+verify = "A sign-in attempt with a service identity on a server is refused, remote desktop accepts only the named identities, a protected group member shows no cached credential material on the host after logon, and a directory query lists replication rights only for the intended holders."
+residual = "An attacker who already holds a privileged directory credential, or who uses an identity that still holds replication rights, can still forge tickets and read directory data. Configuration narrows paths; it does not show when a valid credential is used."
+
+[platform.linux]
+measure = "Linux hosts joined to the directory authenticate against it instead of keeping local passwords: administrative access comes from directory groups checked at logon, identities meant for services are refused an interactive session, credential material is not written to a cached copy for protected group members, and older authentication packages are refused so no reversible copy of a password is stored on the host."
+prereq = "Directory sign-in works from the host, the host can reach a directory controller, and a sealed local recovery identity exists in case the directory is unreachable."
+breaks = "Anyone who signed in with a local password loses that way in. Offline hosts and hosts in sites with unreliable directory links cannot start sessions until the link returns. Tools that expect a stored local password stop working."
+reversible = "yes"
+rollback = "The host is returned to local authentication for sign-in, the local identity is used again, and the group checks that gated administrative access are relaxed to their earlier form."
+verify = "A service identity cannot start an interactive session on the host, an administrative session opens only for a member of the named directory group, and no cached password copy is present for a protected group member after sign-in."
+residual = "A stolen directory credential still opens a session on the host, and anyone with the highest local control on the host can read anything the host can read. Local identities kept for emergencies remain a path if their secrets are not rotated."
+
+[platform.macos]
+measure = "Endpoints bound to the directory take their login identity from it rather than from local accounts; administrative rights come from directory groups; identities meant for services are refused an interactive session; remote management is limited to named identities; and members of the protected group keep no cached credential copy on the device."
+prereq = "The device is bound to the directory, someone is present at the device or has remote control of it, and a sealed local recovery identity exists before the change."
+breaks = "Local accounts stop being usable for login, so people who signed in with a device-local password cannot. Software that expects a stored local credential, and anything that must work with no directory link, fails until it is changed."
+reversible = "yes"
+rollback = "The device is unbound from the directory or the group checks are returned to their earlier form, and the local identity is used for login again."
+verify = "A login attempt with a service identity is refused, an administrative session opens only for a named directory group member, and no cached credential copy exists for a protected group member."
+residual = "A stolen directory credential still logs in, and a device with local control can be used to read what the signed-in person can read. Nothing here notices misuse of a valid session."
+
+[platform."identity provider"]
+measure = "Central policy objects set who may sign in and from where: interactive and remote logon are refused for service and privileged identities, remote management is limited to named identities, high-value people are placed in a protected group, replication rights stay with domain controllers and a small named set, trusts filter identifiers from other domains, older sign-in protocols are refused, the ticket-signing account password is changed twice with replication in between, and the certificate that signs sign-on assertions is changed twice in quick succession when it is rotated."
+prereq = "Every domain is under the same administration, changes are made in a staged policy object first, and there is a way to reach a domain controller if the normal network path fails."
+breaks = "Service identities lose interactive and remote sessions, so any person or job that used one for console work must change. Older clients and devices that speak a protocol without a second factor cannot sign in. Certificates that were used to sign in as another identity stop mapping that way."
+reversible = "yes"
+rollback = "The staged policy object is unlinked, the earlier values are linked again, the logon rights come back for the identities that need them, and the previous certificate is put back into the signing position."
+verify = "A service identity is refused an interactive session, remote management accepts only named identities, a protected group member leaves no cached credential behind, a directory query shows replication rights only for the intended holders, and a sign-in over an older protocol is refused."
+residual = "A privileged credential already in an attacker's hands still works until it is changed. Replication rights held by a service identity that was missed remain a route to directory data, and configuration does not replace noticing misuse."
+
+[platform.iaas]
+measure = "Hosted directory and domain controller workloads are treated as top-tier: they sit in their own network segment with narrow management access, administrative sign-in uses directory identities with a second factor, older sign-in protocols are refused, hosted machines keep no local accounts for people, and replication rights and trust settings are reviewed on the same schedule as on premises."
+prereq = "The hosted directory is reachable, management access is already limited to a narrow set, and there is a console path that works when the network path is broken."
+breaks = "Automation that signed in with a hosted local account stops working. Jobs that run from a machine outside the narrow management segment lose their path. Older clients that cannot carry a second factor fail to sign in."
+reversible = "yes"
+rollback = "The hosted local identity is used again, the management segment is widened back to its earlier form, and the protocol setting again accepts the older protocol for the identities that need it."
+verify = "Sign-in to a hosted machine works only with a directory identity plus a second factor, an attempt over an older protocol is refused, and a query of replication rights lists only the intended holders."
+residual = "Anyone holding a hosted administrative credential can still act, and a machine compromised before the change keeps whatever it already took. Segmentation limits reach; it does not notice use."
+
+[platform.saas]
+measure = "Sign-in to hosted business applications is limited to modern protocols that carry a second factor; older protocols are refused at the identity layer. Administrative identities in the hosted service are kept in their own group, require a second factor, and are kept apart from ordinary mail and web access paths, and the certificate that signs sign-on assertions is changed twice in quick succession when it is rotated."
+prereq = "The hosted service is under the same administration as the directory, every administrative person has a second factor, and a list of applications that need an older protocol is known before the change."
+breaks = "Older mail clients, scanners, line-of-business tools and scripts that sign in with a stored password stop working until they are moved to a modern protocol or given a separate application identity. People without a second factor cannot reach the service."
+reversible = "yes"
+rollback = "The older protocol is accepted again for the specific identities that need it, and the administrative group is returned to its earlier membership."
+verify = "A sign-in over an older protocol is refused, an administrative identity in the hosted service cannot reach ordinary mail and web paths, and each administrative session shows a second factor."
+residual = "A stolen modern-protocol session or a valid token still works, and applications that hold their own local identities are unaffected. This narrows sign-in; it does not stop misuse of an accepted session."
+
+[platform.esxi]
+measure = "Hypervisor hosts take administrative sign-in from directory groups instead of a host-local account; identities meant for services are refused an interactive session on the host; management interfaces are reachable only from the narrow management segment; and the host is placed in a restricted mode that refuses direct console change."
+prereq = "The host can reach a directory controller, an administrator has console or management access during the change, and a sealed local recovery identity exists."
+breaks = "The host-local account is no longer usable, so a host that loses its directory link cannot be administered until the link returns or the sealed identity is opened. Backups and scripts that used the host-local account fail."
+reversible = "yes"
+rollback = "The host is returned to its earlier sign-in setting, the host-local identity is used again, and the management segment is widened back to its earlier form."
+verify = "Console and management sign-in works only for a member of the named directory group, a service identity is refused an interactive session, and the host shows the restricted mode setting."
+residual = "A stolen directory credential with rights on the host still acts, and anyone with console access during the change window can still alter the host. Nothing here watches for use of a valid session."
+
+[platform."network devices"]
+measure = "Where the device supports directory sign-in for management, management identities come from the directory and local accounts are limited to a small sealed break-glass set. Management interfaces are reachable only from the management segment, and sign-in over a protocol without a second factor is refused."
+prereq = "The device can reach the directory, an out-of-band management path exists, and the sealed break-glass secret is recorded before the change."
+breaks = "Local device accounts stop being the everyday way in, so a device that loses its directory link needs the sealed secret to be opened. I do not know whether every device model supports directory sign-in for management; where it does not, this part cannot be applied."
+reversible = "yes"
+rollback = "The device is returned to local accounts for management and the sealed secret is used again."
+verify = "Management sign-in shows a directory identity and a second factor, a local account attempt is refused outside the break-glass procedure, and the management interface answers only from the management segment."
+residual = "A stolen management credential still configures the device, and the break-glass secret remains a path if it is not rotated. Device configuration does not show when a valid session is misused."

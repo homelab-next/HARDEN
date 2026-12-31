@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Turns on the protections that make exploiting a software flaw harder: memory and control-flow hardening for every program, rules that limit which code may run at all, inspection at the network edge that blocks known exploit traffic, and settings that stop risky document features from running. It does not remove the flaw; it makes the flaw much harder to turn into code execution."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1218.010"
+part = "The part where a built-in registration utility is used to load and run a scriptable component; application control rules that limit which programs may run halt that use."
+
+[[stops]]
+technique = "T1218.011"
+part = "The part where a built-in library loader is used to run code from a shared library; application control rules limit which loaders and which libraries may run."
+
+[[stops]]
+technique = "T1218.015"
+part = "Electron apps are trusted desktop programs whose bundled runtime can be used to run code; keeping the runtime patched and current closes the known bypasses, and application control limits what those trusted programs may launch, but it does not stop abuse of unpatched flaws."
+
+[[stops]]
+technique = "T1218"
+part = "The part where a trusted signed binary is used as a proxy to run untrusted code; application control and script-blocking rules limit which binaries may do that."
+
+[[stops]]
+technique = "T1203"
+part = "The part where a person is tricked into opening a malicious document or visiting a page that attacks the viewer; hardening settings such as memory protections and other exploit mitigations make such exploitation harder and can block some attempts, though they do not stop all exploits."
+
+[[stops]]
+technique = "T1189"
+part = "A visited site can still serve exploit content; hardening settings on the browser and its plugins make the resulting memory-corruption attempts harder to succeed, so exploitation is often blocked rather than the delivery prevented."
+
+[[stops]]
+technique = "T1068"
+part = "The part where a memory corruption flaw in a local program is turned into higher privileges; memory hardening and control-flow checks halt the corruption before it becomes code."
+
+[[stops]]
+technique = "T1211"
+part = "The part where an exploit is used to hide what is happening; behaviour monitoring and control-flow checks halt or contain the exploit before hidden code runs."
+
+[[stops]]
+technique = "T1212"
+part = "The part where a flaw in a program that handles credentials is abused to pull out secrets; memory hardening and behaviour monitoring can stop the exploitation attempt, though a flaw in the credential service's own logic may still let secrets be obtained."
+
+[[stops]]
+technique = "T1210"
+part = "The part where a flaw in a service is used to run code on another machine inside the network; memory hardening and behaviour monitoring on the target host can stop the exploitation attempt, though they depend on the service being covered."
+
+[[stops]]
+technique = "T1080"
+part = "The part where a file placed on a shared folder carries exploit code that runs when someone opens it; exploit mitigations can stop much of that code from executing, but they do nothing about the tainted file being shared or opened."
+
+[[stops]]
+technique = "T1190"
+part = "The part where a public-facing application is attacked through a known flaw; edge inspection and virtual patching block the attack traffic before it reaches the application."
+
+[platform.windows]
+measure = "Turn on the built-in exploit protection settings for every program: forced address randomisation, forced data execution prevention, control-flow checks, stricter image loading rules, and heap hardening, then give a program its own value only where the default breaks it. Add application control rules so that only named programs in named locations may run code, and block scriptable system utilities from loading content they were not meant to load. Export the settings so they can be redeployed."
+prereq = "Administrative rights on each machine, a way to deliver policy settings to them, and a list of programs that must keep working."
+breaks = "Old or poorly written programs may crash or refuse to start once forced randomisation and data execution prevention apply to them; installers that write to system locations and unsigned helper tools may be refused by application control. The people who use those programs lose the function until a per-program value is set."
+reversible = "yes"
+rollback = "Set each program back to the machine default or to the value in the export taken before the change, and redeploy that export to the machines."
+verify = "The exploit protection view on a sample machine shows the intended value for each program, and a program outside the permitted list is refused at launch."
+residual = "Flaws inside software that the rules permit still run with that software's privileges; a signed program used in a way the rules allow can still carry out an attack, and nothing here stops a person from being tricked."
+
+[platform.linux]
+measure = "Put the distribution's mandatory access control framework into enforcing mode for the common services, keep its policy packages current, and require the kernel memory protection features the distribution ships: address randomisation, restricted pointer visibility, and hardened allocator behaviour."
+prereq = "A kernel that supports the framework, a boot setting that enables it, and a maintenance window, because a service in enforcing mode with a wrong policy will not do its job."
+breaks = "Third-party software that writes outside its declared paths, uses unusual shared memory, or starts helper processes is refused by the policy; administrators lose the ability to do ad hoc work in those paths until a local rule is written."
+reversible = "partly"
+rollback = "Put the affected service back into permissive mode and reload its policy; kernel-level settings are returned by restoring the previous boot configuration and restarting."
+verify = "Policy events appear in the kernel log for the services under test, and the address randomisation setting reads as enabled for running processes."
+residual = "A flaw in a program that the policy already lets do the thing being abused is not halted by the policy; the attacker still gets whatever that program is permitted to do."
+
+[platform.macos]
+measure = "Keep the built-in memory protection on for every process, require that code carries a valid developer signature before it may run, and leave the system's application filtering and access checks at their default strict values."
+prereq = "An administrator account on each machine and a way to deliver configuration profiles to them."
+breaks = "Self-built or unsigned helper tools, older kernel extensions, and scripts that inject into other processes no longer work; the people who rely on them lose the function until a signing decision is made."
+reversible = "partly"
+rollback = "Return the machine to the previous configuration profile or set the code-signing requirement back to its earlier value; changes that needed a restart are undone by restarting."
+verify = "Unsigned code is refused at launch and the system says why; the process settings view shows randomisation and signature requirements as on."
+residual = "Signed software with a flaw can still be exploited, and a person who is talked into granting an exception re-opens the path."
+
+[platform.containers]
+measure = "Build images from a maintained base, run only images from a trusted registry, take away capabilities the workload does not need, and keep the platform's process isolation, system-call filtering and mandatory access restrictions at their default strict values."
+prereq = "A container platform that supports privilege restriction, images built from a maintained base, and a way to redeploy workloads with the new settings."
+breaks = "Workloads that need broad host access, privileged mode, or the ability to load kernel modules will not start; the people who build those images lose that option and must rework the workload."
+reversible = "yes"
+rollback = "Redeploy the workload with its previous privilege settings from the same definition; the image itself is unchanged."
+verify = "A running workload shows no added privileges, a restricted system-call filter, and a mandatory access policy in enforcing mode."
+residual = "A flaw in the application inside the container is still exploitable; if an escape path exists in the shared kernel, the attacker still reaches the host."
+
+[platform.esxi]
+measure = "Keep the hypervisor build and firmware current, keep management interfaces on a separate restricted network, require authenticated and encrypted management access, and leave the isolation between virtual machines at its default. Do not enable nested virtualisation or device pass-through where they are not needed."
+prereq = "A maintenance window for host restarts, out-of-band access to the host, and a list of the management identities that may be used."
+breaks = "Some backup and monitoring integrations that rely on older interfaces no longer work until they are updated; administrators lose the ability to manage over unauthenticated or plain-text paths."
+reversible = "partly"
+rollback = "Restore the previous host build and reapply the saved management configuration; the saved configuration is kept apart from the host so it survives a rebuild."
+verify = "The host reports the current build, management traffic arrives only from the restricted network, and unauthenticated management access is refused."
+residual = "A flaw in the hypervisor, or a virtual machine reachable from the restricted network, can still be used; a compromised virtual machine still sees its neighbours on the same network."
+
+[platform.iaas]
+measure = "Apply the same memory and control-flow hardening inside the virtual machines as on physical hosts, keep guest images current through the platform's update channel, put the platform's inspection service in front of public endpoints to block known exploit traffic, and keep management interfaces private."
+prereq = "Rights to change the virtual machine configuration and the inspection policy, and a maintenance window for restarts."
+breaks = "Guests that run old kernels or unpatched software may crash under forced hardening; inspection in front of a public endpoint may block legitimate but unusual traffic until that traffic is described."
+reversible = "partly"
+rollback = "Return the virtual machine to its previous configuration and the inspection policy to its earlier rule set; the guest is restored from the image taken before the change."
+verify = "A guest reports the intended hardening values, and the inspection service records a block for a test request that matches a known exploit pattern."
+residual = "A flaw in the guest operating system or in an application behind the inspection point still reaches the workload; credentials held by the workload can still be used."
+
+[platform."network devices"]
+measure = "Keep the device firmware current, run management only over authenticated encrypted paths from a separate management network, turn on control-plane filtering and rate limits, and take away unused services and legacy management protocols."
+prereq = "A maintenance window, out-of-band console access, and a saved copy of the current configuration."
+breaks = "Older management tools and monitoring systems that use plain-text or unauthenticated protocols lose access to the device; automation that depends on them must be updated."
+reversible = "partly"
+rollback = "Reapply the saved configuration and, where the firmware change is undone, return the device to the previous firmware image."
+verify = "Unauthenticated management attempts are refused, the device reports the current firmware build, and control-plane traffic is limited to the named sources."
+residual = "A flaw in the device operating system reachable from the data path can still be used; an attacker holding valid management credentials still has full control."
+
+[platform."office suite"]
+measure = "Block macros in documents that arrive from the internet or from mail, keep documents in a read-only view unless a person chooses otherwise, keep the applications current, and block embedded content from untrusted sources through the administration templates."
+prereq = "The ability to deliver administration templates to the desktops, and a list of the business documents that genuinely need macros."
+breaks = "People who open macro-bearing spreadsheets or add-ins for daily work lose that function until the document is marked as trusted or an exception is made for a named location."
+reversible = "yes"
+rollback = "Return the administration templates to their previous values and redeploy them; the earlier template set restores the prior behaviour."
+verify = "A document from the internet opens with macros blocked and the person sees the notice; the application reports the policy as applied."
+residual = "A flaw in the viewer itself can still be used, and a person who is talked into permitting content in a document re-opens the path."
+
+[platform.saas]
+measure = "Keep the service's own protection settings at their default strict values, require modern authentication and signed requests for integrations, limit which file types may be uploaded and what may be done with them, and take the provider's updates when they ship rather than delaying them."
+prereq = "Rights to change the service's security settings and a way to see which integrations exist."
+breaks = "Integrations that use older authentication or that upload file types the service now blocks no longer work; the people who maintain them must move to a supported method."
+reversible = "partly"
+rollback = "Return the setting to its earlier value in the service's own configuration; content that has already been processed cannot always be returned to its earlier state."
+verify = "The service reports the strict setting for the tenant, and an upload of a blocked file type is refused with a notice."
+residual = "A flaw in the service itself is fixed only when the provider ships the fix; an integration holding valid credentials still acts as that integration."
+
+[platform."identity provider"]
+measure = "Require a phishing-resistant second factor for administrative and remote access, keep the sign-in policies at their strictest supported setting, limit which applications may accept assertions, and require signed and encrypted requests between the identity provider and the services that rely on it."
+prereq = "A second factor must exist for every account that needs it, and a separate break-glass account is kept and watched."
+breaks = "People who have not yet registered a second factor cannot sign in; older applications that use legacy authentication flows lose access until they are updated."
+reversible = "partly"
+rollback = "Return the policy to its earlier value; accounts that already hold a factor keep it, and a factor is unregistered only by an explicit administrative action."
+verify = "A sign-in attempt without the second factor is refused, and the policy view shows the strict setting for the tenant."
+residual = "A flaw in the identity provider or in a relying service can still be used; a session token taken from an already signed-in browser still works."

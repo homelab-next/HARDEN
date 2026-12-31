@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Code signing enforcement requires executables, scripts, drivers, images, and deployment artifacts to carry a valid signature from a known signer before they can run. Unsigned or altered code is denied, and revocation status is checked for certificates that may be compromised. This reduces supply-chain compromise and malicious code execution across hosts, containers, and network platforms."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1601"
+part = "Signed system images are required, so modified or unsigned images are not accepted."
+
+[[stops]]
+technique = "T1601.001"
+part = "Signed patches are required, so unsigned or altered patch images are not accepted."
+
+[[stops]]
+technique = "T1601.002"
+part = "Code signing only shows an image is unaltered and came from the vendor; an older, genuinely signed image would still pass, so version checks are needed to stop downgrades."
+
+[[stops]]
+technique = "T1059.002"
+part = "Scripting code must carry a known developer signature before it can run."
+
+[[stops]]
+technique = "T1204.003"
+part = "Container images must carry a known signer signature and tag verification before they are used."
+
+[[stops]]
+technique = "T1525"
+part = "Internal container images must be signed by a known source before they are deployed."
+
+[[stops]]
+technique = "T1127.002"
+part = "Application deployments must carry a valid signature before they can run."
+
+[[stops]]
+technique = "T1505.006"
+part = "Host components must be signed before the hypervisor host will run them."
+
+[[stops]]
+technique = "T1546.013"
+part = "Shell profile scripts must be signed, and unsigned profile changes are not run."
+
+[[stops]]
+technique = "T1543"
+part = "Service and driver registration requires a valid signature before the process can start."
+
+[[stops]]
+technique = "T1543.003"
+part = "Service binaries must carry a valid signature before they can start."
+
+[[stops]]
+technique = "T1505.001"
+part = "Signing the database software only helps confirm that the engine and its loadable modules come from the expected vendor; it does not stop an attacker with database rights from writing a malicious stored procedure, which must be limited by access controls and monitoring."
+
+[platform.containers]
+measure = "Require container images and runtime components to carry a valid signature before they are used. Enforce tag verification and deny unsigned images in the image store and runtime."
+prereq = "A signing process for images, a way to store signing keys, and a runtime that can check signatures are in place."
+breaks = "Unsigned test images, local builds, and images from sources without a known signature fail to start for developers and automation."
+reversible = "yes"
+rollback = "Return the runtime to the prior permissive setting and restore the previous image policy."
+verify = "Unsigned images are denied and signed images start; image events show signature and tag checks."
+residual = "A signed but vulnerable image can still run; a stolen signing key can still sign a bad image; a user can still run an image that is signed by a known signer."
+
+[platform.esxi]
+measure = "Require host components and host bundles to carry a valid signature before the hypervisor host will run them. Keep unsigned host components from loading."
+prereq = "The host platform supports signature enforcement for host components, and a known signer process is in place."
+breaks = "Unsigned host components, custom bundles, and test extensions fail to load for administrators and maintenance tooling."
+reversible = "yes"
+rollback = "Return the host to the prior component policy and restore the previous bundle setting."
+verify = "Unsigned host components are denied and signed components load; host events show signature checks."
+residual = "A signed but vulnerable host component can still load; a stolen signing key can still sign a component; an attacker with host access can still alter running components."
+
+[platform.iaas]
+measure = "Require cloud workload images, deployment templates, and serverless artifacts to carry a valid signature before they are deployed. Enforce signature checks in the deployment path."
+prereq = "The cloud platform supports signature verification for artifacts, and a known signer process is in place."
+breaks = "Unsigned templates, community artifacts, and test deployments fail for teams that do not use a known signer."
+reversible = "yes"
+rollback = "Return the deployment path to the prior permissive setting and restore the previous artifact policy."
+verify = "Unsigned artifacts are denied and signed artifacts deploy; deployment events show signature checks."
+residual = "A signed but vulnerable artifact can still deploy; a stolen signing key can still sign an artifact; an attacker with cloud access can still change a running workload."
+
+[platform."identity provider"]
+measure = "Require sign-in components, federation artifacts, and client scripts to carry a valid signature before they are used. Deny unsigned components in the sign-in path."
+prereq = "The identity platform supports signature verification for components, and a known signer process is in place."
+breaks = "Unsigned client scripts, custom federation artifacts, and test sign-in components fail for integrators and administrators."
+reversible = "yes"
+rollback = "Return the sign-in path to the prior permissive setting and restore the previous component policy."
+verify = "Unsigned components are denied and signed components are used; sign-in events show signature checks."
+residual = "A signed but vulnerable component can still be used; a stolen signing key can still sign a component; an attacker with valid sign-in access can still act as a user."
+
+[platform.linux]
+measure = "Require executables, kernel modules, and scripts to carry a valid signature before they can run. Enforce signature checks for boot components and kernel modules."
+prereq = "The platform supports signature enforcement for boot and kernel components, and a known signer process is in place."
+breaks = "Unsigned kernel modules, custom scripts, and test executables fail to run for developers and maintenance staff."
+reversible = "yes"
+rollback = "Return the platform to the prior permissive setting and restore the previous boot and module policy."
+verify = "Unsigned modules and scripts are denied and signed components run; boot and module events show signature checks."
+residual = "A signed but vulnerable module can still run; a stolen signing key can still sign a module; an attacker with kernel access can still alter running code."
+
+[platform."network devices"]
+measure = "Require operating system images and firmware to carry a valid signature from a known signer before they are loaded. Deny unsigned or altered images."
+prereq = "The device platform supports signed image enforcement, and a known signing process is in place."
+breaks = "Unsigned firmware, custom images, and test builds fail to load for network staff and maintenance tooling."
+reversible = "yes"
+rollback = "Return the device to the prior image policy and restore the previous boot setting."
+verify = "Unsigned images are denied and signed images load; device events show signature checks."
+residual = "A signed but vulnerable image can still load; a stolen signing key can still sign an image; an attacker with device access can still alter running configuration."
+
+[platform."office suite"]
+measure = "Require documents, macros, extensions, and deployment packages to carry a valid signature before they can run. Deny unsigned macros and extensions in the office platform."
+prereq = "The office platform supports signature enforcement for macros and extensions, and a known signer process is in place."
+breaks = "Unsigned macros, custom extensions, and test packages fail to run for users and automation."
+reversible = "yes"
+rollback = "Return the office platform to the prior permissive setting and restore the previous macro and extension policy."
+verify = "Unsigned macros and extensions are denied and signed packages run; office events show signature checks."
+residual = "A signed but vulnerable macro can still run; a stolen signing key can still sign a package; a user can still run a signed package that contains malicious content."
+
+[platform.saas]
+measure = "Require application artifacts, integration scripts, and deployment packages to carry a valid signature before they are used. Enforce signature checks in the service deployment path."
+prereq = "The service platform supports signature verification for artifacts, and a known signer process is in place."
+breaks = "Unsigned integration scripts, community artifacts, and test deployments fail for teams that do not use a known signer."
+reversible = "yes"
+rollback = "Return the service deployment path to the prior permissive setting and restore the previous artifact policy."
+verify = "Unsigned artifacts are denied and signed artifacts are used; service events show signature checks."
+residual = "A signed but vulnerable artifact can still be used; a stolen signing key can still sign an artifact; an attacker with service access can still change a running integration."
+
+[platform.windows]
+measure = "Require executables, scripts, drivers, and application packages to carry a valid signature before they can run. Enforce signature checks for user mode code, kernel drivers, and shell profiles."
+prereq = "The platform supports signature enforcement for code and drivers, and a known signer process is in place."
+breaks = "Unsigned scripts, test drivers, custom packages, and unsigned shell profiles fail to run for developers and automation."
+reversible = "yes"
+rollback = "Return the platform to the prior permissive setting and restore the previous code and driver policy."
+verify = "Unsigned code and drivers are denied and signed code runs; local events show signature checks."
+residual = "A signed but vulnerable program can still run; a stolen signing key can still sign code; an attacker with local access can still alter running processes."
+
+[platform.macos]
+measure = "Require applications, scripts, kernel extensions, and system components to carry a valid signature before they can run. Enforce signature checks for code from known and local sources."
+prereq = "The platform supports signature enforcement for code and kernel extensions, and a known signer process is in place."
+breaks = "Unsigned scripts, custom kernel extensions, and test applications fail to run for developers and automation."
+reversible = "yes"
+rollback = "Return the platform to the prior permissive setting and restore the previous code and extension policy."
+verify = "Unsigned code and extensions are denied and signed code runs; system events show signature checks."
+residual = "A signed but vulnerable application can still run; a stolen signing key can still sign code; an attacker with local access can still alter running processes."

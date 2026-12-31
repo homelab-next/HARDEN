@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Every account on a platform is tied to a named person, holds only the privileges that person's job needs, and is reviewed, kept and retired on a schedule. Administrative rights are held by few people, are kept separate from everyday accounts, require a second factor, and are used from management hosts rather than ordinary desktops. Shared, generic and dormant accounts are retired, and the same rules reach service identities, container identities and cloud roles so that no account is a way around least privilege."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1547.009"
+part = "The part where an ordinary user can write into startup places and system directories and change shortcuts there: write access to those places is limited to administrative accounts, and only a small named set may change system-wide shortcut and link locations."
+
+[[stops]]
+technique = "T1048"
+part = "The part where an over-broad identity can reach an alternative outbound path: access to storage and outbound services is limited to the identities that need it, and access from outside the internal boundary uses short-lived credentials rather than long-lived ones."
+
+[[stops]]
+technique = "T1530"
+part = "The part where an identity with too much reach reads cloud storage: storage access is limited per identity, permanent privileged rights are reduced, and entitlements are reviewed so that accounts no longer needing storage lose them."
+
+[[stops]]
+technique = "T1574"
+part = "The part where a user can write to a directory that a service or a scheduled job later reads from: write access to system directories, service binary locations and startup places is limited to administrative accounts, and running work from user-writable places is limited."
+
+[[stops]]
+technique = "T1072"
+part = "The part where a deployment or provider account is reused across systems: each provider identity is tied to one provider and one system, use is reviewed for continued need, de-provisioning is tracked, and critical systems keep separate accounts."
+
+[[stops]]
+technique = "T1606"
+part = "The part where an identity can mint its own web credentials: administrative accounts use managed hosts, time-limited rights and a second factor, few hold the strongest directory roles, and calls that issue federated tokens are limited to named roles, so forging them needs a rarer account."
+
+[[stops]]
+technique = "T1053.002"
+part = "The part where an ordinary user can schedule work on another machine: scheduling is limited to a named list of users, and remote scheduling is reserved for a small set of privileged people."
+
+[[stops]]
+technique = "T1195"
+part = "The part where a compromised build or deployment step runs with wide rights: software runs under the lowest privileges that do the job, deployment identities are separate per provider, and rights to write to shared build locations are limited."
+
+[[stops]]
+technique = "T1528"
+part = "The part where an application token is taken and reused: identities are limited to the least they need, access policies restrict what a session may do, and workloads that do not need a platform identity do not have one mounted."
+
+[[stops]]
+technique = "T1578"
+part = "The part where an identity can change compute infrastructure: rights to create, change and delete compute components are limited, permanent privileged assignments are reduced, and entitlements are reviewed on a schedule."
+
+[[stops]]
+technique = "T1609"
+part = "The part where an account can open a command session inside a running container: platform access is through named identities with rights limited to specific namespaces, wildcard rights are not used, and the all-powerful built-in group has no routine members."
+
+[[stops]]
+technique = "T1552.007"
+part = "The part where an account reads the platform interface and takes what it exposes: access to the container platform interface is limited to named identities with the least rights, and workloads that do not need a platform identity do not have one mounted."
+
+[platform.windows]
+measure = "Local and domain accounts are tied to named people; shared and generic logins are retired. Administrative rights are held by a small named set, are kept separate from everyday accounts, and require a second factor. Interactive logon for administrative accounts is limited to management hosts, and write access to system directories and startup locations is limited to administrators. Password rules, lockout after a defined number of failed attempts, and a lockout period are set by policy. Membership of privileged groups is reviewed on a schedule."
+prereq = "A central identity service and a way to reach management hosts are in place, and a current list of who holds which rights exists before restrictions are applied."
+breaks = "People who shared one administrative login lose it and must use their own. Scripts and scheduled jobs that ran under a shared or interactive login stop until they run under a service identity with limited rights. Sign-in from ordinary desktops to administrative sessions stops."
+reversible = "yes"
+rollback = "The logon restriction, the write-permission changes and the lockout settings are policy values, so they can be returned to what they were; a retired account can be re-enabled with its previous group membership if that record was kept."
+verify = "A sign-in with an administrative account from a non-management host is refused; a listing of privileged group membership matches the approved list; a dormant account stops authenticating after its inactivity period."
+residual = "An attacker who already holds valid administrative credentials, or who uses a service account that legitimately has rights, can still act; the measure limits which accounts exist and where they may be used, not what a valid session may do."
+
+[platform.linux]
+measure = "Interactive shells are held by named accounts only; generic and vendor-supplied logins are retired or locked. Administrative capability is split between a small named set of accounts and everyday accounts, and administrative use happens from management hosts. Scheduled-job utilities are limited to a named list of users. Write access to system directories and to service binary locations is limited to administrative accounts, and password, lockout and inactivity rules are set centrally."
+prereq = "Central authentication and a management host are reachable, and the set of accounts needing administrative capability is known and recorded."
+breaks = "Automation written to run as a general login stops until it uses its own limited service identity. Users who are not on the named list can no longer schedule jobs. Support staff lose the shared root-style login."
+reversible = "yes"
+rollback = "The named lists and the central policy settings hold the previous values, so the restriction can be returned; a locked account is unlocked and its previous group membership restored from the record kept before locking."
+verify = "A job scheduled by a user who is not on the named list is refused; a shell login as the shared administrative login is refused; a listing of accounts shows each one tied to a person and each administrative account protected by a second factor."
+residual = "Anyone with a valid administrative account can still change system state; a writable directory that was missed stays a place to put a file, and a compromised service identity keeps the rights it holds."
+
+[platform.macos]
+measure = "Each person has a named standard account; administrative capability is held by a small named set and is not the everyday login. Administrative actions need a second confirmation and are limited to managed hosts. Shared local logins and factory default logins are retired, directory accounts are tied to a person, and file permissions on system locations are left at their default so ordinary users cannot write there."
+prereq = "Devices are under central management and a directory of people exists; the current local account list and its owners are known."
+breaks = "People who used one shared local login must use their own. Work that relied on a permanent administrative login now needs a separate administrative account and a confirmation step, which slows scripted maintenance."
+reversible = "yes"
+rollback = "Management settings hold the previous values, so the restriction can be returned; a retired local account can be re-enabled from the record kept before retirement."
+verify = "An administrative action from an everyday account asks for a second confirmation and succeeds only with it; the account list shows no shared or factory login; each administrative account is tied to a person."
+residual = "A person with valid administrative credentials can still change the machine, and software that the person runs keeps the rights the person holds."
+
+[platform."identity provider"]
+measure = "Every account in the directory is tied to one named person with one owner recorded, and is reviewed on a schedule; accounts with no owner or no sign-in for a defined period are disabled and then retired. Privileged groups are kept small, membership is reviewed, and administrative accounts require a second factor. Conditional rules limit where and from what kind of device administrative sessions may begin, and shared or generic logins are retired."
+prereq = "An export of accounts, group membership and owners exists, and a second factor is available for each privileged account."
+breaks = "Shared service logins stop working until each is replaced by a named account or a managed identity. People who signed in from unmanaged devices lose administrative access. Automation that used a directory login needs its own identity."
+reversible = "partly"
+rollback = "Disabled accounts can be re-enabled and group membership restored from the export taken before the change. An account that was retired loses its identity, so anything that referred to it has to be set up again against a new account."
+verify = "A sign-in as a disabled account is refused; a listing of privileged group membership matches the approved list; every account has an owner and a last sign-in date."
+residual = "Valid credentials still work from anywhere the conditional rules permit; an attacker holding a privileged account with a second factor can still act, and retired accounts leave gaps in what history is available."
+
+[platform.containers]
+measure = "Access to the container platform is through named identities rather than shared tokens. Rights are limited per namespace instead of across the whole cluster, wildcard rights are not used, and membership of the all-powerful built-in group is avoided. Workloads that do not need a platform identity do not have one mounted. Administrative access to a running workload requires a second factor and is limited to named operators."
+prereq = "An identity integration exists so platform users map to named people, and the namespaces each person needs are known and recorded."
+breaks = "Tools and scripts that used a shared cluster-wide token stop until they have their own limited identity. Workloads that quietly relied on a mounted platform identity lose that access. Broad cross-namespace administration by a few people is no longer possible."
+reversible = "yes"
+rollback = "The per-namespace rights and the identity settings are configuration, so previous values can be put back; a workload that needs its platform identity mounted again can have it mounted again, which weakens the measure for that workload only."
+verify = "A request that reaches outside a person's namespace is refused; the built-in all-powerful group has no routine members; a workload listing shows no mounted platform identity where none is needed."
+residual = "An identity with rights inside its namespace can still take over workloads there and read their data; a compromised node-level identity or a leaked platform credential keeps whatever rights it holds."
+
+[platform.esxi]
+measure = "Local accounts on the hypervisor are limited to a small named set tied to people; the factory login is retired or its password changed and held separately. Administrative rights on the host are kept separate from everyday rights, a second factor is required for host and management access, and lockout after a defined number of failed attempts is set. Changes to host access are made through central authentication where it is reachable, and each change is recorded against a person."
+prereq = "Central authentication for the hypervisor is reachable, and the current local account list with its owners is known."
+breaks = "Anyone who used the factory or a shared local login loses it. Hosts that cannot reach the central authentication service fall back to local accounts, so those hosts keep a wider set of logins than intended."
+reversible = "yes"
+rollback = "Local account settings and the central authentication configuration hold the previous values, so the restriction can be returned; a retired local login can be re-enabled from the record kept before it was retired."
+verify = "A sign-in as the factory login is refused; host access from outside the management network is refused or needs a second factor; the local account list on each host matches the approved list."
+residual = "Console access to a host still lets anyone holding valid host credentials change virtual machines and storage, and a leaked local password works until it is changed."
+
+[platform.iaas]
+measure = "Cloud access is through named identities and short-lived credentials rather than long-lived keys. Administrative rights are held by few identities, permanent privileged assignments are reduced, and entitlements are reviewed on a schedule. Storage and compute rights are limited to what each identity needs, temporary credentials are issued for access from outside the internal boundary, and calls that hand out federated credentials are limited to named roles."
+prereq = "An identity integration exists, an inventory of identities and their rights is current, and short-lived credential issuing works for the workloads that need it."
+breaks = "Scripts and tools that used long-lived keys stop until they use short-lived credentials. People with permanent administrative rights lose them and must request them for a period. Cross-account access that was never reviewed stops."
+reversible = "yes"
+rollback = "Rights and policies are configuration held in the platform, so previous values can be restored; a retired identity's access has to be set up again, and a long-lived key that was retired should stay retired."
+verify = "A request for an action outside an identity's rights is refused; the list of identities with administrative rights matches the approved list; access from outside the boundary uses credentials that expire."
+residual = "An identity with legitimate rights can still change compute and read storage it may reach; a stolen short-lived credential works until it expires, and an identity with a misconfigured policy stays reachable."
+
+[platform.saas]
+measure = "Each person signs in as themselves through the central identity service, with a second factor for administrative and high-risk roles. Guest and shared accounts are retired, external sharing is limited to named people and approved locations, and application roles are mapped to the smallest role that does the job. Administrative roles in the service are few, reviewed on a schedule, and tied to a person rather than to a mailbox or a device."
+prereq = "Single sign-in to the service is working and a list of who holds which role, and of existing shares, is current."
+breaks = "Shared mailboxes and generic logins stop being usable for sign-in. People who worked through a shared account lose access until they have their own. Integrations that used one password stop until they have a managed identity."
+reversible = "partly"
+rollback = "Role mappings and sharing settings can be returned to their previous values. A retired shared account cannot come back with the same identity, so anything that referred to it has to be set up again."
+verify = "A sign-in attempt as a retired shared account is refused; the role list in the service matches the approved list; administrative roles in the service require a second factor."
+residual = "A person with a valid session and a legitimate role can still export what that role can see, and data already shared externally stays reachable until sharing is taken back."
+
+[platform."network devices"]
+measure = "Device access is through named accounts on a central authentication service, with a second factor for administrative access. Local accounts on each device are limited to a small named set, the factory login is retired or its password changed and held separately, and lockout after a defined number of failed attempts is set. Configuration changes are made from management hosts, and each account's rights are limited to what its job needs."
+prereq = "The central authentication service is reachable from the management network, and the current local account list on each device is known."
+breaks = "Anyone who used the factory or a shared local login loses it. Devices that cannot reach the authentication service fall back to local accounts. Automated changes made through a shared login stop until they use a named account."
+reversible = "yes"
+rollback = "Local account settings and the authentication configuration hold the previous values, so the restriction can be returned; a retired local login can be re-enabled from the record kept before it was retired."
+verify = "A sign-in as the factory login is refused; an administrative session from outside the management network is refused; the account list on each device matches the approved list."
+residual = "Valid device credentials still permit configuration changes from anywhere the management rules allow; a leaked password on a device works until it is changed."
+
+[platform."office suite"]
+measure = "People use their own named accounts in the office and collaboration services, with a second factor for administrative and high-risk roles. Shared and generic accounts are retired, administrative roles in the service are few and reviewed, external sharing and guest access are limited to named people, and mailbox, file and document rights follow the smallest role that does the job."
+prereq = "The service is tied to the central identity service, and a list of who holds which role and of existing shares is current."
+breaks = "Documents and mailboxes reached through a shared login stop being reachable until access is set up per person. People who shared one login lose it. Sharing that was open to anyone holding a link stops for those items."
+reversible = "partly"
+rollback = "Role and sharing settings can be returned to their previous values. A retired shared account cannot come back with the same identity, and items shared only through it need access set up again."
+verify = "A sign-in as a retired shared account is refused; the role list matches the approved list; a listing of shares shows an owner for each one."
+residual = "A person with a valid session can still export or share what their role covers, and content already taken outside stays outside reach."

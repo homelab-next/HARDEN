@@ -1,0 +1,107 @@
+author = "qwen4-35b"
+summary = "Critical data on servers, workstations, virtual machines, container storage and network devices is copied on a fixed schedule to storage the source system cannot write to after the copy. The copy is encrypted in transit and at rest, held on a separate network segment or in a separate account or region, and made write-once for a period so it cannot be changed or lost during an incident. Restores are tested on a schedule and timed, so recovery does not depend on a single copy or on the machine that produced it."
+classes = ["data-protection"]
+effect = "changes"
+
+[[stops]]
+technique = "T1490"
+part = "Recovery survives damage to shadow copies and volume catalogs on the host, because a copy sits apart from the machine and cannot be altered by an identity on it; in object storage, versioning and a copy in another account or region keep a second version."
+
+[[stops]]
+technique = "T1486"
+part = "Files encrypted by an attacker can be returned to their pre-change state from a copy taken before the change and held where the encrypting process has no write access."
+
+[[stops]]
+technique = "T1491"
+part = "Changed or defaced pages and shares can be returned to their earlier content from a copy held apart from the host that serves them."
+
+[[stops]]
+technique = "T1491.001"
+part = "Internal defacement is undone by restoring the affected content from a copy held on a separate segment, not from the machine that was changed."
+
+[[stops]]
+technique = "T1491.002"
+part = "Externally served content is restored from the same separate copy, so a change to the public face of the estate does not end recovery."
+
+[[stops]]
+technique = "T1561"
+part = "Loss of disk content, or of the structures that describe it, is recoverable from a copy stored apart from the machine."
+
+[[stops]]
+technique = "T1561.001"
+part = "Content loss across a volume or disk is recoverable from a copy taken before the change."
+
+[[stops]]
+technique = "T1561.002"
+part = "Loss of the tables and boot areas that describe a disk is recoverable from a copy taken before the change."
+
+[[stops]]
+technique = "T1485"
+part = "Data loss events end with a restore from a copy held apart, rather than with the last state of the machine."
+
+[[stops]]
+technique = "T1485.001"
+part = "Scheduled cleanup of old objects does not end recovery, because versioned copies and a copy in another account or region remain."
+
+[platform.containers]
+measure = "Stateful container storage is copied on a fixed schedule to a store outside the cluster's own storage, encrypted in transit and at rest, write-once for a period, and reachable only from a separate management identity that no workload uses. Registry artifacts for images are versioned and kept for the same period."
+prereq = "Workload owners have named the volumes and registries that hold data which cannot be rebuilt, and storage for copies exists on a segment the workload network reaches only through a narrow path."
+breaks = "Copy traffic uses cluster network capacity and can slow workloads during the window; storage cost grows; teams that rebuild everything from scratch lose that habit and must wait for a restore instead."
+reversible = "yes"
+rollback = "Stop the copy schedule and release the copy storage; running workloads and their configuration are unchanged."
+verify = "Each named volume and registry has a copy record with a recent time, the store shows no write access from workload identities, and one small volume has been restored and timed."
+residual = "An attacker who controls the orchestration control plane can still start workloads that mount live volumes and change or encrypt them; a credential mounted into a container can reach the copy store if the same identity is used there."
+
+[platform.esxi]
+measure = "Virtual machine disk images and snapshots are copied on a fixed schedule to storage outside the host, encrypted at rest, write-once for a period, and reachable only from a separate management identity; hypervisor management access is limited to named people on a management segment that guests cannot reach."
+prereq = "Host management interfaces sit on a management segment that guest networks cannot reach, copy storage exists, and each host has spare uplink capacity for copy windows."
+breaks = "Copy traffic competes with guest traffic on host uplinks and can slow virtual machines during the window; workflows that keep many local snapshots on the host are no longer the normal path; a restore from a copy takes longer than reverting a local snapshot."
+reversible = "yes"
+rollback = "Stop the copy schedule and release the copy storage; hosts return to their prior local storage layout."
+verify = "Each host in scope shows a recent copy record for its virtual machines, the copy store shows no write access from host management addresses, and one virtual machine has been restored to a test location and started."
+residual = "An attacker with hypervisor management access can still change or encrypt live virtual disks, and can reach the copy store with the same management identity if it is reused there."
+
+[platform.iaas]
+measure = "Object storage holding copies has versioning and a retention lock set, a second copy is made in another account or region, and the identity used for copying is separate from the identities used by workloads."
+prereq = "The organization controls the storage accounts and the identities that can change their settings, and the second account or region is under the same control."
+breaks = "Storage cost grows with every version kept; taking an object out of service no longer frees space at once, because earlier versions are retained until their period ends; writers that assume a single current object must handle versions."
+reversible = "partly"
+rollback = "Versioning and copy jobs can be returned to their prior setting and the copy storage released; a retention period already locked on an object cannot be shortened, so those objects stay until their period ends."
+verify = "Versioning state and the retention setting are visible on the storage record, a second copy exists in the other account or region, and one object has been restored and checked."
+residual = "An attacker holding a workload identity can still change or encrypt live objects; if that identity can also change storage settings, it can weaken versioning or the retention period before the next copy."
+
+[platform.linux]
+measure = "File shares, database files and system configuration on servers are copied on a fixed schedule to a store the server cannot write to after the copy; the copy is encrypted at rest, held on a separate segment, and restored only by named people."
+prereq = "Data owners have named the servers and paths that matter, the copy store exists on a segment the servers reach only for writing at copy time, and applications can be quiesced or use a consistent copy mode."
+breaks = "Copy windows use disk and network capacity on the server; applications with open files may need a consistent copy mode, which can briefly pause writes; recovery to a moment between two copies is not possible."
+reversible = "yes"
+rollback = "Stop the copy schedule and release the copy store; server configuration is unchanged."
+verify = "Each named server shows a recent copy record, the store shows no write access from server addresses after the copy, and one restore has been timed and recorded."
+residual = "An attacker with root on a server can still change or encrypt live data, and can use any credential stored on that server to reach the copy store."
+
+[platform."network devices"]
+measure = "Configuration and any persistent state on switches, firewalls and access points is copied on a fixed schedule to a store held apart from the management segment; the copy is encrypted and read-only once written."
+prereq = "Each device keeps its configuration in persistent storage that the copy job can read, and management addresses for the store are separate from device management addresses."
+breaks = "Copy traffic uses management links, which may be slow or metered; devices that keep no persistent state have little to copy and depend on rebuild from a known-good image; staff who keep personal copies outside the managed store lose that habit."
+reversible = "yes"
+rollback = "Stop the copy schedule and release the store; device configuration is unchanged."
+verify = "Each device in scope shows a recent copy in the store, the store shows no write access from device management addresses, and one configuration has been restored onto a spare device."
+residual = "An attacker who reaches a management interface can still change live configuration or load a changed image; if the same credential reaches the store, the copy can be altered."
+
+[platform.macos]
+measure = "User folders on managed machines and the data on file shares are copied on a fixed schedule to a network store the machine cannot write to after the copy; the store is encrypted, held on a separate segment, and file-level history is enabled on managed machines."
+prereq = "Machines are managed by a configuration service that can set the copy schedule and history, and the store exists on a segment reachable from the machine network."
+breaks = "Machines that stay away from the network for long periods leave gaps between copies; people cannot choose what is copied when the setting is fixed; local disk space is used by history."
+reversible = "yes"
+rollback = "Stop the copy schedule and release the store; managed settings return to their prior values."
+verify = "Each managed machine shows a recent copy record, the copy store accepts writes only from the copy job, and one set of home folders has been restored."
+residual = "An attacker with a signed-in session can still change or encrypt live files, and can reach the store with that identity if it has write access."
+
+[platform.windows]
+measure = "Critical shares, system state and workstation data are copied on a fixed schedule to a store the machines cannot write to after the copy; the store is write-once for a period, encrypted, and on a separate segment; local volume shadow copies are kept but are not the only copy."
+prereq = "Data owners have named the shares and servers in scope, the store exists on a segment the machines reach only for writing at copy time, and machines have space for local shadow copies."
+breaks = "Copy windows use disk and network capacity; files open at copy time may be missed unless a consistent copy mode is used, which can briefly pause writes; local disk space is used by shadow copies."
+reversible = "yes"
+rollback = "Stop the copy schedule and release the store; machine settings are unchanged."
+verify = "Each server in scope shows a recent copy record, the store shows no write access from machine addresses, and one share has been restored and timed."
+residual = "An attacker with administrative rights on a machine can still change or encrypt live shares, and can use any credential on that machine to reach the store; a copy taken before the change still contains the change."

@@ -1,0 +1,124 @@
+author = "qwen4-35b"
+summary = "Outbound movement of sensitive data is controlled where it leaves the organisation: mail flow, web and application traffic, hosted storage and file transfer, and copying to physical media. Traffic is inspected for content that matches known sensitive patterns, transfers to destinations that are not on a list held by the organisation are refused, and the rest is logged. The measure changes behaviour at the boundary; it does not stop a person who may already read the data from reading it."
+classes = ["network-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1020.001"
+part = "DLP inspects outbound traffic and blocks or raises an alert when sensitive content is sent to destinations that are not approved, so duplicated traffic carrying such data is stopped or noticed."
+
+[[stops]]
+technique = "T1537"
+part = "Uploads to storage or mail accounts outside the organisation are blocked, and sharing links that point at an outside account are refused."
+
+[[stops]]
+technique = "T1567"
+part = "Browser uploads of matching content to web services that are not on the destination list are blocked at the inspection point."
+
+[[stops]]
+technique = "T1567.004"
+part = "Outbound calls to webhook addresses held outside the organisation are matched against the destination list and refused when the body carries sensitive content."
+
+[[stops]]
+technique = "T1005"
+part = "Reads of sensitive files are limited to people who already have a business reason, and unencrypted copies of sensitive files are found and reported."
+
+[[stops]]
+technique = "T1025"
+part = "Access to sensitive files on connected removable media is restricted, and sensitive data stored there unencrypted is detected and reported, so less readable data is available to search."
+
+[[stops]]
+technique = "T1041"
+part = "Sensitive content sent over an existing command and control session is matched and the transfer is refused, which also raises an alert."
+
+[[stops]]
+technique = "T1048.003"
+part = "Transfers of matching content over plain, unencrypted protocols are refused at the egress point."
+
+[[stops]]
+technique = "T1052"
+part = "Copying of matching content to physical media is blocked or logged, and the attempt is reported."
+
+[[stops]]
+technique = "T1048"
+part = "Sensitive data leaving over protocols other than the command and control channel, such as uploads through a browser or mail, can be blocked or alerted on."
+
+[[stops]]
+technique = "T1048.002"
+part = "Since the content is encrypted, it cannot be read in transit; the measure can only restrict which destinations data may be sent to, or inspect it on the endpoint before it is encrypted."
+
+[[stops]]
+technique = "T1052.001"
+part = "Writes of matching content to removable devices are blocked, and only media that has been brought under control can be written to."
+
+[platform.esxi]
+measure = "Host management traffic is limited to named destinations: update sources, management servers and backup targets. Outbound connections from a host to anything else are refused at the boundary. Devices plugged into a host are limited to what the host profile permits, and log and scratch storage on the host holds no unencrypted copy of sensitive data."
+prereq = "The destinations the hosts must reach are known and held in one place, and the host management network is kept separate from the network that carries tenant data."
+breaks = "Hosts that reach an unnamed address for updates, telemetry or support bundles stop reaching it until that address is named. Anyone who copies data to a device plugged into a host loses the copy."
+reversible = "yes"
+rollback = "The destination list and the device setting on the host are returned to their earlier values, which are held as a saved version taken before the change."
+verify = "A connection attempt from a host to an address that is not on the list is refused and appears in the log, and a device plugged into a host is either read-only or refused."
+residual = "Data a host may send to a named destination still leaves through that destination, and someone with control of a host can stage data in a place the scan does not cover."
+
+[platform.iaas]
+measure = "Egress from the hosted network is limited to named destinations, public readability of object storage and file shares is set to private, and uploads to storage held in another tenancy are refused. Traffic leaving the hosted network passes the same inspection point as the rest of the estate."
+prereq = "The hosted workloads and the destinations they legitimately need are known, and stored content is marked so that sensitive material can be recognised."
+breaks = "Workloads that post data to a third-party endpoint stop doing so until that endpoint is named. Sharing a file with an outside party by making the link public no longer works."
+reversible = "yes"
+rollback = "The egress list and the sharing setting are returned to their earlier values from the saved version taken before the change."
+verify = "A transfer from a hosted workload to an unnamed destination is refused and logged, and an attempt to make a sensitive object publicly readable is refused."
+residual = "Anything sent to a named destination leaves the estate, and data copied out before the change stays outside."
+
+[platform.linux]
+measure = "Outbound traffic from servers and workstations passes an inspection point that matches content against sensitive patterns and refuses transfers to destinations that are not named. Removable media is mounted read-only or refused for accounts that have no business need to write. Sensitive files on the host are kept encrypted at rest."
+prereq = "The destinations each class of server needs are known, and the sensitive data on the host has been located and marked."
+breaks = "Scripts that post results to an outside service stop working until that service is named. People who write to a portable stick for a single task are stopped and need a named exception."
+reversible = "yes"
+rollback = "The destination list and the media setting are returned to their earlier values, which are held as a saved copy taken before the change."
+verify = "A transfer to an unnamed destination is refused and logged, and a write to removable media from an account with no need for it is refused."
+residual = "Data sent to a named destination still leaves, and someone holding the credentials of an account that may write to media can still copy data out."
+
+[platform.macos]
+measure = "The endpoint agent inspects what is sent by mail and by browser, blocks uploads of matching content to destinations that are not named, and blocks writes of matching content to removable media. Printing and copying of documents marked as sensitive are limited to named people."
+prereq = "The agent is placed on managed machines and the marking of sensitive documents is in use, so the agent has something to recognise."
+breaks = "Staff who paste sensitive text into an outside application, or who write to a portable stick, are stopped and need a named exception, which takes time."
+reversible = "yes"
+rollback = "The policy on the machine is returned to its earlier version, which is held before the change is made."
+verify = "An upload of matching content to an unnamed destination is blocked and shown in the agent log, and the person sees a message saying why."
+residual = "A screenshot, a photograph of the screen, or typing the content into an allowed application still gets data out, and someone with enough control of the machine can act as the signed-in person."
+
+[platform."network devices"]
+measure = "The egress point inspects outbound traffic for sensitive content and refuses transfers to destinations that are not on the list. Mail leaving the estate passes rules that block forwarding to outside addresses and block attachments matching sensitive patterns. Encrypted traffic is inspected after decryption at the boundary where the law and the contracts allow it. Calls to webhook and application programming interfaces are matched against the destination list."
+prereq = "A current list of destinations exists, the inspection point sits on the path all outbound traffic takes, and the decryption step has a legal basis and a written reason."
+breaks = "Applications that use an unnamed address or an unusual port stop reaching their partner. Sites with a faulty certificate fail to load for the people behind the inspection point. Latency is added to every transfer."
+reversible = "yes"
+rollback = "The rule set is returned to its earlier version and the decryption step is taken out of the path for the affected traffic; both earlier versions are held."
+verify = "A transfer to an unnamed destination is refused and appears in the log with the rule that refused it, and a test attachment carrying a known sensitive pattern does not leave."
+residual = "Traffic hidden inside an allowed destination, or sent over an allowed channel by a person who may use it, still leaves. Encrypted traffic to allowed destinations is not read."
+
+[platform."office suite"]
+measure = "Documents carry a sensitivity marking that follows the file. Mail rules block sending matching content to outside addresses and block automatic forwarding. Sharing links for marked documents are limited to named people inside the organisation, and downloads of marked documents from outside are refused."
+prereq = "The marking scheme is agreed and applied to existing documents, and the people who may share outside are known by name."
+breaks = "For outside partners, sending marked documents is blocked until a named exception is made; automatic forwarding of mail stops for everyone who had it set."
+reversible = "yes"
+rollback = "The marking and the mail rules are returned to their earlier state from the saved copy taken before the change."
+verify = "A marked document sent to an outside address is stopped and the sender is told, and a sharing link pointing outside the organisation is refused."
+residual = "A person who may see the document can copy the text into an unmarked file, print it, or read it aloud on a call, and none of that is caught here."
+
+[platform.saas]
+measure = "Sharing in the hosted applications is limited to named people inside the organisation, uploads of matching content are scanned and refused, and links pointing at a personal account outside are refused. Outbound calls from the application to webhook addresses are matched against the destination list."
+prereq = "The applications are known to the estate list, the marking or pattern set is in use, and the owner of each application agrees to the sharing limit."
+breaks = "Collaboration with a partner outside the organisation stops until a named exception is made. Reports posted to an outside address stop until that address is named."
+reversible = "yes"
+rollback = "The sharing setting and the outbound list are returned to their earlier values from the saved copy taken before the change."
+verify = "An attempt to share a marked file with an address outside the organisation is refused and shown in the application log, and an upload carrying a known pattern is stopped."
+residual = "Content that is not marked and matches no pattern is not seen, and a person with rights to the data can still copy it into a personal note or a screenshot."
+
+[platform.windows]
+measure = "The endpoint agent watches what is copied, printed and sent, blocks uploads of matching content through the browser to destinations that are not named, and blocks writes of matching content to removable media. Mail rules block forwarding of matching content to outside addresses."
+prereq = "The agent is placed on managed machines, the sensitive patterns are agreed, and the destination list is complete enough that normal work is not caught."
+breaks = "People who copy sensitive text into an outside application, or who write to a portable stick, are stopped and need a named exception. Large uploads to an unnamed service fail part way through."
+reversible = "yes"
+rollback = "The policy on the machine is returned to its earlier version, which is held before the change is made."
+verify = "A blocked upload or a blocked write to media appears in the agent log with the rule name, and the person sees a message explaining the block."
+residual = "Data typed into an allowed application, photographed from the screen, or sent through an allowed destination still leaves, and someone acting as the signed-in person inherits what that person may do."

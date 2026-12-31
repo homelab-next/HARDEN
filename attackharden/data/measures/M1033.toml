@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Software that is not on an approved list cannot be installed or started on managed systems. Standard accounts hold no rights to write program files into protected places, packages come only from an internal repository that is checked before use, and every install and program start is logged and watched. The measure narrows what an attacker can put on a machine to the programs that are trusted there."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1176.001"
+part = "Extension installs that need a person's own rights are blocked; only extensions from a checked internal catalogue can be pushed, so a browser cannot be given a hostile extension by an unprivileged person."
+
+[[stops]]
+technique = "T1195"
+part = "Packages and updates come only from an internal repository holding checked, approved builds, so a hostile package published outside is not what the machines take."
+
+[[stops]]
+technique = "T1195.001"
+part = "Build systems resolve dependencies from an internal mirror of checked packages only, so a hostile dependency or tool version published outside is not reachable from the build."
+
+[[stops]]
+technique = "T1204.005"
+part = "Libraries are taken from the internal repository only, so a person is not talked into loading a library that was never checked."
+
+[[stops]]
+technique = "T1204"
+part = "Programs a person is tricked into starting are limited to those on the approved list, and a program dropped into a personal folder is not treated as runnable."
+
+[[stops]]
+technique = "T1564"
+part = "Software that can make a hidden desktop, such as a remote desktop server, is limited to the group that needs it, so it is not present on ordinary machines."
+
+[[stops]]
+technique = "T1564.003"
+part = "The same limit keeps hidden-window tools away from machines that do not need them."
+
+[[stops]]
+technique = "T1021.005"
+part = "Installing a VNC server needs rights that are limited to the group that needs them, so an adversary working with an ordinary account cannot set one up, though anyone with those rights still could."
+
+[[stops]]
+technique = "T1543"
+part = "Restricting installation to checked repositories keeps services or drivers from arriving with unlisted packages, and inventory scans can find orphaned packages; it does not stop an adversary from creating or modifying a system process directly."
+
+[[stops]]
+technique = "T1543.002"
+part = "Restricting installation to checked repositories keeps service units from arriving with unlisted packages, and inventory scans can look for units left behind by removed software; it does not stop an adversary from writing or changing a systemd unit file directly."
+
+[[stops]]
+technique = "T1547.013"
+part = "Only listed packages are installed, so autostart entries that come with unapproved software are less likely to appear; entries written directly into a user's autostart folder still have to be found by other means."
+
+[[stops]]
+technique = "T1072"
+part = "Deployment tooling itself is limited to the accounts and hosts that need it, and third-party suites inside the network are not used for pushing software."
+
+[platform.windows]
+measure = "The built-in application control feature runs in enforce mode for standard accounts: only programs carrying a trusted signature or sitting in a folder that standard accounts cannot write to may start. Local administrator rights are held only by the accounts that need them. Installers that write to protected places or to external drives are refused. Program start and install events are logged and forwarded to the logging collector."
+prereq = "A list of approved programs and versions exists and has been tested; the approved set is signed or hashed; every endpoint reports to the logging collector; a documented route exists for support staff who need a temporary change."
+breaks = "Standard accounts cannot run installers or programs kept in a personal folder, so portable tools, self-updating apps and half of the troubleshooting helpers stop working for everyone who is not in the IT group. Support calls rise during the first weeks."
+reversible = "yes"
+rollback = "The policy goes back to record-only mode and the earlier list file is put back, so the earlier state returns when the policy refreshes; rights that were taken away are handed back from the saved list."
+verify = "A copy of a program that is not on the list does not start and writes a block event; the listed version does start; a standard account that tries to write into a protected folder is refused and the refusal is logged."
+residual = "Programs that are already on the list can still be abused, including signed ones with known flaws. An attacker holding a privileged account can still put anything on the machine, and anything run from a folder the list trusts stays runnable."
+
+[platform.macos]
+measure = "The platform's application control runs in a mode that blocks software without a trusted signature or a listed entry. Software arrives through managed distribution only. Standard accounts hold no administrator rights, and loading of system-level components that are not on the list is refused. Install and start events reach the logging collector."
+prereq = "An approved software list with tested versions exists; the machines are under managed distribution; a documented route exists for support staff who need a temporary change."
+breaks = "Unsigned builds, home-made tools and anything a person keeps in a personal folder stop starting. Developers must have their builds signed or listed. People who install their own utilities lose that habit and ask for a change instead."
+reversible = "yes"
+rollback = "The control goes back to a mode that only records, and the earlier list is restored from the copy kept before the change; administrator rights are handed back from the saved list."
+verify = "A program without a trusted signature does not open and the refusal is recorded; the listed version opens; a standard account cannot write into a protected folder."
+residual = "Signed but flawed software still runs. A person with administrator rights can still bring in anything, and software that arrives through a route the control does not watch stays usable."
+
+[platform.linux]
+measure = "Packages come only from an internal repository holding checked builds, and the package tool is used by named administrative accounts only. An application control feature in enforce mode limits what may start. Program files kept in folders a person can write to are not treated as runnable. Install and start events are logged."
+prereq = "The internal repository holds tested builds; administrative access is limited to named accounts; the control feature is tested in record-only mode first; the logging collector receives host events."
+breaks = "People cannot install their own packages or build tools into a personal folder. Compilers and interpreters that unpack an executable at use time fail. Maintenance that needs a temporary tool on the host has to go through a change."
+reversible = "yes"
+rollback = "The control goes back to record-only mode and the earlier package source is put back in the client configuration; administrative access returns from the saved list."
+verify = "A package that is not in the internal repository cannot be installed; a program kept in a personal folder does not start; the refusal appears in the log."
+residual = "Listed packages can still carry flaws. A person with administrative access can still install anything, and a program an attacker compiles in a writable folder still runs when the control does not cover that folder."
+
+[platform.containers]
+measure = "Images are built only from a checked internal image repository and only signed, listed images may be started. The runtime is set so that the file system is read-only and no package tool is present inside. Base images are pinned to a version and rebuilt from the internal source rather than changed in place."
+prereq = "A build pipeline that takes packages from the internal repository only; image signing is in place; the read-only setting is tested on one workload first."
+breaks = "Nobody can install a package inside a running container, so debugging a live workload needs a rebuilt image with the tool included. Workloads that write executables into their own file system fail until the image is changed."
+reversible = "yes"
+rollback = "The read-only setting is returned to its earlier value and the previous image source is used again; the earlier images stay in the repository until they are replaced."
+verify = "A container started from an unlisted image is refused; a package install attempted inside a running container fails; the image list in the repository matches what is running."
+residual = "A listed image can still carry a vulnerable application. An attacker who reaches a running container can still work with what is inside it, and a workload given a writable mount can still write program files there."
+
+[platform.esxi]
+measure = "The host takes no third-party software. Only vendor-signed components from the vendor's own channel are present, the host is not used as a general-purpose machine, and any change to what runs on it goes through a documented change with a named owner. Host state is watched and compared against the approved set."
+prereq = "The host runs a vendor build with vendor components only; a change process with a named owner exists; the host reports its state to the logging collector."
+breaks = "Custom scripts, community bundles and temporary troubleshooting tools cannot be placed on the host. Work that used to be done directly on the host has to be done from a managed machine instead."
+reversible = "yes"
+rollback = "The host is returned to the approved vendor build and any component that was added is returned to the vendor channel; the change record shows the earlier state."
+verify = "The host shows only vendor components; a file that is not a vendor component is caught by the state comparison; the change record matches what is on the host."
+residual = "A flaw in a vendor component still gives an attacker a way in, and a compromised administrator account can still change the host. Anything loaded into memory is not covered by a list of files."
+
+[platform.iaas]
+measure = "Hosted instances are started from a golden image that carries only approved software, and configuration management keeps that set in place on a schedule. Standing administrative access is not given to day-to-day work; instances are rebuilt from the image rather than changed in place. What is running is compared against the approved set."
+prereq = "A golden image with tested software exists; a way to check instance state on a schedule exists; administrative access is limited to named accounts and to a documented route for support."
+breaks = "People who edited a running instance to try something lose that habit and must rebuild. Long hand-made servers cannot be kept as they are, and a fix that was applied by hand on one instance disappears at the next rebuild."
+reversible = "yes"
+rollback = "The previous golden image and the previous configuration set are kept, so the earlier state returns at the next rebuild; administrative access returns from the saved list."
+verify = "A new instance shows only the approved software; a hand-made change does not survive the next rebuild; the state comparison reports the instance as matching."
+residual = "An instance can still be reached through a flaw in listed software, and an account with administrative access can still change it. Software that arrives through a route the image does not cover stays usable."
+
+[platform."identity provider"]
+measure = "The identity service decides which applications and device settings reach which people, so the number of people who can change that mapping is kept small and named. Changes to the mapping go through a change record and are logged. Self-service software requests are not available."
+prereq = "An inventory of applications and the groups that reach them exists; a change record for mapping changes exists; the logging collector receives identity service events."
+breaks = "People cannot give themselves an application or a device setting. Onboarding and role changes take longer because a named person has to make the change. Help desk staff lose the quick fix."
+reversible = "yes"
+rollback = "The saved mapping is put back and the earlier set of people who may change it is restored; the change record shows what was returned."
+verify = "A person outside the named set sees no self-service route to connect an application; a mapping change appears in the log with the name of the person who made it."
+residual = "An application that is already reachable can still be abused, and an account with the right to change mappings can still widen what reaches people. Phishing a person who already holds rights is untouched."
+
+[platform."network devices"]
+measure = "The appliance takes no third-party software; only vendor-signed components from the vendor's own channel are present. Configuration changes go through a change record with a named owner, and the management interface is not reachable from networks used by ordinary people. Device state is compared against the approved set."
+prereq = "The appliance runs a vendor build with vendor components only; a change record exists; the device sends its state to the logging collector."
+breaks = "Custom monitoring scripts and community packages cannot be placed on the appliance. Diagnostics that need a temporary tool have to be done from a managed machine, and some vendor features stay unused."
+reversible = "yes"
+rollback = "The vendor build is returned to the approved state and any component that was added is returned to the vendor channel; the change record shows the earlier configuration."
+verify = "The device shows only vendor components; a file that is not a vendor component is caught by the state comparison; the change record matches the running configuration."
+residual = "A flaw in a vendor component still gives access, and a stolen administrator account can still change the device. Anything held in memory is not covered by a file list."
+
+[platform."office suite"]
+measure = "The suite is set so that only extensions and plugins carrying a trusted signature from an internal catalogue can be used, and people cannot connect to an outside store to get one. Macro use is limited to signed macros. The suite is delivered from the managed catalogue, so a person cannot bring in their own copy."
+prereq = "An internal catalogue of extensions exists and has been tested; signing is in place; the suite settings are pushed from the management service."
+breaks = "Power users lose self-service extension installs. A document that expects a macro from outside stops opening as it did. Workflows that a team built around a plugin have to be signed and catalogued first."
+reversible = "yes"
+rollback = "The suite setting is returned to its earlier value and the catalogue keeps the earlier entries, so the previous behaviour returns when the setting refreshes."
+verify = "An extension that is not in the catalogue does not load and the refusal is recorded; a signed catalogue extension loads; a person cannot reach an outside store from the suite."
+residual = "A signed extension can still be malicious or can still read what the person can read. A person who is tricked into enabling a macro on a listed document is still a way in."
+
+[platform.saas]
+measure = "The tenant is set so that only named administrators may change which applications and connectors are reachable, and the catalogue of connected applications is reviewed on a schedule. Self-service connection of a third-party application is not available. Changes to the catalogue are logged with the name of the person who made them."
+prereq = "An inventory of connected applications exists; a review schedule exists; the tenant sends events to the logging collector."
+breaks = "Teams cannot connect a service for themselves and must wait for a named administrator. An automation that a team built on its own connection stops until that connection is catalogued and reviewed."
+reversible = "yes"
+rollback = "The earlier catalogue and the earlier set of people who may change it are restored from the saved setting; the log shows what was returned."
+verify = "A person outside the named set sees no self-service route to connect an application; a catalogue change appears in the log with a name attached."
+residual = "An application that is already connected can still take what the person can reach, and a token given to a hostile service is untouched by this measure. Phishing stays open."

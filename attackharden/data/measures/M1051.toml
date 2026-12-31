@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Systems are kept on the versions the operator still supports: operating systems, applications, drivers, firmware and the components a service is built from are updated on a schedule, with a faster route for critical flaws. The measure shrinks the number of known flaws a machine carries, which is what most exploitation of old bugs depends on. It does not fix a flaw that has no update yet, and it does nothing for a machine that is never brought into the update routine."
+classes = ["maintenance"]
+effect = "changes"
+
+[[stops]]
+technique = "T1137"
+part = "Persistence placed in the startup of an office application, using the mail client's scripting and forms features; keeping the mail client current closes the known gaps those features carried."
+
+[[stops]]
+technique = "T1137.003"
+part = "Custom forms in the mail client, which run through a scripting engine separate from the ordinary macro controls; current versions set these to off by default and warn when code appears."
+
+[[stops]]
+technique = "T1137.004"
+part = "The legacy home page feature of the mail client, which can point at a page an attacker controls; current versions take that feature away."
+
+[[stops]]
+technique = "T1137.005"
+part = "Rules in the mail client that run code when a crafted mail arrives. Updates do not remove the rules feature itself; they only close known weaknesses in the code paths such rules can lean on."
+
+[[stops]]
+technique = "T1203"
+part = "Exploitation of a flaw in client software such as a browser or a document reader; a current version no longer carries the flaw that was fixed."
+
+[[stops]]
+technique = "T1539"
+part = "Reading session cookies out of a browser or a password manager through a flaw in that software; a current version does not carry the flaw."
+
+[[stops]]
+technique = "T1555.003"
+part = "Reading saved credentials from a browser store through a flaw in the browser; a current version does not carry the flaw."
+
+[[stops]]
+technique = "T1555.005"
+part = "Reading the vault of a password manager through a flaw in that program; a current version does not carry the flaw."
+
+[[stops]]
+technique = "T1110.001"
+part = "Password guessing against a management service; a current version enforces stronger password rules and refuses weak defaults."
+
+[[stops]]
+technique = "T1195"
+part = "Supply chain compromise through a component that is no longer maintained; a patch routine checks the parts a service is built from."
+
+[[stops]]
+technique = "T1195.001"
+part = "Compromise of software dependencies and development tools through unmaintained or already vulnerable components; a patch routine checks for them."
+
+[[stops]]
+technique = "T1189"
+part = "Drive-by compromise through a flaw in a browser or a plugin used in the exploit phase; a current browser with its hardening on does not carry the flaw."
+
+[platform.windows]
+measure = "Updates are grouped into rings: a test group that mirrors production first, then the rest of the machines, on a fixed monthly schedule, with reboots inside a maintenance window. Third-party applications and drivers follow their own update channel. A faster route is kept for critical flaws, applied to the affected machines within a day or two."
+prereq = "A central update service that can group machines, a test group that mirrors production, and a maintenance window in which a reboot is allowed."
+breaks = "A reboot interrupts sessions and services; some updates change the behaviour of applications and drivers that are past support, and staff may meet a changed interface."
+reversible = "partly"
+rollback = "The update package can be taken back where the vendor still keeps the previous version, or the machine can be returned to an image taken before the patch; once the vendor withdraws the package there is no way back."
+verify = "A report from the central service lists each machine with the date of its last installed update, and a scan shows no missing critical update."
+residual = "Machines that missed the window, and flaws with no update yet, stay open; a working exploit for a third-party product still lands."
+
+[platform.linux]
+measure = "The distribution's package repository is the only source of updates. Packages are applied on a schedule, golden templates are rebuilt from current packages, and the release notes of anything built by hand are watched for a fix."
+prereq = "The machines can reach the distribution's repository, and each service has a named owner who can test it after a package change."
+breaks = "A package update can move a library to a version a hand-written service was built against, so that service may fail to start; a kernel update needs a reboot."
+reversible = "partly"
+rollback = "The previous package versions are kept in a local repository and the machine is pinned back to them; files the update changed in configuration are put back by hand."
+verify = "The package manager reports no pending update and the installed version of each tracked package matches the current one."
+residual = "Software compiled by hand and packages from outside the distribution are not covered; a flaw published after the last run stays open until the next run."
+
+[platform.containers]
+measure = "Base images are rebuilt on a fixed schedule from the current upstream base, and every derived image is rebuilt so the layers above pick up the new packages. The build date is recorded with the image."
+prereq = "Images are built from a recorded recipe and a registry holds the previous build, so a rebuild can be compared with what runs now."
+breaks = "A rebuild changes package versions inside the image, so an application that expected an old version may fail its tests; the image digest changes, so any record that trusts a digest must be updated."
+reversible = "partly"
+rollback = "The deployment is pointed back at the previous image digest, which is kept in the registry; the old image keeps its old flaws."
+verify = "The build record shows a recent build for every image and the running image matches the newest build."
+residual = "An image built from a base that upstream no longer updates keeps its old flaws, and anything vendored into the image is patched only when its own source is fixed."
+
+[platform.esxi]
+measure = "Hypervisor hosts are patched from the vendor's bundle through the central management host, one host at a time. Workloads are moved to another host first, the host is put into maintenance mode, the update and any firmware step are applied, and the host is returned to the cluster."
+prereq = "The cluster has enough spare hosts to hold the workloads while one host is in maintenance mode, and the management host can reach the update bundle."
+breaks = "Putting a host into maintenance mode moves its workloads elsewhere and leaves less spare capacity during the window; the host restarts and may need a separate firmware step."
+reversible = "partly"
+rollback = "The previous host image can be booted if it is still on the host, but firmware written with it usually cannot go back."
+verify = "Each host reports the expected build number and the cluster shows no host out of date."
+residual = "Firmware on attached storage and helper programs on the host follow their own schedule; a host that was not moved into maintenance mode is not updated."
+
+[platform.iaas]
+measure = "Virtual machines take updates through the same update service used for physical machines. Managed platform services are updated by the operator, so the tenant tracks the published version notices and moves to the supported version before the old one is withdrawn."
+prereq = "The operator publishes which platform versions are supported, and the tenant knows which of its own machines and integrations call them."
+breaks = "Moving to a new platform version can retire an interface version that automation still calls; scheduled maintenance may restart a service for a short time."
+reversible = "partly"
+rollback = "For a virtual machine, a copy taken before the change can be started again; for a managed service the operator may withdraw the old version, and then there is no way back."
+verify = "The inventory shows every machine on a supported version and no service running an unsupported release."
+residual = "The tenant cannot patch the platform underneath it; a flaw in a managed component stays open until the operator ships a fix."
+
+[platform."identity provider"]
+measure = "The sign-in service is kept on the current supported release. Connectors and helper services that the operator runs on its own machines are updated with those machines, and the hosted part is followed through the provider's release notices."
+prereq = "The operator knows which parts of the sign-in stack it runs itself and which it is given by the service provider."
+breaks = "Updating a connector can interrupt sign-in for a short window, and an older connector may stop working against a new service version."
+reversible = "partly"
+rollback = "The previous connector package can be put back if it is still held; the hosted part cannot be rolled back by the operator."
+verify = "The version reported by the sign-in service and by each connector matches the supported list."
+residual = "A flaw in the hosted part is fixed only by the provider; accounts already taken stay usable until their credentials are changed."
+
+[platform."network devices"]
+measure = "Firmware for switches, routers and wireless access points is taken from the operator's own release notes and applied in a planned window, one device at a time, with a spare device of the same model and version kept nearby."
+prereq = "A spare device of the same model and version is available, and the configuration of each device is saved before the change."
+breaks = "A firmware change can reset settings that were made by hand, an older configuration may not load on the new version, and staff lose access to the device while it reloads."
+reversible = "partly"
+rollback = "The previous firmware image can be loaded again if it was kept and the device still accepts it; some devices refuse an older version once the new one is in place."
+verify = "Each device reports the expected firmware version and the saved configuration still matches after the change."
+residual = "Devices the operator no longer supports get no firmware at all, and a flaw published after the last update stays open until the next release."
+
+[platform."office suite"]
+measure = "The office applications and the mail client are kept on the current supported release through the normal update channel, and the settings that control the risky scripting and forms features are left at the vendor default."
+prereq = "The applications are on a supported release branch and staff know which of their work depends on macros or custom forms."
+breaks = "Macros and custom forms that staff use in their work stop running, and a document written with a feature the new version dropped may not appear the same way."
+reversible = "partly"
+rollback = "The application can be moved back to the previous release branch while the vendor still supports it, and custom settings can be restored from the copy taken before the change."
+verify = "The application shows the supported release and the risky features sit at their default setting."
+residual = "A document carrying an exploit for a flaw fixed only in a later version still works on an older machine, and a person running an unsupported build stays exposed."
+
+[platform.saas]
+measure = "The tenant follows the provider's release notes, keeps its own integrations and browser-based tools current, and moves to each new supported version before the old one is withdrawn."
+prereq = "The tenant follows the provider's release notes and has a list of its integrations and the interface versions they call."
+breaks = "A new version can change the interface and retire settings that staff had tuned, and an integration written against an old interface version stops working."
+reversible = "partly"
+rollback = "The tenant can stay on the previous version only until the provider withdraws it; after that there is no way back."
+verify = "The tenant is on a supported release and no integration calls a version the provider has retired."
+residual = "The tenant cannot patch the provider's own servers, and a session token taken before the fix still works until it expires."
+
+[platform.macos]
+measure = "Desktop and laptop systems take updates from the built-in update service on a schedule. Applications that are not delivered that way are updated through their own channel or through a managed software inventory."
+prereq = "Machines are managed by the update service and can reach it from the network."
+breaks = "A major version change can retire a system extension that other software depends on, staff may meet a changed interface, and software built for an older version may stop starting."
+reversible = "partly"
+rollback = "A machine can be returned to the previous system version from a copy taken before the upgrade while the vendor still signs that version; data written by the newer version may not carry back."
+verify = "The system shows the expected version and the update service reports nothing pending."
+residual = "Applications installed outside the update service and hardware firmware follow their own schedule; a flaw with no fix yet stays open."

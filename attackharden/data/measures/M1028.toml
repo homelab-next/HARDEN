@@ -1,0 +1,130 @@
+author = "qwen4-35b"
+summary = "This measure hardens operating system configuration by limiting administrative access, keeping credential and privilege settings strict, reducing unneeded services, and requiring known configuration baselines. It makes account discovery, credential handling, scheduled task context, and privilege changes harder for an attacker while keeping normal administration possible."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1556"
+part = "Only known password filter entries are kept, and credential notifications to network providers are limited."
+
+[[stops]]
+technique = "T1053"
+part = "Scheduled tasks use the signed-in account context instead of a system context."
+
+[[stops]]
+technique = "T1087"
+part = "Administrator names are not shown during credential prompts."
+
+[[stops]]
+technique = "T1087.001"
+part = "Local administrator names are not shown during credential prompts."
+
+[[stops]]
+technique = "T1087.002"
+part = "Credential prompts only reveal accounts that are administrators on the local machine, so listing domain accounts through directory queries is largely unaffected; the setting only hides a domain account that is also a local administrator."
+
+[[stops]]
+technique = "T1548"
+part = "Special permission bits are kept to a minimum, and terminal ticket reuse is limited."
+
+[[stops]]
+technique = "T1552.003"
+part = "Command history is handled by system policy so secrets are not left in user history files."
+
+[[stops]]
+technique = "T1574.006"
+part = "Protected binaries do not take library search settings from the environment."
+
+[[stops]]
+technique = "T1553"
+part = "Root certificate stores are protected from changes by non-administrator users."
+
+[platform.containers]
+measure = "Use a hardened base image configuration, drop unneeded capabilities, keep file permissions minimal, and avoid running as a privileged account unless the workload needs it."
+prereq = "The workload owner knows which capabilities and accounts the workload needs."
+breaks = "Workloads that need extra capabilities, broad file access, or a privileged account may fail; operators may need a separate approved profile."
+reversible = "yes"
+rollback = "Return the prior image configuration and capability profile from the approved baseline."
+verify = "The container runs without unneeded capabilities, file permissions are minimal, and privileged account use is limited."
+residual = "A compromised workload can still use its permitted capabilities, read accessible files, or contact permitted network services."
+
+[platform.esxi]
+measure = "Limit management access, require strong authentication for host management, keep host configuration changes to named administrators, and disable unneeded services."
+prereq = "A supported management path exists for administrators."
+breaks = "Administrators may need an approved management path; some backup or monitoring integrations may need updated credentials."
+reversible = "yes"
+rollback = "Restore the prior management access settings and service states from the host configuration baseline."
+verify = "Management access is limited to named administrators, unneeded services are not running, and configuration changes are recorded."
+residual = "An attacker with host management rights can still change host settings or use permitted management functions."
+
+[platform.iaas]
+measure = "Keep instance operating system configuration under the approved baseline, limit administrative access, require strong authentication, and keep unneeded services turned off."
+prereq = "The instance image and access model are known to the operator."
+breaks = "Administrators may need an approved method for instance maintenance; some workloads may need a service that the baseline turns off."
+reversible = "yes"
+rollback = "Return the prior instance configuration and service states from the approved baseline."
+verify = "Instance configuration matches the baseline, administrative access is limited, and unneeded services are not running."
+residual = "An attacker with instance credentials can still use permitted services or change configuration if access is not limited."
+
+[platform."identity provider"]
+measure = "Limit administrative roles, require strong authentication for management, keep credential policies strict, and record configuration changes."
+prereq = "The service supports role limits and strong authentication for management."
+breaks = "Administrators may need an approved recovery path; some integrations may need updated credentials or role changes."
+reversible = "yes"
+rollback = "Restore the prior role definitions, authentication settings, and change records from the approved baseline."
+verify = "Management roles are limited, strong authentication is required, and configuration changes are recorded."
+residual = "A compromised administrator can still change settings or use permitted management functions."
+
+[platform.linux]
+measure = "Use mandatory access control, restrict root and administrative access, keep special permission bits to a minimum, require terminal tickets for privilege changes, and control command history handling."
+prereq = "The system has a known configuration baseline and a supported maintenance path."
+breaks = "Administrators may need an approved break-glass path for maintenance; some legacy scripts that rely on special permission bits may fail."
+reversible = "yes"
+rollback = "Restore the prior access rules, permission bits, and history settings from the configuration baseline."
+verify = "Mandatory access control is enforcing, root access is limited to named accounts, special permission bits are minimal, and history files are handled as policy requires."
+residual = "A compromised account can still use permitted commands, write to world-writable files, or attempt privilege changes with its own rights."
+
+[platform.macos]
+measure = "Use the built-in protected execution settings, limit administrative access, keep special permission bits to a minimum, and require strong local account policies."
+prereq = "The device has a known configuration baseline and a supported maintenance path."
+breaks = "Some third-party tools that expect broad environment variables or special permission bits may fail; users may need an approved method for maintenance."
+reversible = "yes"
+rollback = "Return the prior execution settings, access rules, and permission bits from the configuration baseline."
+verify = "Protected binaries do not take environment settings for library loading, administrative access is limited, and special permission bits are minimal."
+residual = "A user with administrative rights can still change settings, load permitted libraries, or use legitimate tools."
+
+[platform."network devices"]
+measure = "Limit management access, require strong authentication, keep device configuration changes to named administrators, and turn off unneeded management services."
+prereq = "An approved management path exists for administrators."
+breaks = "Administrators may need an approved out-of-band management path; some monitoring integrations may need updated credentials."
+reversible = "yes"
+rollback = "Restore the prior management access settings and service states from the device configuration baseline."
+verify = "Management access is limited to named administrators, unneeded management services are not running, and changes are recorded."
+residual = "An attacker with management access can still change device settings or use permitted management functions."
+
+[platform."office suite"]
+measure = "Keep the application configuration aligned with the host operating system baseline, limit administrative settings, and require strong authentication for management."
+prereq = "The application supports the host baseline and management authentication settings."
+breaks = "Users may need an approved method for extensions or integrations; some administrative settings may be unavailable to standard users."
+reversible = "yes"
+rollback = "Restore the prior application configuration and administrative settings from the approved baseline."
+verify = "Application settings match the host baseline, administrative settings are limited, and strong authentication is required for management."
+residual = "A user can still use permitted application features or expose data through permitted sharing."
+
+[platform.saas]
+measure = "No host operating system setting is changed here; the provider controls the operating system, and the tenant keeps its own access and configuration settings."
+prereq = "The tenant knows which settings it controls."
+breaks = "Tenant administrators cannot change the underlying host configuration; some provider settings may be fixed."
+reversible = "yes"
+rollback = "No host change is made; tenant settings can be returned to their prior values."
+verify = "The tenant configuration matches the approved baseline, and no host operating system setting is changed by the tenant."
+residual = "Provider-side configuration remains outside tenant control; tenant users can still use permitted application features."
+
+[platform.windows]
+measure = "Use local security policy to limit administrator enumeration during credential prompts, keep password filter entries to known files, require scheduled tasks to use the signed-in account context, and limit special privileges."
+prereq = "The domain or local policy baseline is known and tested."
+breaks = "Help desk staff may need a separate supported method to see administrator names during prompts; some legacy tools that expect system-context scheduled tasks may fail."
+reversible = "yes"
+rollback = "Return the policy values to their prior settings and re-enable the prior scheduled task context."
+verify = "Credential prompts do not list administrator names, password filter entries point only to known files, and scheduled tasks show the signed-in account context."
+residual = "An attacker with local administration can still change these settings, read other users' history, or use legitimate scheduled tasks."

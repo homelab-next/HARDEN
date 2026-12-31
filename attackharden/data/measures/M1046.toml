@@ -1,0 +1,105 @@
+author = "qwen4-35b"
+summary = "Boot integrity makes a machine start only what its own signatures and hardware trust say is genuine: the firmware's secure boot setting is turned on, signing keys are held by the organisation, firmware setup sits behind a password, measured boot values are recorded, and on network devices an image that does not verify is not loaded. It stops tampered boot loaders, firmware and images from running, and it makes changes to what was loaded visible afterwards."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1542.001"
+part = "The part where firmware or its flash contents are rewritten so a malicious version is loaded at start-up; a secure boot check and a hardware root of trust refuse to start what does not verify."
+
+[[stops]]
+technique = "T1542.003"
+part = "The part where boot records or early boot files are replaced so unwanted code runs first; a signed boot chain refuses to start what does not verify."
+
+[[stops]]
+technique = "T1542.004"
+part = "The part where an unauthorised loader image is loaded before the operating system; a device that must verify a signature at start-up does not load it."
+
+[[stops]]
+technique = "T1542.005"
+part = "The part where a machine is started from an image taken over the network instead of local media; a signature check at start-up refuses an image that does not verify."
+
+[[stops]]
+technique = "T1542"
+part = "The general part where something before the operating system is altered or replaced; hardware-rooted trust and a signed boot chain refuse to start what does not verify."
+
+[[stops]]
+technique = "T1195.003"
+part = "Firmware altered before the device reaches the buyer can be noticed by checking firmware integrity against a hardware root of trust, and a signed boot chain will refuse to start an image that does not verify; a component added inside the hardware is not something a boot check reveals."
+
+[[stops]]
+technique = "T1495"
+part = "Firmware that has been overwritten or wrecked can be checked against a known-good copy at start-up, so the damage is spotted and the machine is not left running on tampered firmware; the check reveals the corruption rather than stopping it."
+
+[[stops]]
+technique = "T1505.006"
+part = "The part where unsigned or altered host software and drivers are loaded at start-up on a virtualisation host; a secure boot check on the host validates them before they run."
+
+[[stops]]
+technique = "T1553.006"
+part = "The part where a machine is put into a state that accepts unsigned or test-signed software; a secure boot check that stays on may keep that state from being reached."
+
+[[stops]]
+technique = "T1601"
+part = "The part where the operating system image on an embedded device is replaced with one the maker did not sign; an image that does not verify is not loaded."
+
+[[stops]]
+technique = "T1601.001"
+part = "The part where an unofficial or altered image is put in place as the running image; only images that verify are loaded."
+
+[[stops]]
+technique = "T1601.002"
+part = "The part where an older, weaker image is put back in place; the signature check only helps where the device also refuses images it already knows to be older."
+
+[platform.windows]
+measure = "The firmware's secure boot setting is turned on for each machine, using the platform's own signing keys and any further keys the organisation holds for its own boot components; a firmware password kept by named people stops setup being entered; measured boot values are recorded so a change in what was loaded is noticed."
+prereq = "Hardware that supports the secure boot check, a held and stored record of the firmware password and any signing keys, physical or console access for the change, and a maintenance window."
+breaks = "Machines that boot only from unsigned media stop starting: older storage, live or recovery media, and boot loaders or drivers that were never signed. Anyone who starts a self-built kernel is affected. Someone who did not know the firmware password cannot reach setup."
+reversible = "yes"
+rollback = "The secure boot setting is returned to its earlier state from the firmware setup screen by someone holding the firmware password, and the machine then starts as before; keys placed in firmware stay there until the same route is used again."
+verify = "The firmware reports secure boot as active rather than in setup mode; a machine refuses to start a boot component whose signature is not accepted; measured boot values change when a boot component changes."
+residual = "Firmware flaws, a signed but flawed boot component, or someone holding the firmware password or a valid signing key can still change what starts; changes made after boot are untouched by this measure."
+
+[platform.linux]
+measure = "The firmware's secure boot setting is turned on where the hardware supports it; the boot loader and kernel stay signed with keys the organisation holds; firmware setup is protected by a password; measured boot values are recorded so a change in what was loaded is noticed."
+prereq = "Hardware that supports the secure boot check, keys the organisation controls and can reach, a record of the firmware password, and a way to reach the machine physically or through a console."
+breaks = "Booting from unsigned or self-built kernels, and from media made without the organisation's keys, stops working; this affects people who test new kernels, recover from live media, or run unusual hardware. Firmware setup is unreachable for anyone without the password."
+reversible = "yes"
+rollback = "The firmware setting is put back the way it was from the setup screen by someone holding the password; the machine then starts the same components as before."
+verify = "The firmware reports secure boot as active; the boot loader and kernel report signatures matching the keys held in firmware; measured boot values change when a boot component changes."
+residual = "A signed component with a flaw, a stolen signing key, or physical access to reflash firmware can still change what starts; anything altered after boot is a separate matter."
+
+[platform.macos]
+measure = "The machine is kept at its factory start-up security setting so only system software the maker signed is accepted at start-up; firmware and system software are kept current; where the model offers a firmware or recovery password it is set and held by named people."
+prereq = "A model that supports the maker's start-up security settings, the firmware or recovery password where the model offers one, and physical access for the change."
+breaks = "Starting from an unsigned or external system volume stops working, which affects people who keep a second volume for testing or recovery. A machine that needs an older system version may not start it."
+reversible = "partly"
+rollback = "On models that offer a choice, the start-up security setting is returned to the more permissive state from the machine's own security settings by someone holding the password; on models that offer no choice there is no way back."
+verify = "The machine reports that only signed system software is accepted at start-up and that the firmware or recovery password is set; a start attempt from an unsigned volume is refused."
+residual = "Flaws in signed system software, an older signed version, or someone with physical access and the password can still affect what starts; nothing here covers changes made after start-up."
+
+[platform.esxi]
+measure = "The firmware's secure boot setting is turned on for hosts whose hardware supports it, host boot media and drivers stay signed, a firmware password is held by named people, and the host's boot state is recorded so a change is noticed."
+prereq = "Hosts whose hardware supports the check, a way to take a host out of service, signed boot media and drivers, and a record of the firmware password."
+breaks = "Hosts that boot from unsigned or altered boot media stop starting, which affects people who have changed boot media or use drivers that are not signed. Firmware settings can only be changed with the host out of service, so there is less capacity during the change."
+reversible = "yes"
+rollback = "The firmware setting is returned to its earlier state from the setup screen by someone holding the password, and the host starts as before."
+verify = "The host reports secure boot as active and its boot state is recorded; a host refuses to start with a boot component whose signature is not accepted."
+residual = "A signed driver with a flaw, a component that is signed but altered in a way the check does not cover, or physical access with the password can still change what loads; the running host is still exposed after boot."
+
+[platform."network devices"]
+measure = "Where the device supports it, a cryptographic signature is required on the operating system image and on the boot environment, so an image that does not verify is not loaded; the loader prompt and firmware settings are protected by a strong password and physical access is limited to named people."
+prereq = "A device model that supports image signature checking, a signed image held ready for recovery, and a record of the loader password."
+breaks = "Unsigned or unofficial images stop loading, which affects anyone who tests an unofficial build. Recovery needs a signed image on hand, and the loader password must be known or the device cannot be brought back."
+reversible = "partly"
+rollback = "On devices that offer a choice, the signature check is returned to its earlier state by the account that changed it; on devices where the check is fixed once set, there is no way back and only signed images load."
+verify = "The device reports that image signatures are checked at start-up and refuses an image that does not verify; the loader prompt asks for a password before anything can be changed."
+residual = "A signed image with a flaw, an older signed image the device will still accept, or someone holding the loader password can still change what runs; nothing here covers changes made after start-up."
+
+[platform.saas]
+measure = "Nothing at this layer that I know of: what the machine starts is set by whoever runs the hosted service, and I do not know of a setting an administrator of a tenant can change. The only action available is to ask the provider how start-up is verified and keep a record of the answer."
+prereq = "Provider documentation or an answer in writing; none was given here, so I do not know what the provider offers."
+breaks = "Nothing is changed, so nothing stops working; what is lost is any tenant-side control, which stays with the provider."
+reversible = "no"
+verify = "I do not know a tenant-visible sign that start-up is verified; the provider's own statement would be the source and none was given here."
+residual = "Everything that depends on the provider's own start-up controls, plus anything an attacker does inside the tenant's own accounts and data after the service has started."

@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Endpoint behaviour prevention watches what a process does rather than what it is called, and blocks the actions that look like an attack: a document starting a script interpreter, one process writing into another, a service installed from a signed but vulnerable driver, bulk rewriting of files that looks like encryption. Rules begin in a record-only mode, then move to blocking once the hits are explained."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1204.002"
+part = "The part where a file that arrived by mail or from the web is started by a document, a script interpreter or a mail client, and where the file has no reputation, age or trusted-list standing."
+
+[[stops]]
+technique = "T1204"
+part = "The part where a person is tricked into starting a file; the block stops executables that fail reputation, age or trusted-list checks and stops document editors writing executable content to disk."
+
+[[stops]]
+technique = "T1543.003"
+part = "The part where an application writes a signed but vulnerable driver to disk, and the part where a third-party driver on the blocklist is loaded as a service."
+
+[[stops]]
+technique = "T1543"
+part = "The part where an ordinary application writes a signed but vulnerable driver to disk, and where a blocklisted third-party driver is kept from loading; service creation by other means is not covered."
+
+[[stops]]
+technique = "T1055"
+part = "The part where one process writes into or takes over another, including code injection started from a document editor."
+
+[[stops]]
+technique = "T1486"
+part = "The part where a file that behaves like ransomware is run on the endpoint, and the part where a caller-supplied encryption key is allowed in object storage; ordinary bulk encryption of already-running processes is not stopped."
+
+[[stops]]
+technique = "T1027.013"
+part = "The part where a script is wrapped in an unusual encoding so its contents are hard to read; the block stops scripts whose encoding looks abnormal."
+
+[[stops]]
+technique = "T1059"
+part = "The part where a scripting interpreter is used to start content that came from outside the machine."
+
+[[stops]]
+technique = "T1059.005"
+part = "The part where a document-hosted script is the thing that starts outside content."
+
+[[stops]]
+technique = "T1047"
+part = "The part where a process is started through the management instrumentation interface; the block stops children of that interface, which is noisy because legitimate tooling uses it too."
+
+[[stops]]
+technique = "T1059.007"
+part = "The part where a document-hosted script is the thing that starts outside content."
+
+[[stops]]
+technique = "T1564.014"
+part = "The part where data is hidden in extended attributes of a file; the scan looks at attribute names and values alongside file contents during packaging and deployment."
+
+[platform.windows]
+measure = "Turn on the behaviour layer of the endpoint product: reputation lookups and sample submission to the service, the rules that limit what document editors, script interpreters and mail clients may start, and the blocklist of vulnerable third-party drivers. Start each rule in record-only mode, then move it to blocking once its hits are explained. Keep the policy out of reach of the accounts on the machine."
+prereq = "The endpoint product is installed on every machine in scope and reports to a central console, the policy is managed centrally, and a set of known-bad and known-good test cases has been run in a lab."
+breaks = "Line-of-business tools that start a script interpreter from a document, management tooling that drives the machine through the instrumentation interface, unsigned installers, and debuggers that write into another process will be blocked for the people who use them."
+reversible = "yes"
+rollback = "Every rule keeps its previous setting in the central policy, so the rule goes back to record-only mode or to its earlier value and the machine reports the version it is now using."
+verify = "The console shows the mode of each rule per machine, and a lab test that mimics a document starting an interpreter produces a block event."
+residual = "Signed, widely seen programs still start, work that stays inside one process and never performs a watched action is not seen, and machines that are not enrolled are untouched."
+
+[platform.linux]
+measure = "Run the behaviour layer in observe mode first, then enforce: an explicit list of programs that may start, blocks on writes to credential stores by processes that are not part of an approved package, and blocks on one process writing into another. Keep the policy out of reach of the accounts it covers."
+prereq = "The endpoint component is present on the hosts, the policy is held centrally, and the list of programs that legitimately start has been built from a period of observation."
+breaks = "Package post-install scripts, configuration management runs, build pipelines and developer shells that start unusual interpreters are blocked until their commands are added to the list."
+reversible = "yes"
+rollback = "The policy goes back to observe mode from the central console, which keeps the earlier version and shows which version each host is using."
+verify = "A test that starts a program outside the list produces a block event, and the console shows the mode of each host."
+residual = "Anything with full control of the host can still rewrite files in place, and a kernel-level implant that never performs a watched action is not seen."
+
+[platform.macos]
+measure = "Use the behaviour layer of the endpoint product together with the system extension approval flow: content filtering and process behaviour rules in notify mode first, then blocking. A person at the machine approves any system extension, and the approval list is kept short."
+prereq = "Machines are enrolled with the management service and a person can be at the keyboard when a new extension appears."
+breaks = "Third-party tools that rely on a system extension or a kernel-level component stop until someone at the machine approves them, and older installers that expect to write to system locations are blocked."
+reversible = "partly"
+rollback = "Rule settings return to their earlier mode from the central policy. An extension that a machine has approved has to be withdrawn at that machine as well, which is not always possible once the machine leaves the management network."
+verify = "The console lists each machine, the mode of each rule and any extension approvals, and a lab test that mimics a document starting a shell produces a block event."
+residual = "A person who clicks through a prompt can still start something unwanted, and behaviour that stays inside an approved program is not flagged."
+
+[platform.containers]
+measure = "Run the behaviour layer on the host and in the workload: a read-only filesystem for the running workload, no child processes of the entrypoint that are not in the profile, and blocks on writes to sensitive locations at runtime. Anything that must write gets a small named place for it."
+prereq = "The image is built from a known base, the entrypoint is known, and the runtime profile travels with the workload definition."
+breaks = "Build steps that install packages at start, debug shells opened in a running workload, and tools that write into the workload layer are blocked."
+reversible = "yes"
+rollback = "The runtime profile goes back to its earlier setting in the workload definition and the workload is redeployed; the earlier definition sits beside the current one."
+verify = "A start attempt that spawns a process outside the profile produces a block event on the host, and the workload reports the profile it is using."
+residual = "A workload compromised inside an approved program can still read its own files and talk to the network, and a flaw in the shared kernel is not covered here."
+
+[platform.iaas]
+measure = "Put the same endpoint behaviour layer on the managed instances, and blunt bulk encryption at the storage service: keep the default encryption setting on, block the option where the caller supplies their own encryption key, and keep public access to storage closed."
+prereq = "The organisation controls the cloud account and can change the storage settings, and the instances can carry the endpoint component."
+breaks = "Work that relied on the caller supplying their own encryption key fails, and jobs that expect a storage location outside the permitted set stop working."
+reversible = "yes"
+rollback = "The storage setting returns to its earlier value in the service configuration, which is held with the rest of the environment definition."
+verify = "A test that tries the caller-supplied key path is refused, and each instance shows the endpoint component reporting its policy state."
+residual = "An intruder holding valid credentials can still encrypt data through permitted paths, and anything running on an instance without the endpoint component is untouched."
+
+[platform."office suite"]
+measure = "Turn on the document rules of the behaviour layer: block executables started from a document or a mail client, block the editor from writing content that looks executable, block code injection into another process, and block a script interpreter started from a document. Begin in notify mode, then block."
+prereq = "The endpoint product covers the machines that open documents, and the document rules can be set one by one from the central policy."
+breaks = "Macro-driven spreadsheets and templates, add-ins that attach to a document process, and automation that a document starts on another program are blocked for the people who use them."
+reversible = "yes"
+rollback = "Each document rule returns to its earlier mode from the central policy, which records the earlier value."
+verify = "A test document that tries to start an interpreter produces a block event, and the mode of each rule is shown."
+residual = "A person who saves a file and starts it themselves is outside these rules, and content pasted into another program is not seen."
+
+[platform.saas]
+measure = "I do not know of a way to place an endpoint behaviour layer inside a hosted service. What can be done is to keep the service's own anomaly alerting and sign-in risk signals on, and to run the endpoint layer on the machines that reach the service."
+prereq = "The service can raise anomaly alerts, and the machines that reach the service can carry the endpoint component."
+breaks = "Nothing user-facing changes, so nothing breaks; the limit is that the service cannot see what happens on the machine."
+reversible = "yes"
+rollback = "Nothing was changed on the service side, so there is nothing to undo, and the endpoint policy on the machines returns to its earlier mode."
+verify = "A sign-in or sharing action that looks odd raises an alert in the service console."
+residual = "A session taken from an approved machine and an approved application is hard to tell from ordinary work."
+
+[platform."identity provider"]
+measure = "There is no endpoint behaviour layer inside the identity service itself. The nearest measure is risk-based sign-in control that challenges or refuses sessions from unusual places and devices, and that asks for a second factor before a privileged change."
+prereq = "The identity service can issue risk signals and challenge prompts, and the people who sign in can complete a second factor."
+breaks = "People who work from shared or unfamiliar networks, and scripts that sign in without a second factor, are challenged or refused."
+reversible = "yes"
+rollback = "The sign-in policy returns to its earlier setting in the service configuration."
+verify = "A sign-in attempt from an unusual network raises a challenge or a refusal event in the sign-in records."
+residual = "A session taken from an approved device on an ordinary network still looks like ordinary work."
+
+[platform.esxi]
+measure = "I do not know of a supported behaviour-prevention layer for the hypervisor host itself. What can be done is to run the endpoint behaviour layer on the management machines and in the guest workloads, and to review the host's event records for management commands that were not expected."
+prereq = "The management machines can carry the endpoint component, and guest workloads can be observed."
+breaks = "Nothing changes for running workloads; the limit is that a change made directly on the host is not blocked by this layer."
+reversible = "yes"
+rollback = "Nothing was changed on the host, so there is nothing to undo."
+verify = "Review of the host's event records shows only the management commands that were expected, and guest workloads report the endpoint policy state."
+residual = "Someone with control of the host can still change guest workloads from below, and this layer does not see that."
+
+[platform."network devices"]
+measure = "I do not know of an endpoint behaviour layer for the operating system of a network device. The nearest measure is the device's own intrusion prevention together with change control: an alert on any configuration change that does not match the approved change record."
+prereq = "The device can send change events to a review process, and the approved change record is kept in one place."
+breaks = "An emergency change made outside the change record raises an alert after the fact rather than being blocked."
+reversible = "yes"
+rollback = "The alerting rule returns to its earlier setting, which is held with the device configuration."
+verify = "A test change that is not in the change record raises an alert."
+residual = "An attacker who already holds device management access can change behaviour in ways that look like ordinary administration."

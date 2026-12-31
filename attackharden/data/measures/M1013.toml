@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Secure development guidance is turned into standing rules for the people who write and build the organisation's own software: dependencies are pinned to exact versions, input from a user is validated and encoded, every application programming interface call is authenticated, no credential is left in source or in a public repository, and each build passes code review and scanning before release. It is a maintenance activity, repeated each release cycle rather than done once."
+classes = ["maintenance"]
+effect = "changes"
+
+[[stops]]
+technique = "T1195.001"
+part = "Third-party libraries and build automation steps come from a reviewed list and are pinned to an exact version or commit, so a changed dependency or a tampered build step is not taken in silently."
+
+[[stops]]
+technique = "T1195"
+part = "Dependency selection and version locking happen at build time; the newest version is not taken automatically, which limits what a changed upstream package can deliver."
+
+[[stops]]
+technique = "T1550"
+part = "Tokens are bound to a holder secret or to the device that holds them, so a captured token is not accepted on its own."
+
+[[stops]]
+technique = "T1550.001"
+part = "Application access tokens are bound to a holder secret, so a token replayed from another machine is refused."
+
+[[stops]]
+technique = "T1212"
+part = "Authentication requests are checked with one-time passwords, timestamps or sequence numbers, digital signatures, or random session keys, which makes captured or replayed credentials harder to reuse; it does not remove the underlying flaws."
+
+[[stops]]
+technique = "T1564"
+part = "Applications are installed to standard locations that already carry restricted file permissions, and the application does not ask for unusual places to be left out of scanning."
+
+[[stops]]
+technique = "T1564.012"
+part = "File and folder paths that an application asks to have left out of scanning are held to a small reviewed set, and the application is installed where file permissions already restrict writes."
+
+[[stops]]
+technique = "T1078"
+part = "No plaintext credential in code, in a repository or in public storage; secrets are read from a managed store when the application starts."
+
+[[stops]]
+technique = "T1559"
+part = "The hardened runtime is set on the application and the entitlement that lets a debugger attach to it is absent, which makes it harder for another local process to attach to it or put code into it."
+
+[[stops]]
+technique = "T1559.003"
+part = "Each XPC service is signed with the hardened runtime enabled and without the debugger-attach entitlement, which limits what other local processes can do to it; it does not stop a caller from sending the service unwanted requests."
+
+[[stops]]
+technique = "T1564.009"
+part = "Application content is laid out in the standard bundle structure with a resources folder, so data is not hidden in unusual places."
+
+[[stops]]
+technique = "T1593"
+part = "Public repositories are scanned before publication so credentials and interface keys are not posted there."
+
+[platform.containers]
+measure = "Images are built from a pinned base image and pinned dependency versions; no secret is baked into a layer; the build pipeline runs code review and dependency scanning and refuses to publish an image that fails."
+prereq = "A build pipeline the organisation controls exists, and a reviewed list of base images and libraries is maintained."
+breaks = "Builds that take the newest base image or library at build time change behaviour once the pin is applied; teams that place a secret into the build must move it elsewhere; builds take longer."
+reversible = "yes"
+rollback = "The pin is returned to the previous version reference and the pipeline check is set back to a warning; the earlier image can be rebuilt from its own recorded definition."
+verify = "A build record shows the exact image and library versions used, and a build that fails the scan produces no published image."
+residual = "A flaw inside a pinned version stays present until the pin moves; a maintainer of an approved library can still change what it delivers."
+
+[platform.esxi]
+measure = "The hypervisor itself is vendor-built and outside this measure; only in-house add-on agents, management scripts and monitoring extensions written by the organisation are covered, and those follow the same rules for pinned libraries and no stored credential."
+prereq = "In-house code that runs on the host is known and owned by a team that can change it."
+breaks = "In-house add-ons that relied on the newest library version, or on a credential stored in a script, need rework; the people who maintain them lose that freedom."
+reversible = "yes"
+rollback = "The earlier add-on build is put back from its own version record and the script keeps its previous credential handling for the length of the change."
+verify = "The host carries vendor components plus in-house add-ons whose build record shows pinned versions and no stored credential."
+residual = "Weaknesses in the vendor's own components are untouched; I do not know of a way for an administrator to apply developer guidance to them."
+
+[platform.iaas]
+measure = "In-house applications deployed to instances are built the same way as elsewhere: pinned dependencies, no credential in startup material or templates, and authenticated interface calls. Instance definitions used by the organisation come from a reviewed source and are pinned."
+prereq = "The organisation controls the instance definition and the deployment templates."
+breaks = "Deployments that read a credential from a public location stop working until the credential is moved to a managed store; people who copy startup material between environments must change their habit."
+reversible = "yes"
+rollback = "The earlier instance definition and template are restored from version control and the credential is returned to its old location for the length of the change."
+verify = "A deployment record shows the instance version in use and no credential appears in the startup material."
+residual = "Misconfigured instance access and weaknesses in the service provider's own layer remain; this measure does not reach them."
+
+[platform."identity provider"]
+measure = "Sign-in and token handling follow developer guidance: tokens are bound to a holder secret or to the device that holds them where the service supports it, authentication requests carry a one-time value with a timestamp or sequence number, and interface endpoints refuse calls that are not authenticated."
+prereq = "The sign-in service offers token binding and replay-resistant request options, and the applications that call it can be changed to use them."
+breaks = "Clients that replay a captured token, or that send a request without a one-time value, stop being accepted; older integrations written by partners may need an update before they work again."
+reversible = "partly"
+rollback = "Binding can be relaxed for a named application by returning it to plain bearer token handling, which is a real reduction; the earlier setting is recorded so the change can be undone."
+verify = "A captured token presented from another device is refused, and a repeated request carrying an old timestamp or sequence number is refused."
+residual = "A token used from the same device and holder secret still works; deception of a person into handing over a session is not covered here."
+
+[platform.linux]
+measure = "Packages built in-house pin every library version, carry no plaintext credential in configuration or scripts, and are installed to standard locations whose file permissions already restrict writes; the build runs code review and dependency scanning."
+prereq = "Source and build definitions are held in version control and a team owns them."
+breaks = "Builds that resolve the newest library at build time may fail or behave differently once versions are pinned; scripts that read a credential from a world-readable file need rework."
+reversible = "yes"
+rollback = "The build definition is returned to the earlier version set and the package is rebuilt from it."
+verify = "The installed package list shows exact versions matching the build record, and no credential is readable in the installed files."
+residual = "A flaw in a pinned library persists until the pin moves; a package taken from an unreviewed source sits outside this measure."
+
+[platform.macos]
+measure = "Applications built in-house are signed with the hardened runtime capability, the entitlement that permits attaching a debugger to a running process is not present, and content is laid out in the standard bundle structure with a resources folder."
+prereq = "The organisation builds and signs its own applications and controls the entitlement list."
+breaks = "Developers lose the ability to attach a debugger to the shipped build, so debugging happens on a separate development build; tools that expect a writable location inside the bundle stop working."
+reversible = "yes"
+rollback = "The development build keeps the debug entitlement, and the shipped build returns to its earlier entitlement list from the signing record."
+verify = "The shipped application reports the hardened runtime as in use, carries no debug-allow entitlement, and keeps its content in the standard bundle folders."
+residual = "A location chosen by a person outside the bundle can still hold attacker data; weaknesses in the application's own logic remain."
+
+[platform."network devices"]
+measure = "The device operating system is vendor-built and outside this measure; only in-house scripts and integrations that run on or talk to the device are covered, and those pin their libraries and hold no credential in plain text."
+prereq = "In-house code that touches the device is known and can be changed by a team."
+breaks = "Scripts that stored a credential in plain text on the device stop working until the credential is moved to a managed store; the people who maintain them must rework them."
+reversible = "yes"
+rollback = "The earlier script version is restored from version control and its credential handling returns to the previous form for the length of the change."
+verify = "The device holds vendor components plus reviewed in-house scripts whose build record shows pinned versions."
+residual = "Weaknesses in the vendor's own software are untouched; I do not know of a way for an administrator to apply developer guidance to them."
+
+[platform."office suite"]
+measure = "Macros, add-ins and templates written in-house follow the same rules: pinned references, no credential in the document, input from a person is checked before it is used, and the file is published only after review."
+prereq = "The organisation knows which documents and add-ins it wrote itself and has a place to review them."
+breaks = "Add-ins that referenced a library by a moving version stop updating on their own; macros that stored a credential in the document stop working until it is moved."
+reversible = "yes"
+rollback = "The earlier add-in or template is put back from its version record."
+verify = "Published documents and add-ins carry a review record and contain no stored credential."
+residual = "A person who enables content from an outside source is still exposed; weaknesses in the vendor's own application sit outside this measure."
+
+[platform.saas]
+measure = "Applications the organisation runs for its own tenants are built to the same rules: every interface call is authenticated, output from a user is encoded before it is shown, dependencies are pinned, and no credential is left in source or in a public repository."
+prereq = "The organisation owns the code and the build pipeline for those applications."
+breaks = "Clients that call an interface without a token stop being served; partners who integrate against an older, unauthenticated endpoint must update."
+reversible = "partly"
+rollback = "An endpoint can be returned to its earlier form for a limited time, which weakens the control while it lasts; the earlier definition is recorded so the change can be undone."
+verify = "An interface call without a valid token is refused, and a review record exists for each release."
+residual = "Weak logic inside the application, and misuse of a legitimate session, remain possible."
+
+[platform.windows]
+measure = "Applications built in-house pin every library and component version, hold no plaintext credential in code, configuration or a repository, are installed to standard locations whose file permissions already restrict writes, and pass code review and scanning before release."
+prereq = "Source and build definitions are in version control and a team owns the release decision."
+breaks = "Installers that took the newest component at build time change behaviour once versions are pinned; tools that asked for an unusual folder to be left out of scanning lose that; developers cannot attach a debugger to the shipped build."
+reversible = "yes"
+rollback = "The build definition is returned to the earlier version set, the installer is pointed at its previous folder, and the shipped build is rebuilt from the earlier signing record."
+verify = "The installed component list matches the build record, no credential is readable in the installed files, and the application sits in a location with restricted write permissions."
+residual = "A flaw in a pinned component persists until the pin moves; a signed but vulnerable third-party component can still be abused."

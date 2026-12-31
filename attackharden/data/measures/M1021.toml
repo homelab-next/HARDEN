@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Web traffic from managed endpoints and workloads is forced through a filtering point that blocks unsafe categories, poor reputations and file types that carry malware or phishing content; browsers are limited to a named set of extensions and origins, unattended file saving is refused, and blocked attempts are logged and alerted on. The measure narrows the ways content from the web can reach a person or a script."
+classes = ["network-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1189"
+part = "Blocks the drive-by path where a browser is sent to a page that serves exploit code or malicious advertising; category, reputation and script rules stop the visit or stop the code from being interpreted."
+
+[[stops]]
+technique = "T1204"
+part = "Stops a person from completing a transfer of a program or installer file type from a suspicious site; the gateway holds the file back by type and category before it reaches the desktop."
+
+[[stops]]
+technique = "T1204.001"
+part = "Stops a malicious link from delivering a payload to the endpoint: the destination is blocked at the first request and the file type is refused in transit."
+
+[[stops]]
+technique = "T1566.001"
+part = "Blocks or holds back executable attachment types in email, including compressed or encrypted files that may conceal them, before a user opens them."
+
+[[stops]]
+technique = "T1566"
+part = "Blocks navigation to sites in categories used for phishing and blocks the attachment types most often used to carry a lure."
+
+[[stops]]
+technique = "T1566.003"
+part = "Blocks access to social media, personal webmail and other services used to reach targets, where the traffic cannot be seen."
+
+[[stops]]
+technique = "T1059"
+part = "Blocks the arrival of script and HTML-application files from the web and limits which origins a browser will take code from."
+
+[[stops]]
+technique = "T1059.007"
+part = "Stops JavaScript and HTML-application content served by a page or by an advertisement from being interpreted in the browser."
+
+[[stops]]
+technique = "T1059.005"
+part = "Stops script content delivered through a browser from being interpreted by the host scripting engine."
+
+[[stops]]
+technique = "T1539"
+part = "Limits what a page can read out of the browser: third-party cookies are refused, unmanaged extensions are not present, and session material is not exposed to origins a person did not choose."
+
+[[stops]]
+technique = "T1528"
+part = "On the identity side, only named administrators may give consent to third-party applications, and self-service application sign-up is refused, so a token cannot be handed over through a consent screen a person completes alone."
+
+[[stops]]
+technique = "T1550.001"
+part = "Limits which third-party applications may be connected to company accounts to a named list and refuses end-user consent, so a token cannot be handed over by a person authorising an application themselves."
+
+[platform."network devices"]
+measure = "The filtering point sits inline for all outbound web traffic: category, reputation and content-type rules block unsafe destinations and program or installer file types before they reach a person; name requests go only to filtering resolvers; encrypted destinations are inspected only where the legal position permits it; every block is logged and alerted on."
+prereq = "A filtering point that the network can be pointed at, a current category and reputation feed, and an agreed legal position on encrypted traffic."
+breaks = "Sites in blocked categories stop working for everyone on that path, including work sites not yet listed; applications that check the identity of the far end fail when encrypted traffic is inspected; people who tether or use another network leave the path entirely."
+reversible = "yes"
+rollback = "Rules are moved to report-only or a named list of destinations that are not filtered is used, and the network is pointed back at the previous next hop; the earlier rule set is kept as a copy before the change."
+verify = "A test visit to a known blocked category returns a block page and produces one log event; a test transfer of a blocked file type is refused; a capture at the gateway shows no traffic leaving outside the filtering point."
+residual = "Traffic that does not pass the gateway, encrypted destinations that cannot be inspected, and destinations in permitted categories that later turn malicious still reach the endpoint; a person who opens a page over an unmanaged connection is unaffected."
+
+[platform.windows]
+measure = "Browsers are placed under central management: only extensions from a named list may be present, saving files without a person choosing to is refused, code in a browser may only come from origins on a named list, and web traffic is forced to the filtering point."
+prereq = "Endpoints are managed by a central policy service and the browser honours centrally supplied policy; the list of permitted extensions is agreed first."
+breaks = "People who need an unlisted extension cannot use it until it is named; web apps that rely on automatic downloads stop working for those users; sites that need script from many origins show broken pages."
+reversible = "yes"
+rollback = "The policy set is returned to the previous copy held before the change, the extension list is restored, and endpoints pick up the older settings at their next policy refresh."
+verify = "A managed browser shows the enforced extension list and the block page appears for a test visit to a blocked category; a test transfer of a blocked file type is refused."
+residual = "A person can still paste a link into an unmanaged browser or use a portable copy, and a destination in a permitted category can still serve content; a script from an origin the policy permits can still be abused."
+
+[platform.linux]
+measure = "Desktop browsers are configured from centrally supplied policy files so that only named extensions load, code in a browser may only come from origins on a named list, and web traffic is sent to the filtering point; direct name resolution to public resolvers is refused at the network edge."
+prereq = "Desktops are managed and the browser reads centrally supplied policy; the filtering point is reachable from the desktop network."
+breaks = "Browsers run outside the managed desktop, such as a personal profile or a portable copy, keep their own settings and are not filtered; add-on dependent workflows break until the add-on is named."
+reversible = "yes"
+rollback = "The previous policy files are put back and the desktop network is pointed at the earlier resolver path; the copy taken before the change is the way back."
+verify = "A managed browser reports the enforced extension and origin settings, and a test visit to a blocked category returns the block page and a log event."
+residual = "A person can still start a browser the policy does not cover, or tunnel web traffic through an approved service; a script from an origin the policy permits still runs."
+
+[platform.macos]
+measure = "Browsers are configured through centrally supplied managed settings so that only named extensions load, automatic downloads and developer tooling are refused, and web traffic goes to the filtering point; name resolution is limited to the filtering resolvers."
+prereq = "Machines are under central management and the browser accepts managed settings; the extension list is agreed."
+breaks = "Add-on dependent workflows break until the add-on is named; web apps that rely on automatic downloads stop for the people who use them; people working without management coverage keep unfiltered access."
+reversible = "yes"
+rollback = "The previous managed settings are reapplied from the copy held before the change and the resolver setting is returned to what it was."
+verify = "A managed browser shows the enforced extension list; a test visit to a blocked category returns a block page and produces a log event."
+residual = "A person can still use a browser outside management coverage, or reach a destination in a permitted category."
+
+[platform."identity provider"]
+measure = "Consent to third-party applications is limited to named administrators, self-service application sign-up is refused, and only applications on a named list may be connected to company services; consent requests from everyone else are queued for review."
+prereq = "Administrative access to the identity service is held by named people, and a list of applications that may be connected has been agreed with the business."
+breaks = "People who previously connected their own applications to company data lose that ability until an administrator reviews the request; integration work that depended on self-service consent waits for a review."
+reversible = "yes"
+rollback = "The consent setting is returned to its earlier value and the application list is restored from the copy kept before the change."
+verify = "A consent request raised from an ordinary account appears in the administrator queue instead of completing, and an application not on the list cannot be connected."
+residual = "An administrator can still consent to a malicious application, and an application connected before the change keeps its access until it is taken off the list."
+
+[platform.saas]
+measure = "Service-level settings limit which third-party applications may be connected, require administrator consent for new connections, block file types that are not needed at the web gateway in front of the service, and forward access logs to the log analysis and alerting path."
+prereq = "Administrative control over the service tenant exists and the business has agreed which applications are needed."
+breaks = "Self-service connections people relied on stop until an administrator reviews them; some plug-ins and integrations stop working for the teams that use them."
+reversible = "yes"
+rollback = "The service settings are returned to their earlier values from the copy kept before the change."
+verify = "A connection attempt from an ordinary account lands in the administrator review queue, and a blocked destination produces an alert."
+residual = "Content shared inside the service, and applications connected before the change, remain reachable; a person can still copy a link and open it elsewhere."
+
+[platform."office suite"]
+measure = "Documents opened from the web have their active content limited: macros and embedded scripts from internet-sourced documents are refused by default, external content and linked web objects are not loaded automatically, and links to destinations in blocked categories are not followed."
+prereq = "The office applications accept centrally supplied trust settings, and a list of document sources that may carry active content is agreed."
+breaks = "Templates and line-of-business documents that rely on macros from internet-sourced locations stop working until those locations are named; people who paste content from web pages lose automatic link following."
+reversible = "yes"
+rollback = "The trust settings are returned to their earlier values from the copy kept before the change."
+verify = "A document opened from a web location shows active content held back and a notice appears; a link to a blocked category is not followed."
+residual = "A person can still enable content in a document they opened, and a macro that arrives through a permitted path still runs."
+
+[platform.containers]
+measure = "Workloads are given egress only through the filtering point: direct outbound web and direct name resolution to public resolvers are refused at the network edge, images come only from a named internal source, and web fetching inside a workload is limited to a named list of destinations."
+prereq = "The workload network can be pointed at the filtering point, and a named internal image source exists."
+breaks = "Workloads that fetch from arbitrary internet destinations fail until those destinations are named; build steps that pull from public sources break."
+reversible = "yes"
+rollback = "The egress rule set is returned to its earlier copy and the workload network is pointed back at the previous path."
+verify = "A workload that tries a destination outside the named list gets no response, and the attempt appears in the gateway log."
+residual = "A workload that reaches the internet by another path, or one whose destination is on the named list, can still fetch content; a compromised workload can still send what it already has."
+
+[platform.iaas]
+measure = "The cloud network is shaped so that instances reach the web only through the filtering point: outbound rules name the destinations that may be reached, name resolution goes to the filtering resolvers, and the management interfaces of the platform are reachable only from a named administrative network."
+prereq = "Control over the cloud network rules exists and the filtering point is reachable from the workload subnets."
+breaks = "Instances that talked to arbitrary internet endpoints stop until those endpoints are named; automation that used public sources breaks; people working from an unlisted network lose access to the management interfaces."
+reversible = "yes"
+rollback = "The rule set is returned to the copy held before the change and the management network range is restored to its earlier value."
+verify = "An instance outside the named destinations gets no response and the attempt is logged; a connection to the management interface from an unlisted network is refused."
+residual = "An instance with a public address on a path that is not filtered can still reach the web; content served from a permitted destination still reaches the workload."
+
+[platform.esxi]
+measure = "The host management interface is reachable only from a named management network, the hosts are not used as a general web client, and outbound web from the management network goes through the filtering point with the same category and file-type rules as everywhere else."
+prereq = "Control over the host network configuration exists and a management network separate from general traffic is available."
+breaks = "Administrators working from an unlisted network lose the management interface until they connect from the management network; any tooling that expected direct outbound access from the hosts stops."
+reversible = "yes"
+rollback = "The earlier network settings are reapplied from the copy kept before the change and the management range is returned to its earlier value."
+verify = "A connection attempt to the management interface from outside the management network is refused, and a test visit to a blocked category from the management network returns a block page."
+residual = "An administrator on the management network can still reach any permitted destination; a host given a path around the filtering point is unaffected."

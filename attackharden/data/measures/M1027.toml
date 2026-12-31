@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Password rules are set once and enforced on every sign-in path: minimum length, complexity, history that blocks reuse, lockout after repeated failed attempts, and screening against lists of passwords already exposed in breaches. Factory credentials are changed before a system enters service, and local administrator and service identities get long unique secrets kept in a managed store. The measure raises the cost of guessing, credential stuffing and offline cracking of captured hashes."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1078"
+part = "Guessing and reuse of weak or default credentials against valid accounts; the rules force a length and complexity floor and block reuse of earlier passwords."
+
+[[stops]]
+technique = "T1078.001"
+part = "Default credentials on appliances and applications; the factory credential is changed before the system is placed in service and reuse between systems is blocked."
+
+[[stops]]
+technique = "T1078.002"
+part = "Domain account passwords that are short, reused or static; central policy sets length, complexity, history and lockout for those accounts."
+
+[[stops]]
+technique = "T1078.004"
+part = "Cloud account passwords and access keys that are weak, shared or old; unique long secrets and a rotation schedule limit how long a stolen credential keeps working."
+
+[[stops]]
+technique = "T1552"
+part = "Passphrases protecting private keys and secrets written into files or system stores; long passphrases and a rule against keeping secrets in files raise the cracking cost."
+
+[[stops]]
+technique = "T1555"
+part = "Passwords saved in credential stores and in browsers; a separate passphrase for the login store and a rule against saving credentials in the browser raise the number of secrets an adversary needs."
+
+[[stops]]
+technique = "T1555.003"
+part = "Credentials held by web browsers; the setting that saves passwords for web sign-ins is kept off and people are told not to store them there."
+
+[[stops]]
+technique = "T1558"
+part = "Short or static service account passwords that can be cracked offline to forge tickets; long random secrets and periodic change, or managed service identities, raise that cost."
+
+[[stops]]
+technique = "T1558.002"
+part = "The secret behind a service identity used to forge a service ticket; long random secrets and rotation make the offline cracking slow enough to be impractical."
+
+[[stops]]
+technique = "T1558.003"
+part = "Offline cracking of service account passwords requested from the ticket service; long random secrets and managed identities leave nothing worth cracking behind."
+
+[[stops]]
+technique = "T1558.004"
+part = "Identities whose password is short enough to be cracked after an identity request; length and complexity rules push that cracking cost out of reach."
+
+[[stops]]
+technique = "T1201"
+part = "Password policy discovery can still reveal the rules used to build wordlists; restricting password filter components only limits rogue filters that might capture passwords, not the policy itself being read."
+
+[platform.windows]
+measure = "Central policy sets minimum length, complexity, password history, and lockout threshold and duration for domain and local accounts. Local administrator identities get a unique long random secret held in a managed store and rotated on a schedule. Service identities move to managed service identities where the directory supports them. A check against lists of breached passwords runs at change time."
+prereq = "A central policy source that reaches every machine, and a managed store for local administrator secrets. Where a machine stays offline for a long time, the last applied policy is what it holds."
+breaks = "People cannot reuse earlier passwords or pick short ones. Scripts, scheduled tasks and legacy applications that hold an embedded credential fail when that secret rotates. Some older applications reject complex passwords outright."
+reversible = "yes"
+rollback = "The previous policy settings are restored from the policy source and reapplied, and the managed store keeps the earlier secret for any identity that needs it back."
+verify = "A policy query on a machine shows the length, history and lockout values that were set, and a test change to a short or reused password is refused."
+residual = "Passwords set before the policy took effect stay weak until they are changed, secrets already stolen still work until rotated, and identities flagged as not requiring a password sit outside the rules."
+
+[platform.linux]
+measure = "The authentication stack carries a password quality module for length and complexity, a history setting that blocks reuse, and a failed attempt counter that locks an identity for a set time. Breached password screening is put in place where the stack supports it. Local administrator and service secrets are long, unique and held in a managed store."
+prereq = "Access to the authentication configuration on each host, and a change window, because a faulty authentication configuration can lock people out of the machine."
+breaks = "People cannot reuse old passwords. Automated sign-ins that use a stored password break when the secret rotates. Hosts that rely on one shared credential for a service need that credential updated in every place it is held."
+reversible = "yes"
+rollback = "The previous authentication configuration is put back from the copy taken before the change, and the change window is used to confirm that sign-in still works."
+verify = "A test change to a short or reused password is refused, and repeated failed attempts lock the identity for the set time."
+residual = "Hashes captured before the change can still be cracked offline, keys and certificates already in place are unaffected, and any service identity with a weak secret that was not covered stays as it was."
+
+[platform.macos]
+measure = "Directory-bound identities follow the directory password rules. Local identities get a length and complexity floor. The passphrase that unlocks the login credential store is kept separate from the account password, and saving passwords in the web browser is kept off."
+prereq = "Machines are bound to a directory or are managed centrally, and people are told before the change that the credential store passphrase will need re-entering."
+breaks = "People must type the store passphrase again after it is changed, and anything that signs in with the old account password fails until it is updated."
+reversible = "partly"
+rollback = "The directory rules can be set back to their previous values. A credential store passphrase that has already been changed cannot be returned to the old value, so the new one is recorded in the managed store."
+verify = "A short or reused password is refused at change time, and the store passphrase differs from the account password."
+residual = "Credentials already saved in a browser before the setting was changed stay there, and local identities on machines that are not managed keep whatever password they had."
+
+[platform."identity provider"]
+measure = "The central identity service enforces minimum length, complexity, reuse limits, breached password screening and lockout for every identity it holds. Privileged identities get longer passphrases and a second factor. Secrets for application integrations are long, random and rotated on a schedule."
+prereq = "Administrative control of the service settings, and a list of identities whose password cannot be changed interactively, such as service integrations."
+breaks = "Identities whose password appears on a breach list are forced to change at next sign-in. Integrations that authenticate with a password fail when the secret rotates unless the new value is placed with them."
+reversible = "yes"
+rollback = "The previous settings are restored in the service configuration, and the managed store holds the earlier secret for integrations that need it."
+verify = "A sign-in attempt with a short, reused or breached password is refused, and a privileged identity is asked for a second factor."
+residual = "Identities without a second factor still fall to a correct password, tokens already issued stay valid until they expire, and federated identities follow the rules of the other side."
+
+[platform.saas]
+measure = "Tenant settings set minimum length, breached password screening, reuse limits and lockout for user identities. Service identities and integration secrets are long, random and rotated on a schedule, and access to the administration console is limited to named people and to a second factor."
+prereq = "Control of the tenant administration settings and an inventory of the service identities that hold secrets."
+breaks = "People with a breached password are forced to change it. Old integrations that use a static secret fail when the secret rotates, and some older interfaces offer no length or screening setting at all."
+reversible = "yes"
+rollback = "The previous tenant settings are set back, and the managed store holds the earlier secret for anything that needs it."
+verify = "A sign-in with a short or breached password is refused, and the administration console asks for a second factor."
+residual = "Shared or delegated access that does not use a password, and secrets already copied out of the managed store, sit outside the measure."
+
+[platform.iaas]
+measure = "Infrastructure identities in the service console follow the central length, complexity, reuse and lockout rules. Programmatic access uses long random secrets held in a managed store and rotated on a schedule, and console access for privileged identities requires a second factor."
+prereq = "Control of the console settings and an inventory of the programmatic secrets in use."
+breaks = "Scripts and integrations that hold an old secret fail when it rotates. Some service features accept a password only at the console and offer no length or screening setting."
+reversible = "yes"
+rollback = "The previous console settings are set back, and the managed store holds the earlier secret for anything that needs it."
+verify = "A short, reused or breached password is refused at change time, and console access for a privileged identity asks for a second factor."
+residual = "Secrets already copied out of the store still work until rotated, and access that comes through a federation follows the rules of the other side."
+
+[platform.containers]
+measure = "Base images are built without an identity that carries a built-in password, and any credential a service inside the container needs is supplied at start from a managed store rather than written into the image. Image layers are scanned for embedded secrets before they are put into use."
+prereq = "A build process that can be changed and a managed store the running workload can reach."
+breaks = "Builds and health checks that expect a fixed password inside the image fail until they read the secret from the store. Images built by people outside the process may still carry one."
+reversible = "yes"
+rollback = "The previous image definition is built again and put back into use, and the store keeps the earlier secret."
+verify = "A scan of the image finds no embedded password, and the workload takes its credential from the store when it begins."
+residual = "Secrets passed into a running workload can still be read by whoever controls that workload, and an image built outside the process keeps whatever it carried."
+
+[platform.esxi]
+measure = "The factory credential on the host is changed before the host is placed under management, local identities get a length and complexity floor, and each administrator works with their own identity rather than a shared one. Host profiles carry the settings so a rebuilt host comes back with them."
+prereq = "Console or out-of-band access to the host, and a management configuration that can hold the settings."
+breaks = "Integrations that authenticate with the factory credential fail until their stored secret is updated. Some host settings offer no history or lockout option, in which case that part cannot be applied."
+reversible = "yes"
+rollback = "The host profile is set back to its previous values and reapplied to the host."
+verify = "The factory credential is refused, a short password is refused at change time, and each sign-in names a person rather than a shared identity."
+residual = "A host that is rebuilt from a factory image comes back with its factory credential, and secrets already captured still work until changed."
+
+[platform."network devices"]
+measure = "The factory credential on the management interface is changed before the device enters service, management sign-ins get a length and complexity floor, and lockout after repeated failed attempts is set where the firmware offers it. Each administrator works with their own identity."
+prereq = "Console access to the device and a firmware version that exposes the settings; older firmware may expose none of them."
+breaks = "Older management tools and scripts that use a short or shared credential fail. Devices whose firmware has no history or lockout setting cannot be brought to the same standard as the rest of the estate."
+reversible = "partly"
+rollback = "The previous settings are set back on the device. A credential that has already been changed cannot be returned to its old value, so the new one is recorded in the managed store."
+verify = "The factory credential is refused at the management interface and repeated failed attempts lock the identity for a set time."
+residual = "Traffic that does not authenticate, and any identity the firmware brings up on its own, stay outside the rules."
+
+[platform."office suite"]
+measure = "Identities that reach office and collaboration services follow the central length, complexity, reuse and lockout rules. The client setting that saves passwords for web sign-ins is kept off, shared documents use a passphrase that is not an account password, and that passphrase is held in the managed store rather than written into a document name or a message."
+prereq = "Control of the client configuration and of the directory the identities come from."
+breaks = "People who had passwords saved in the client must type them again. Documents that were shared with a short protection passphrase need a new one, and anyone holding the old one loses access until they are given the new one."
+reversible = "partly"
+rollback = "The client setting can be turned back on and the directory rules set back to their previous values. A document passphrase that has been changed cannot be returned to the old value."
+verify = "A short or reused password is refused at change time, and no saved password is offered at web sign-in."
+residual = "Documents already shared with the old passphrase still open with it, and content already copied elsewhere stays readable by whoever holds a copy."

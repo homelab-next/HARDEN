@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Endpoint and file scanning is turned on wherever it can be: on-access inspection of files as they are read or written, inspection of scripts and commands after the interpreter has processed them, unpacking of archives, behaviour monitoring, and definitions that update automatically from a managed source. The folders and file types the scanner leaves alone are reviewed and kept short, and alerts reach one console so that coverage gaps are visible."
+classes = ["execution-control"]
+effect = "changes"
+
+[[stops]]
+technique = "T1027.014"
+part = "Behaviour and machine-learning inspection catches rewritten variants that carry no fixed byte pattern, and the file is quarantined as soon as it appears."
+
+[[stops]]
+technique = "T1027"
+part = "Scripts and commands are inspected after the interpreter has processed them, so content hidden by encoding is seen before it acts."
+
+[[stops]]
+technique = "T1027.016"
+part = "Behaviour-based inspection judges what a file does rather than how its bytes look, so padding added to hide a payload does not defeat it."
+
+[[stops]]
+technique = "T1221"
+part = "Documents are scanned before they open and outbound traffic from office applications is blocked, so a document cannot reach a remote payload."
+
+[[stops]]
+technique = "T1027.015"
+part = "The scanner opens archives and inspects what is inside, including self-extracting packages, so packed content is seen before it is used."
+
+[[stops]]
+technique = "T1547.006"
+part = "Host-based rootkit checkers on Linux compare what the kernel reports against what is stored on disk and raise an alert when a hidden module appears."
+
+[[stops]]
+technique = "T1027.013"
+part = "Files with high entropy or unusual encoding are flagged and quarantined even when no signature matches."
+
+[[stops]]
+technique = "T1564"
+part = "The folders and file types the scanner leaves alone are reviewed on a schedule and narrowed, so hidden stores are still inspected."
+
+[[stops]]
+technique = "T1564.012"
+part = "Every path the scanner is told to leave alone is listed, justified and narrowed to what one named service needs, and the list is reviewed on a schedule."
+
+[[stops]]
+technique = "T1027.010"
+part = "Command lines are inspected after interpretation, so a command that hides its meaning is caught before it acts."
+
+[[stops]]
+technique = "T1027.002"
+part = "Heuristic and machine-learning inspection plus current definitions catch packed binaries, and local detections can be written for what is seen here."
+
+[[stops]]
+technique = "T1080"
+part = "Files written into shared folders and shared drives are scanned on write, and anything suspicious is moved to a quarantine area."
+
+[platform.containers]
+measure = "Images are scanned in the build process and again when they are stored, and hosts that run containers carry an engine that inspects the writable layer and any volume mounted into a container. Definitions update automatically."
+prereq = "A scanning stage exists in the build process, the image store is reachable by the scanner, and the host engine supports the container platform in use."
+breaks = "Builds take longer and can fail on a finding; images that carry accepted-risk binaries wait for a human decision; very small images carry no engine of their own, so only the host engine sees what they do."
+reversible = "yes"
+rollback = "The scanning stage is taken out of the build process and the host policy returns to the state recorded before the change; both settings are kept in the management console."
+verify = "A test file that the engine is known to detect is written into a container volume and an alert appears in the console within minutes; the build record shows a scan result for each image."
+residual = "An attacker who already has root inside a container can still try to defeat the host engine, use a signed but abused binary, or work only in memory; hosts built outside the process are not covered."
+
+[platform.esxi]
+measure = "I do not know of a supported antimalware engine inside the hypervisor itself. What can be done is scanning inside guest virtual machines by engines running there, and scanning of files held on shared datastores at the file layer."
+prereq = "Guest machines must be reachable by a management plane that can push policy, and datastore file access must be possible from something that can scan."
+breaks = "Guest scanning costs memory and processor time on the most loaded hosts; storage scans slow file operations for everyone using the datastore."
+reversible = "yes"
+rollback = "Policy is returned to the state recorded before the change from the management plane, and guest engines go back to their earlier configuration."
+verify = "A test file placed in a guest file system raises an alert in the console, and each guest engine reports its definition version and date."
+residual = "The hypervisor layer itself is not scanned, so a compromised guest can still aim at the management plane, and activity held only in memory may be missed."
+
+[platform.iaas]
+measure = "Workloads in the cloud carry an engine or use a hosted scanning service; objects placed in storage and files attached to instances are scanned on write, and definitions come from the provider or a managed feed."
+prereq = "The workload image must support an engine, or the storage service must offer scanning, and the account used for policy must be kept separate from the account used for daily work."
+breaks = "Storage writes are slower for large objects; workloads that write many small files see a measurable delay; some managed services cannot host an engine at all."
+reversible = "yes"
+rollback = "The scanning setting is returned to its earlier value in the service configuration and the engine policy is set back to the recorded state."
+verify = "A test object placed in storage is reported by the scanner, and each workload reports a recent definition version."
+residual = "Instances built without an engine, and data moved outside scanned storage, are not covered; an attacker with control of a workload can still try to defeat the local engine."
+
+[platform."identity provider"]
+measure = "I do not know of an antimalware control that sits inside the identity service itself. What applies is scanning of files uploaded to the service, and engines on the machines that host identity software such as federation and directory connectors."
+prereq = "Upload points must be known and reachable by a scanner, and the servers hosting identity software must be managed like any other server."
+breaks = "Large uploads are delayed while they are scanned; automated jobs that push many small files finish more slowly."
+reversible = "yes"
+rollback = "The scanning setting on the upload points is returned to its earlier value and the server engines go back to their recorded policy."
+verify = "A test file uploaded to a known upload point is reported as detected, and the identity servers report a current definition version."
+residual = "The identity service itself is not scanned, so a stolen credential still works from an unmanaged machine; the measure does nothing about credential abuse."
+
+[platform.linux]
+measure = "A package-managed engine runs on servers and workstations with on-access scanning, script inspection where the distribution supports it, automatic definition updates from a managed source, and periodic rootkit checking of the kernel and loaded modules."
+prereq = "The engine must support the distribution and kernel in use, and hosts must reach the definition source or a local copy of it."
+breaks = "Kernel-level engines can conflict with a newer kernel and stop a host from booting after an update; large file servers see slower writes; some build and data folders must be named as ones the scanner leaves alone, which leaves a gap."
+reversible = "yes"
+rollback = "The engine package is returned to the previous version and its policy is restored from the recorded state; the folders named as ones the scanner leaves alone are put back as they were."
+verify = "A test file with a known detection is written to a user home folder and an alert reaches the console; the rootkit checker reports a clean pass with a recent date."
+residual = "An attacker with root can still try to defeat the engine or load a module that hides from it; activity that never touches disk and unmanaged hosts remain outside coverage."
+
+[platform.macos]
+measure = "Engines run as system extensions and only an administrator can permit them; on-access scanning, automatic definition updates and periodic full scans are enabled, and the definition updates supplied with the operating system are kept current."
+prereq = "The engine must support the operating system version in use, and the people who permit extensions must be named and few."
+breaks = "People are asked to permit the extension after a system update, which interrupts work; privacy controls keep some engines out of other people's data, so parts of the disk stay unscanned."
+reversible = "partly"
+rollback = "The engine is returned to its previous version and policy from the management console; after a major operating system update the extension permission has to be given again."
+verify = "A test file written to a user folder raises an alert, and the engine reports its definition version and a recent scan date."
+residual = "An attacker with local administrative rights can still try to defeat the engine, and activity held only in memory is not seen by file scanning."
+
+[platform."network devices"]
+measure = "I do not know of antimalware on most network operating systems. Where a device can inspect files that pass through it, such as a gateway or a file transfer point, scanning is enabled there; otherwise the measure applies to the servers and consoles that manage the devices."
+prereq = "There must be a point in the path where files can be inspected, and management servers must be reachable by an engine."
+breaks = "Inspection adds delay to large file transfers; some protocols and encrypted flows cannot be inspected at all, so coverage is partial."
+reversible = "yes"
+rollback = "Inspection is taken out of the path and the management servers return to their recorded policy."
+verify = "A test file sent through the transfer point is reported as detected, and management servers report a current definition version."
+residual = "Traffic that cannot be inspected, and devices with no scanning point, remain uncovered; an attacker who reaches a management interface can still change configuration."
+
+[platform."office suite"]
+measure = "Documents are scanned when they open and when they are saved to shared storage; macros and embedded objects are inspected, remote content in documents is blocked from loading, and definitions update automatically."
+prereq = "The office applications must be managed by a policy that can turn scanning on for everyone, and a central console must exist."
+breaks = "Old macros and plug-ins that were never signed stop working for the people who rely on them; documents that expect remote content no longer show it."
+reversible = "yes"
+rollback = "The policy is returned to its earlier state and the applications go back to the recorded configuration; a specific document type can be named as one the scanner leaves alone if the business needs it."
+verify = "A test document that the engine is known to detect is opened and an alert appears in the console within a minute; the applications report a current definition version."
+residual = "Social engineering that makes a person enable content themselves is not stopped, and macros signed with a trusted certificate can still be abused."
+
+[platform.saas]
+measure = "Files uploaded to the service are scanned on write and again when they are shared or opened; shares are judged against the scanner's verdicts, and the service's own detection is kept on with automatic updates."
+prereq = "The service must offer scanning of stored files, and administrators must be able to see the results in one console."
+breaks = "Large uploads and bulk imports take longer; some file types are not scanned and are reported as unsupported."
+reversible = "yes"
+rollback = "The service setting is returned to its earlier value and the console shows the state recorded before the change."
+verify = "A test file uploaded to a shared area is reported as detected, and the console lists the scan result for it."
+residual = "Content shared outside the service, and file types the scanner does not support, are not covered; a stolen session can still be used to read data that is already stored."
+
+[platform.windows]
+measure = "On-access scanning is on for every disk, script and command content is inspected after interpretation, definitions update automatically from a managed source, the engine is protected against local change, and alerts go to one console."
+prereq = "The engines must support the operating system version in use, hosts must reach the definition source, and local change must be limited to named people."
+breaks = "Installers and build tools that write many small files run slower; some in-house applications are flagged and must be named as ones the scanner leaves alone; people can no longer change or stop the engine on their own machines."
+reversible = "yes"
+rollback = "The policy returns to the state recorded before the change from the management console, and the applications named as ones the scanner leaves alone are put back exactly as they were."
+verify = "A test file with a known detection is written to a user folder and an alert appears in the console within a minute; each host reports a definition version and date."
+residual = "An attacker with local rights can still try to defeat the engine, abuse a signed binary that is trusted, or work only in memory; hosts that never check in are not covered."

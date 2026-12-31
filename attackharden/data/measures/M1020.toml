@@ -1,0 +1,65 @@
+author = "qwen4-35b"
+summary = "Encrypted traffic that crosses a chosen point in the network is decrypted there, read by the detection tooling, encrypted again and passed on, so that malware channels, relays and domain fronting hidden inside TLS become visible to the network defences. Only traffic that passes the point, and only endpoints that carry the inspection root, are covered."
+classes = ["network-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1573"
+part = "The encrypted session itself: the connection ends at the inspection point and is read there, so the contents of the channel can be matched against known malware communication patterns instead of only the address, size and timing of the flow."
+
+[[stops]]
+technique = "T1573.002"
+part = "SSL/TLS inspection only helps if the channel is TLS and the inspection point can terminate it; it does not break arbitrary asymmetric encryption, so it gives little protection against this technique."
+
+[[stops]]
+technique = "T1090"
+part = "SSL/TLS inspection can read the proxied session if it can decrypt it, but it does not reveal the proxy's final destination or stop the use of a proxy."
+
+[[stops]]
+technique = "T1090.004"
+part = "Domain fronting: with the request readable, the name asked for and the name the connection really goes to can be compared, so a mismatch between the two shows up in the log."
+
+[platform."network devices"]
+measure = "Traffic that leaves the network is steered through the inline inspection point at the choke point: sessions end there, are matched against the list of destinations that are read, are examined by the detection tooling and are opened again towards the destination; the readable content is passed on to the central log and analytics platform. The inspection root is held by the devices themselves and by every managed endpoint, and the list names the applications, ports and destination names that are read while financial, health and personal-privacy destinations stay encrypted."
+prereq = "A point exists where all outbound traffic passes and the inspection point there has capacity for the peak flow; an internal issuing root exists and its certificate is already present on managed endpoints and on the devices; the list of destinations that are read, and the list of those that stay encrypted, are written down and agreed with the people who carry the privacy duties."
+breaks = "Anything that does not pass the choke point stays unread. Endpoints without the inspection root get warnings, and applications that pin a certificate refuse the connection. Handshake cost and latency rise for users, and pinned mobile applications fail until their destination is named on the list that stays encrypted."
+reversible = "yes"
+rollback = "The steering is returned to the routing that was there before, the inspection point is set to pass-through for the affected ranges, and destinations that must stay encrypted are named on the list; the inspection root stays on endpoints until it is taken out of their store."
+verify = "A test session to a destination on the read list shows the inspection root in the chain presented to the client, and the detection tooling names that destination and its request content; a destination on the encrypted list still shows the public server chain."
+residual = "Traffic that never reaches the point, traffic on links that were not steered, and content encrypted again above TLS stay unread. A channel through a destination on the encrypted list is still only visible by address, size and timing."
+
+[platform.esxi]
+measure = "The hypervisor decrypts nothing itself. Management traffic and the traffic of the virtual machines is steered at the network edge to the inspection point, and the inspection root is present in the host certificate store so that management connections can be read where the policy says so."
+prereq = "All management and virtual machine traffic leaves through the point where the inspection sits; the hosts and the virtual machines are managed well enough to receive the inspection root; the list of destinations that stay encrypted is agreed."
+breaks = "Virtual machines that pin certificates or check the chain strictly refuse connections and their users see warnings until the destination is named on the encrypted list. The extra hop costs latency for backup, replication and management traffic. A host moved to a segment that is not steered leaves the inspected path and is then unread."
+reversible = "yes"
+rollback = "The steering at the network edge is returned to the routing that was there before, the inspection point is set to pass-through for the affected ranges, and destinations that must stay encrypted are named on the list. The root stays in the host store until it is taken out for machines that must not be inspected."
+verify = "A management connection to a host and a connection from a virtual machine to a destination on the read list both present the inspection root in their chain, and the detection tooling names that destination for the session."
+residual = "Traffic that leaves through another path, and content encrypted again inside a virtual machine, stays unread. Hosts on segments that were not steered are still only visible by address and timing."
+
+[platform.linux]
+measure = "Sessions from servers and workstations reach the inspection point at the network edge, or are forwarded from the host to that point; the inspection root is present in the system certificate store of managed machines, and the policy names the destinations that are read."
+prereq = "The machines are managed and can receive the inspection root; the path to the outside already passes the inspection point; the list of destinations that stay encrypted is agreed with the owners of regulated traffic."
+breaks = "Programs that pin certificates or carry their own root set fail against read destinations and their users see handshake errors. Long-lived sessions and streaming connections can be reset by the re-encryption. Machines that use a direct path to the outside are not inspected and their users notice nothing."
+reversible = "yes"
+rollback = "Forwarding to the inspection point is returned to the path that was there before, the point is set to pass-through for the affected addresses, and destinations that must stay encrypted are named on the list."
+verify = "A test connection from a managed machine to a destination on the read list presents the inspection root in its chain and the detection tooling records that destination; a connection to a destination on the encrypted list still shows the public server chain."
+residual = "Direct connections from machines that are not steered, and content encrypted again above TLS, stay unread; the rest is seen only by address and timing."
+
+[platform.macos]
+measure = "Managed desktops and laptops send their outbound sessions to the inspection point at the network edge; the inspection root is present in the system certificate store of managed machines and is carried in the description used for management. The policy names the destinations that are read."
+prereq = "The machines are under management and can receive the inspection root; the root is present before any steering starts; the list of destinations that stay encrypted is agreed with the people who carry the privacy duties."
+breaks = "Applications that pin certificates, and some browser extensions, refuse read destinations and their users see warnings. Personal devices that are not managed cannot carry the root, so their traffic stays unread and their people get no visibility."
+reversible = "yes"
+rollback = "The steering is returned to the path that was there before, the inspection point is set to pass-through for the affected ranges, and the root is taken out of the description used for management for machines that must not be inspected."
+verify = "A managed machine shows the inspection root in the chain of a destination on the read list, and the detection tooling names that destination; a destination on the encrypted list still shows the public server chain."
+residual = "Unmanaged personal devices, connections that do not pass the point, and content encrypted again above TLS stay unread."
+
+[platform.windows]
+measure = "Managed endpoints forward their outbound sessions to the inspection point at the network edge; the inspection root is present in the machine certificate store of managed endpoints, carried with the normal endpoint management. The policy names the applications, ports and destination names that are read."
+prereq = "Endpoints are managed and can receive the inspection root; the root is present before steering starts; the list of destinations that stay encrypted is agreed with the people who carry the privacy duties."
+breaks = "Desktop applications that pin certificates fail against read destinations. Older services that check the chain strictly lose connectivity and their users report failures. Endpoints that are not managed keep unread traffic and give no warning, so their people assume they are covered."
+reversible = "yes"
+rollback = "Endpoint forwarding is returned to the path that was there before, the inspection point is set to pass-through for the affected address ranges, and destinations that must stay encrypted are named on the list; the root stays in the store until it is taken out for machines that must not be inspected."
+verify = "A managed endpoint shows the inspection root in the chain of a destination on the read list and the detection tooling records that destination; a destination on the encrypted list still shows the public server chain."
+residual = "Endpoints that are not managed, direct connections that miss the point, and content encrypted again above TLS stay unread; a channel through a destination on the encrypted list is still only visible by address and timing."

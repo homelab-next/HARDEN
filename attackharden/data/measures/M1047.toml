@@ -1,0 +1,151 @@
+author = "qwen4-35b"
+summary = "A standing routine: turn on the recording each platform already supports, keep the records on a collector the hosts cannot write to, and review them on a schedule against a written baseline — what started, who signed in, which paths, scheduled tasks, forwarding rules, certificate templates and software versions exist, and which identities hold more reach than the job needs. The aim is to find the hijackable path or the over-broad template while nobody is using it."
+classes = ["maintenance"]
+effect = "changes"
+
+[[stops]]
+technique = "T1574"
+part = "Review of service definitions, script and shortcut references, search path settings and leftover registry entries, so that a writable location a program searches before the intended one is found and corrected."
+
+[[stops]]
+technique = "T1556"
+part = "Review of sign-in records and of the identity components in use, so that a sync component that should not be there, or an unexpected sign-in path, is noticed rather than assumed harmless."
+
+[[stops]]
+technique = "T1574.007"
+part = "Periodic check of the search path settings used by services, scripts and shortcuts, so that a writable folder placed early in the path is found."
+
+[[stops]]
+technique = "T1574.008"
+part = "Check of the order in which a program looks for the files it loads, so that a look-alike file in a folder searched first is found."
+
+[[stops]]
+technique = "T1574.009"
+part = "Check of file references in service definitions and shortcuts that are not quoted, so that a reference which splits at a space is found."
+
+[[stops]]
+technique = "T1053.002"
+part = "Review of scheduled task records on each host and of the central records of task changes, so that a task written by an intruder is noticed."
+
+[[stops]]
+technique = "T1114.003"
+part = "Regular listing of mailbox forwarding rules and of mail flow rules, so that a rule sending copies of mail to an address outside the organisation is found."
+
+[[stops]]
+technique = "T1649"
+part = "Review of the certificate templates published by the internal certificate service and of who may request which kind, so that an overly broad template is found."
+
+[[stops]]
+technique = "T1550.001"
+part = "Review of cloud and container service identities and of the tokens they hold, so that one with more reach than its job needs is found and the ability to act as another identity is limited."
+
+[[stops]]
+technique = "T1606"
+part = "Review of who may reach each web application and of the sign-in recording settings on the federation service, so that unexpected access and unexpected token issuance are noticed."
+
+[[stops]]
+technique = "T1556.008"
+part = "Review of the list of network provider components recorded on each host, so that one outside the standard set is found."
+
+[[stops]]
+technique = "T1556.007"
+part = "Review of the directory sync components in use and of the signing state of the federation service files, so that a component that should not be there is found."
+
+[platform.windows]
+measure = "Turn on the built-in recording for sign-in, for policy change, for process start with the full command that was used, and for access to the folders where programs, scheduled tasks and startup items live. Send the records to a collector the hosts cannot write to. On a schedule, review service definitions for unquoted or writable paths, the search path settings, leftover registry entries that point at files that no longer exist, the list of network provider components, the scheduled task records, and the certificate templates published by the internal certificate service."
+prereq = "Administrative reach over the hosts and over the collector, a written baseline of what a healthy host looks like, and enough space on the collector for the volume these settings produce."
+breaks = "Hosts that write a lot to the recorded folders produce far more records, so local record space fills sooner and the collector needs more room. Staff time is needed for the periodic review, and the first pass usually finds a long list of things to fix. Detailed process recording can capture sensitive text that was typed, so the records need the same care as the data they describe."
+reversible = "yes"
+rollback = "Keep a copy of the recording settings before the change; put the previous values back on each host and stop forwarding once the records already held have been kept for as long as the retention rule requires."
+verify = "A test sign-in and a test process start both appear in the collector within the expected time, and the periodic review report names the hosts checked, the date and each finding with its owner."
+residual = "A person with local administrative reach on a host can still change what that host records, and anything between two reviews is only found afterwards. Recording shows what was recorded; it does not prevent a hijack that uses a path nobody looked at."
+
+[platform.linux]
+measure = "Turn on the host's own recording for sign-in, for changes to identity and group definitions, for scheduled task use, and for writes to the directories that start services. Send the records to a collector outside the host. On a schedule, review which files in service start-up paths are writable by people who should not write to them, review the scheduled task records, and review which local identities hold more reach than their job needs."
+prereq = "Administrative reach over the hosts, a collector the hosts cannot alter, and a baseline of which start-up paths are supposed to exist."
+breaks = "Recording writes to the host, so a busy host does a little more work and local record space fills sooner. The review of start-up paths will flag files that legitimate software expects to be writable, and somebody has to decide case by case whether that is intended."
+reversible = "yes"
+rollback = "Restore the previous recording settings from the copy taken beforehand and stop forwarding once the records already held have been kept for the period the retention rule requires."
+verify = "A test sign-in and a test scheduled task both appear in the collector, and the review report lists the hosts covered and the writable start-up paths found."
+residual = "Someone with administrative reach on a host can still change what it records. The review only covers the paths and tasks that were looked at, and it finds a problem after the fact rather than at the moment it is used."
+
+[platform.macos]
+measure = "Turn on the host recording for sign-in, for scheduled task use and for changes to the folders that hold startup items and launch definitions. Send the records to a collector. On a schedule, review which directories in the search paths are writable, review the startup item and scheduled task records, and review which identities hold administrative reach."
+prereq = "The hosts are managed by a service that can collect records, and the fleet has a written baseline of startup items."
+breaks = "The host records more, so local space fills sooner. Startup item and scheduled task reviews will surface items left behind by software people no longer use, and each one needs a decision. I do not know how much recording detail this platform exposes on every version; that has to be checked on the hosts in use."
+reversible = "yes"
+rollback = "Put the previous recording settings back from the saved copy and stop forwarding once the records already held have been kept for the retention period."
+verify = "A test sign-in and a test startup item both appear in the collector, and the review report names the hosts covered."
+residual = "A person with administrative reach can still change what the host records. Items that live in places the review does not look at are still missed."
+
+[platform.esxi]
+measure = "Turn on the host recording of authentication and of configuration change, and send the records to a collector outside the host. On a schedule, compare the host configuration against the written baseline and review which identities hold reach over the host."
+prereq = "Administrative reach over the host and over the collector, and a baseline of the intended host configuration."
+breaks = "The host produces more records and needs more space for them. I do not know how much detail this platform records beyond authentication and configuration change; that has to be checked on the version in use."
+reversible = "yes"
+rollback = "Return the recording settings to the values in the saved baseline copy and stop forwarding once the records already held have been kept for the retention period."
+verify = "A test sign-in and a test configuration change both appear in the collector, and the comparison report names the hosts checked."
+residual = "Someone with administrative reach over the host can still change what it records. Work done inside a running virtual machine is not described by host-level records."
+
+[platform.iaas]
+measure = "Review the control-plane records of the infrastructure service on a schedule: who reached which resource, which network and storage rules changed, and which identities hold which reach. Compare the current rule sets and identity reach against the written baseline, and keep the records somewhere separate from the infrastructure they describe."
+prereq = "The infrastructure service keeps records of control-plane activity, and somebody has the reach to read them and to see the full list of identities in the environment."
+breaks = "Nothing in the running infrastructure stops working. The review needs staff time, and the first pass usually finds identities and rules that nobody can explain, which then have to be justified or taken away."
+reversible = "yes"
+rollback = "The review changes nothing that runs, so there is nothing to undo; where a finding leads to a rule or an identity being changed, the saved copy of the previous setting is what goes back."
+verify = "The control-plane records show the review being made on a schedule, and the comparison report names the resources checked and the differences found."
+residual = "Activity the service does not record cannot be reviewed. An identity that already holds broad reach can keep using it between reviews, and a change made inside a resource rather than through the control plane may not appear."
+
+[platform."identity provider"]
+measure = "Review the sign-in records of the directory service on a schedule, including failures and sign-ins from places the baseline does not cover. Review the directory sync components in use against the list that is meant to exist. Review the applications that hold tokens for user data and the reach each one has. Review the certificate templates published by the internal certificate service and who may request which kind."
+prereq = "Reach to read the directory service records and to see the sync components and the published certificate templates."
+breaks = "Nothing in sign-in stops working. The reviews need staff time, and the first pass usually finds sync components and application tokens that nobody remembers putting in place."
+reversible = "yes"
+rollback = "The reviews change nothing that runs; where a finding leads to a component or a token being taken away, the saved record of what was there before is what is restored."
+verify = "Sign-in records arrive on the expected schedule, the sync component list matches the list that is meant to exist, and the review report names each application token reviewed."
+residual = "A token that was issued before the review keeps working until it expires. A sign-in that looks normal, such as one from a place the baseline does not cover, is only found if the baseline is updated."
+
+[platform.saas]
+measure = "Keep the service's own activity records and review them on a schedule: sign-ins, changes to sharing, changes to who may reach what, and the list of connected applications. Review mailbox forwarding rules and mail flow rules in the hosted mail service. Keep the records somewhere separate from the service that produces them."
+prereq = "The service keeps activity records at the plan in use, and somebody has the reach to read them and to see the sharing and application lists."
+breaks = "Nothing in the service stops working. The reviews need staff time, and the first pass usually finds sharing and forwarding that people set up for convenience and no longer need."
+reversible = "yes"
+rollback = "The reviews change nothing that runs; where a finding leads to a sharing setting or a forwarding rule being taken away, the saved record of the previous setting is what goes back."
+verify = "Activity records arrive on the expected schedule, the forwarding rule listing holds nothing unexplained, and the review report names each application reviewed."
+residual = "Activity the service does not record cannot be reviewed. A rule or a sharing setting can be changed and then changed back before the next review, leaving only a short trace."
+
+[platform."office suite"]
+measure = "Review the mailbox forwarding rules and the mail flow rules in the hosted mail service on a schedule, and compare them with the list of rules that is meant to exist. Review the extensions and plugins present in the desktop suite against the list that is meant to exist, and review which documents and folders are shared with whom."
+prereq = "Reach to read the mail service rule lists, and an inventory of the desktop suite in use."
+breaks = "Nothing in the suite stops working. The rule review will surface forwarding that people set up for themselves, and each one needs a decision. I do not know how much detail the desktop suite exposes about its own extensions on every version."
+reversible = "yes"
+rollback = "The review changes nothing that runs; where a rule or an extension is taken away, the saved record of what was there before is what is restored."
+verify = "The rule listing is produced on schedule and matches the list that is meant to exist, and the extension inventory matches that list."
+residual = "A rule can forward mail and then be changed back before the next review. An extension that is not in the inventory is still missed."
+
+[platform."network devices"]
+measure = "Turn on the device recording of administrator logins and of configuration change, and send the records to a collector outside the device. On a schedule, compare the running configuration and the rule set against the written baseline, and review which identities hold reach over the device."
+prereq = "The device can send its records somewhere outside itself, and there is a baseline of the intended configuration."
+breaks = "The device writes more and needs space for it, which can matter on a small device. Configuration comparison will flag changes made for convenience that were never written into the baseline."
+reversible = "yes"
+rollback = "Return the recording settings to the values in the saved baseline copy and stop forwarding once the records already held have been kept for the retention period."
+verify = "A test administrator login and a test configuration change both appear in the collector, and the comparison report names the devices checked."
+residual = "Traffic crossing the device is not described by its own records unless that recording is turned on, and I do not know whether every model in use supports it. Someone with administrative reach can still change what the device records."
+
+[platform.containers]
+measure = "Review the base images in use against the list that is meant to exist and rebuild from a current one on a schedule. Review the runtime configuration of each workload against the baseline: what it may reach, what it holds, and what it can see of the host. Keep the records the platform emits for image acquisition, for container start and for control-plane change, and send them to a collector outside the workload."
+prereq = "A written list of the base images that are meant to exist, and reach to read the platform records and the runtime configuration of each workload."
+breaks = "Rebuilding from a current base image on a schedule means a workload picks up changes in its base layer that it may not have been tested with, and the people who run it have to re-test. I do not know how much detail the platform records on every version in use."
+reversible = "yes"
+rollback = "Put the workload back on the image reference it used before, which the inventory record holds, and return the runtime configuration to the saved baseline copy."
+verify = "The image inventory shows the age of each base image, the runtime configuration comparison names each workload checked, and the platform records arrive in the collector."
+residual = "A workload that already runs keeps running on the image it started from until it is replaced. Code written into a running workload is not described by any of these records."
+
+[platform.pre]
+measure = "The material shown does not explain what this platform covers, so I do not know it. Read as the organisational layer that exists before any host is touched, the measure is the review routine itself: a written schedule, a named owner for each review, a written baseline of what healthy looks like, and a record of what each review found and what was done about it."
+prereq = "A written statement of what is reviewed, how often, and who is answerable for it."
+breaks = "The routine takes staff time every cycle and produces findings that somebody has to act on. I do not know what else this platform covers, so I cannot say what else the routine touches."
+reversible = "yes"
+rollback = "Stop the schedule and go back to the previous review routine; the written record of past reviews is kept either way."
+verify = "Each review has a date, a named owner and a list of findings with what was done about each one."
+residual = "A review that is written down but not done is worth nothing, and the gap between two reviews is where an unreviewed change sits."

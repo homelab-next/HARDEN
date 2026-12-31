@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Write access to system directories, application install folders, startup locations, log stores, and material used by services is held by a small named set of identities, with everyone else limited to read and execute. Ownership is set so that no ordinary identity can write where code is loaded from or where events are recorded, and a change to those access lists is recorded. The measure narrows where a file can be planted for later execution and narrows who can alter an access list afterwards."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1685.001"
+part = "The event log store under the system directory is writable only by the system identity and the service that writes events; a standard identity holds read at most, and a change to the access list of that store is recorded."
+
+[[stops]]
+technique = "T1574.007"
+part = "Write on the top-level system drive folder and on system directories is held by built-in service identities only, so a file an ordinary identity drops there is not picked up from the search path."
+
+[[stops]]
+technique = "T1574.008"
+part = "The folder an application is loaded from and the library folders on its search path carry no write for an ordinary identity, so a replacement file cannot be placed where the search order reaches it first."
+
+[[stops]]
+technique = "T1574.009"
+part = "Write access to the top-level system drive folder and to system directories is limited to administrative identities, so a path that is cut at a space cannot resolve to an executable the adversary planted in a parent directory."
+
+[[stops]]
+technique = "T1222"
+part = "Only named administrative identities hold write on the access list of a protected file or folder, so an ordinary identity cannot rewrite that list; symbolic link handling is set to the strictest setting the platform offers."
+
+[[stops]]
+technique = "T1574.014"
+part = "The folder an application framework is loaded from and the shared resource folders it searches carry no write for an ordinary identity, so a configuration file cannot be planted beside the application."
+
+[[stops]]
+technique = "T1698"
+part = "An automated workload is limited to the folders its workflow needs, with write held separate from read, so content it reads cannot cause a write outside those folders."
+
+[[stops]]
+technique = "T1685.007"
+part = "Configuration, instruction, and state files of an automated analysis workload sit in a folder writable only by that workload's own service identity; material under investigation is held where the workload holds read only."
+
+[[stops]]
+technique = "T1552.004"
+part = "Folders holding signing and transport material are readable only by the service identity that uses them; on device platforms the material is generated so that it cannot leave the device."
+
+[[stops]]
+technique = "T1574"
+part = "Application and library folders carry no write for an ordinary identity, so a replacement binary cannot be dropped into a search path the application uses."
+
+[[stops]]
+technique = "T1070.008"
+part = "Event files written to local storage are owned by the identity that produced them with no write for other identities, so another identity cannot alter or empty them."
+
+[[stops]]
+technique = "T1070.009"
+part = "Startup and scheduled task locations are writable only by the accounts that manage them, so identities with no business there are blocked from deleting existing entries and the record of persistence stays."
+
+[platform.windows]
+measure = "Access lists on the top-level system drive folder, the system directory, program install folders, the start menu program folder, and the event log store are tightened: write is held by built-in service identities and by named administrative identities only, while ordinary signed-in identities hold read and execute. Inherited write entries for ordinary identities are stripped from those folders and from child folders, ownership stays with built-in service identities, and a change to an access list there is recorded in the security event log."
+prereq = "An inventory of who currently holds write on those folders, a saved copy of each access list before the change, and a list of the service identities that legitimately need write, such as the update service and the backup service."
+breaks = "Installers and updaters that run under a standard identity and write into the system directory or a program folder fail; software that keeps its own working files inside its install folder stops; help desk staff who edited configuration in a program folder lose that; scripts that drop files into the top-level system drive folder fail."
+reversible = "yes"
+rollback = "The saved copy of each access list is put back on the folder it came from, and ownership is set back to the owner recorded before the change; folders are handled one at a time so a single bad result does not hold up the rest."
+verify = "Reading the access list of a system folder shows write entries only for built-in service identities and named administrative identities; a standard identity that tries to write a file into that folder is refused and the attempt is recorded."
+residual = "A process running as a service identity that legitimately needs write can still plant a file there; per-profile folders that the search path reaches remain writable by their owner; a stolen administrative token still writes anywhere that identity can write."
+
+[platform.linux]
+measure = "Configuration files, service unit files, library directories, and startup script directories are owned by the root identity with a named administrative group; group and other write is stripped, leaving read and execute for the group and for others where needed. Directories that code is loaded from carry no write for any identity other than root. The built-in auditing facility records a change to an access list on those paths."
+prereq = "A list of the files and directories that must stay writable for a non-root identity, a saved copy of the current owner and mode of each path, and a maintenance window for services that read configuration at start."
+breaks = "Applications that write caches, logs, or working files into their own install or configuration directory as a non-root identity fail until a separate writable location is designated; package upgrades started by a non-root identity fail; developers who edit configuration in place lose that."
+reversible = "yes"
+rollback = "The saved owner and mode of each path is put back, one path at a time, and a service that fails to start after the change is returned to its earlier owner and mode before anything else is touched."
+verify = "Listing a protected file shows the root identity as owner with write for the owner only; a non-root identity that tries to write there is refused; a change to an access list on a protected path shows up in the audit record."
+residual = "A process that gains the root identity can rewrite anything; directories that a non-root identity owns and that sit earlier on a search path remain a place to stage a file; a writable temporary directory reachable from that path remains."
+
+[platform.macos]
+measure = "The system volume is read-only by design, so the work is on data volumes and on shared application support folders: those folders are owned by the root identity or by the application's own service identity, with write held for that identity only and read for others. Startup item folders and per-application support folders that code is loaded from carry no write for a standard identity."
+prereq = "A list of the applications that write into their own support folders at run time, and a saved copy of the current owner and mode of each folder."
+breaks = "Installers and updaters that expect to write into a shared support folder under a standard identity fail; applications that keep caches inside their bundle stop writing there; staff who edited a configuration file inside an application folder lose that."
+reversible = "yes"
+rollback = "The saved owner and mode of each folder is put back, one folder at a time, and an application that fails to start is returned to its earlier setting before the next folder is touched."
+verify = "A standard identity that tries to write into a shared application support folder is refused; listing a protected folder shows write for one named identity only."
+residual = "Per-profile folders that an application loads from remain writable by their owner; a process running as the application's own identity can still replace what that application loads."
+
+[platform.esxi]
+measure = "On the hypervisor host, write on host configuration files, startup script directories, and support bundle directories is held by the root identity only; shell access to the host file system is limited to named administrative identities, and other identities get read only."
+prereq = "A list of the host directories that tooling and support collection write to, and a saved copy of the current owner and mode of each."
+breaks = "Support collection jobs and backup jobs that stage files on host local storage fail unless a designated writable scratch location is used; staff who edited host configuration by hand over a shell lose write on those paths."
+reversible = "yes"
+rollback = "The saved owner and mode of each host path is put back, one path at a time, and host configuration is checked after each change."
+verify = "A non-administrative identity that tries to write to host configuration storage is refused; the host configuration store shows write for the root identity only."
+residual = "A compromise of the root identity on the host rewrites anything; a writable scratch directory that tooling places on a search path remains a place to stage a file."
+
+[platform.containers]
+measure = "Inside an image, the directory the application is loaded from is owned by a build-time identity and carries no write for the identity the container runs as; the runtime identity holds read and execute there. Anything the application must write goes to a separate mount that is the only writable place the workflow points at."
+prereq = "A list of the paths the application writes to at run time, and a decision on which of those get their own writable mount."
+breaks = "Applications that write caches, temporary files, or log files into their own install tree fail at start unless a writable mount is provided for each; build steps that expect to write as the runtime identity fail."
+reversible = "yes"
+rollback = "The image is rebuilt from the earlier definition, or the writable mount is pointed back at the directory the application used before."
+verify = "The running identity that tries to write into the application tree is refused; writes appear only in the designated writable mount."
+residual = "A writable mount that sits on a search path is a place to stage a file; a process that gains the runtime identity can still write to every writable mount and to any directory inside the container that is writable by all."
+
+[platform.iaas]
+measure = "On a hosted instance, configuration and application directories are owned by the root identity with no write for the service identity that runs the workload; shared file services mounted by instances carry access limited to the identities that need it, and anonymous access is not offered where no workflow needs it."
+prereq = "An inventory of which instances mount which shared file service, and a saved copy of the current owner and mode of each protected directory on the instance."
+breaks = "Automation that writes into an application directory as the workload identity fails; jobs that read a shared file service with a broad identity lose access where the share is narrowed to named identities."
+reversible = "yes"
+rollback = "The saved owner and mode of each directory is put back, and the share access list is returned to the copy taken before the change."
+verify = "The workload identity that tries to write into its own application directory is refused; a mount of the shared file service from an identity outside the named set is refused."
+residual = "A workload that gains the root identity on the instance rewrites anything; a shared file service that is still broadly readable lets anyone with read copy the content out."
+
+[platform."identity provider"]
+measure = "Files that hold signing material, service configuration, and transport material stores on the service host are owned by the service identity that reads them, with no access for other identities on that host; where the platform supports it, material is generated so that it cannot leave the host."
+prereq = "A list of the identities on the service host that legitimately read configuration and material, and a saved copy of the current owner and mode of each file."
+breaks = "Staff who read configuration files directly on the host lose that; tooling that expects to write into the configuration directory as another identity fails; a recovery step that expected to copy material off the host no longer works."
+reversible = "yes"
+rollback = "The saved owner and mode of each file is put back; material generated so that it cannot leave the host is regenerated in the normal way where a workflow needs a copy that can be exported."
+verify = "An identity other than the service identity that tries to read the signing material store is refused; the configuration directory shows no access for other identities."
+residual = "A compromise of the service identity reads the material anyway; copies of the material taken in a backup made before the change remain readable wherever that backup sits."
+
+[platform."network devices"]
+measure = "Configuration files and cryptographic material on managed appliances are held in the device store, readable only by the administrative identity; where the device family supports it, material is generated so that it cannot be exported from the device. Administrative access to the file system is limited to named identities, and anonymous read of the configuration store is not offered."
+prereq = "A list of the device families in use and whether each supports material that cannot leave the device; a saved copy of the configuration before the change."
+breaks = "Key rotation steps that expected to export material off the device no longer work, and a lost device means the material is regenerated rather than recovered; staff who copied configuration files off the device for review lose that."
+reversible = "partly"
+rollback = "The saved configuration is put back on the device; material generated so that it cannot leave the device cannot be returned to an exportable state, so that part has no way back."
+verify = "An attempt to read material out of the device is refused; the configuration store is readable only by the administrative identity."
+residual = "An attacker holding the administrative identity on the device can still change configuration and read what that identity reads; configuration copies taken outside the device remain readable."
+
+[platform."office suite"]
+measure = "On desktop installs, the shared template folder, the folder the application loads extensions and macros from, and the auto-start locations are owned by an administrative identity with write held for that identity only; standard identities hold read and execute. Documents in shared locations keep read for people who do not need write."
+prereq = "A list of the template and extension folders in use, and a list of the staff who legitimately keep their own macros or templates in a shared location."
+breaks = "Staff who keep personal macros or templates in a shared folder can no longer write there; installers that place an extension into a program folder under a standard identity fail; a workflow that drops a template into the auto-start location fails."
+reversible = "yes"
+rollback = "The saved owner and access list of each folder is put back, one folder at a time, and staff who need a shared write location are given a separate folder they own."
+verify = "A standard identity that tries to write into the shared template or extension folder is refused; the folder shows write for one named identity only."
+residual = "Per-profile folders that the application loads from remain writable by their owner, so a file placed there is still picked up; a document that carries a macro still runs where the workflow permits it."
+
+[platform.saas]
+measure = "In a hosted content store, libraries, repositories, and content folders are given read to the people who need it and write kept separate, limited to named owners; broad write on a library is narrowed to the owners who need it, and anonymous sharing links are not offered where no workflow needs one."
+prereq = "An inventory of who currently holds write on each library or repository, and a saved copy of the current access list of each."
+breaks = "People in a broad group who could write to a library can no longer do so; automation that posted into a folder it could previously write to fails until it is given a folder it owns."
+reversible = "yes"
+rollback = "The saved access list of each library or repository is put back, one at a time, starting with the folders where a failed workflow is reported."
+verify = "A member of a broad group that tries to write in a protected library is refused; the library shows write for the named owners only."
+residual = "Anyone with read can copy the content out before or after the change; a compromised owner identity still writes; content exported earlier remains outside the store."

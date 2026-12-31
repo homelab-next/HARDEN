@@ -1,0 +1,104 @@
+author = "qwen4-35b"
+summary = "A named person or small team is made responsible for watching the threats that matter to this estate, gathering signals from the organisation's own logs and from outside feeds, turning them into a short list of what to fix first, and reviewing that list on a schedule. Where a notice is safe to pass on, it goes to a sector sharing group. The measure blocks nothing by itself; it changes the order in which patching, blocking and monitoring are done, and it keeps that judgement recorded so it survives staff changes."
+classes = ["people"]
+
+[[stops]]
+technique = "T1068"
+part = "The gap between a flaw being described publicly and the estate being patched. Early notice of which actors and exploit kits target local privilege escalation lets the patch order be pulled forward for the hosts that matter."
+
+[[stops]]
+technique = "T1210"
+part = "The reachability of services exposed to the network. Knowing which remote services are being scanned and exploited lets the exposed surface be narrowed and the affected hosts updated before the attempt arrives."
+
+[[stops]]
+technique = "T1211"
+part = "Threat intelligence can show that a known intrusion set is using vulnerability exploitation to hide its activity, giving defenders time to watch for that exploitation pattern and the components it targets."
+
+[[stops]]
+technique = "T1212"
+part = "Credential theft through a software flaw. Warning that a credential-handling flaw is being used lets the affected components be updated and the sign-in pattern be watched more closely."
+
+[[stops]]
+technique = "T1684.001"
+part = "The lure itself. Notice of an active impersonation campaign lets lookalike messages and pages be flagged for staff before they are opened, and lets the wording be used in a reminder."
+
+[platform.windows]
+measure = "One named person owns threat notice for Windows hosts: host and sign-in signals from the estate are fed into a shared triage queue, advisories about flaws in services reachable across the network are checked against what is actually running, and the resulting patch and block list goes to the people who change the estate. Indicators are matched against the estate on a schedule and the outcome is written down."
+prereq = "Host and sign-in signals already reach one place, a person is named for the duty with time set aside for it, and there is an agreed way to reach whoever patches and changes configuration."
+breaks = "Time is taken from other duties and the queue fills with indicators that turn out not to apply here. Blocking that used to happen the moment a feed published an indicator now waits for a check, so a fast campaign can outrun it. I do not know how much delay this adds for your estate."
+reversible = "yes"
+rollback = "The duty goes back to whoever held it before, the queue is closed, and the estate acts on feeds as they arrive without a check."
+verify = "A name and a review date are on record, recent advisories for exposed services each carry a written decision, and a test indicator from a current advisory shows up in the queue inside the agreed time."
+residual = "A flaw used before the notice arrives is still used, an attacker who already holds access keeps it, and the measure only changes what gets fixed first."
+
+[platform.linux]
+measure = "One named person watches advisories for the services this estate exposes to the network and for flaws in the packages it runs, feeds host signals into the shared triage queue, and hands a short list of what to update first to whoever maintains the hosts. The list is matched against what is installed and the result is recorded."
+prereq = "Host signals reach one place, a person is named with time set aside, and the package inventory is current enough to say what is installed where."
+breaks = "Maintenance staff lose the freedom to patch in whatever order suits them, and some updates now wait on a written reason. Noisy feeds can bury a real warning. I do not know whether every feed covers the distribution you run."
+reversible = "yes"
+rollback = "The named duty returns to its previous holder and the queue is closed; patching goes back to the order maintenance chooses."
+verify = "The named person and review date are on record, each recent advisory for an exposed service has a decision against it, and a test indicator appears in the queue within the agreed time."
+residual = "An unpatched service is still exposed until it is updated, and an attacker already inside keeps what they have. The measure changes the order of work, not the presence of a flaw."
+
+[platform.macos]
+measure = "One named person watches for flaws in the desktop software and browsers in use and for the lures going around at the time, feeds host and management signals into the shared triage queue, and passes a short list to whoever maintains the fleet. Wording from current impersonation campaigns is used in a reminder to staff."
+prereq = "Management and host signals reach one place, a person is named with time set aside, and there is a way to reach staff with a short notice."
+breaks = "Staff get more notices, some of which will not apply to them, and a reminder can lose its effect if it is sent too often. Fleet maintenance now waits on a written reason for the order of updates. I do not know how many staff this will irritate."
+reversible = "yes"
+rollback = "The duty returns to its previous holder, the queue is closed and reminders go back to their old schedule."
+verify = "A name and review date are on record, current campaign wording appears in a recent staff notice, and a test indicator from an advisory shows in the queue inside the agreed time."
+residual = "A lure that matches no known campaign still reaches inboxes, and a flaw used before the notice arrives is still used."
+
+[platform.containers]
+measure = "One named person watches advisories for the platform and for the base images in use, feeds runtime alerts into the shared triage queue, and hands a short list of what to rebuild or update first to whoever maintains the images. Notices about services exposed to the network are checked against what is actually published."
+prereq = "Runtime alerts reach one place, a person is named with time set aside, and there is an inventory of the images in use."
+breaks = "Rebuilds now wait on a written reason, which slows a team that used to rebuild on a hunch. Alert volume can bury a real warning. I do not know whether your image inventory is complete enough to match indicators against."
+reversible = "yes"
+rollback = "The duty returns to its previous holder, the queue is closed, and rebuilds go back to being done when the team decides."
+verify = "A name and review date are on record, each recent platform advisory has a decision against it, and a test indicator appears in the queue inside the agreed time."
+residual = "A published service that is reachable is still reachable, and a flaw in an image stays exploitable until the image is rebuilt."
+
+[platform.esxi]
+measure = "One named person watches advisories for the hypervisor and for the management interfaces in use, feeds host and management signals into the shared triage queue, and hands a short list to whoever maintains the hosts. Advisories about flaws reachable from the management network are checked first."
+prereq = "Management signals reach one place, a person is named with time set aside, and the version of the hypervisor in use is known."
+breaks = "Changes to the hosts now wait on a written reason, which slows emergency work. I do not know whether the feeds you would use cover the version you run."
+reversible = "yes"
+rollback = "The duty returns to its previous holder and the queue is closed; host changes go back to being made on the maintainer's own judgement."
+verify = "A name and review date are on record, recent hypervisor advisories each carry a decision, and a test indicator appears in the queue inside the agreed time."
+residual = "A management interface that is reachable is still reachable, and a flaw used before the notice arrives is still used."
+
+[platform.iaas]
+measure = "One named person watches advisories for the hosted platform and for the services the estate publishes, feeds control plane and instance signals into the shared triage queue, and hands a short list to whoever changes the estate. Notices about flaws in exposed services are matched against what is actually published to the network."
+prereq = "Control plane and instance signals reach one place, a person is named with time set aside, and there is a current list of what the estate publishes."
+breaks = "Changes to what is published now wait on a written reason, which slows a team that used to change exposure the same day. I do not know how much of the hosted platform's own activity detail you can see."
+reversible = "yes"
+rollback = "The duty returns to its previous holder, the queue is closed, and exposure changes go back to being made when the team decides."
+verify = "A name and review date are on record, recent advisories for exposed services each carry a decision, and a test indicator appears in the queue inside the agreed time."
+residual = "A service published to the network stays reachable until it is changed, and access already obtained keeps working."
+
+[platform."identity provider"]
+measure = "One named person watches for credential attack campaigns and impersonation lures going around at the time, feeds sign-in anomaly signals into the shared triage queue, and hands a short list to whoever changes sign-in rules and awareness notices. Wording from live campaigns is used in a reminder to staff."
+prereq = "Sign-in signals reach one place, a person is named with time set aside, and there is a way to reach staff with a short notice."
+breaks = "Staff get more notices and some will not apply to them; a reminder sent too often loses its effect. Changes to sign-in rules now wait on a written reason. I do not know how many campaigns one person can keep track of."
+reversible = "yes"
+rollback = "The duty returns to its previous holder, the queue is closed, and reminders go back to their old schedule."
+verify = "A name and review date are on record, a recent campaign appears in a staff notice, and a test indicator from an advisory shows in the queue inside the agreed time."
+residual = "A credential taken by a lure that matches no known campaign still works until it is changed, and a session already stolen is still usable."
+
+[platform."office suite"]
+measure = "One named person watches for the document-borne lures and lookalike addresses going around at the time, feeds signals from the applications into the shared triage queue, and hands a short list to whoever maintains the applications and to staff as a reminder. Live campaign wording is checked against what staff report."
+prereq = "Application signals reach one place, a person is named with time set aside, and there is a way for staff to report a message quickly."
+breaks = "Staff get more notices, some of which will not apply, and a reminder sent too often loses its effect. I do not know how much of the application's own activity detail is available to you."
+reversible = "yes"
+rollback = "The duty returns to its previous holder, the queue is closed, and reminders go back to their old schedule."
+verify = "A name and review date are on record, a recent lure appears in a staff notice, and a reported message is answered inside the agreed time."
+residual = "A message written for this estate and matching no known campaign still reaches inboxes, and a flaw in the application stays exploitable until it is updated."
+
+[platform.saas]
+measure = "One named person watches for campaigns that use the applications in use, feeds the applications' own activity signals into the shared triage queue, and hands a short list to whoever changes settings and to staff as a reminder. Notices about flaws in the service are checked against the settings the estate actually runs."
+prereq = "The applications' activity signals reach one place, a person is named with time set aside, and there is a way to reach staff with a short notice."
+breaks = "Settings changes now wait on a written reason, which slows a team that used to change them the same day. I do not know how much activity detail each application will give you."
+reversible = "yes"
+rollback = "The duty returns to its previous holder, the queue is closed, and settings go back to being changed when the team decides."
+verify = "A name and review date are on record, a recent campaign appears in a staff notice, and a test indicator shows in the queue inside the agreed time."
+residual = "A shared link or a stolen session still works until it is changed, and a flaw in the service stays exploitable until the provider fixes it."

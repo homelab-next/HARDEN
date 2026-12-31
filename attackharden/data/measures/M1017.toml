@@ -1,0 +1,151 @@
+author = "qwen4-35b"
+summary = "Builds a trained workforce that recognizes phishing, social engineering, unsafe consent, credential theft, session theft, certificate warnings, and manipulative prompts, and reports them through a known path. The measure is a people control: it raises the chance a human notices or pauses before an attack succeeds."
+classes = ["people"]
+effect = "changes"
+
+[[stops]]
+technique = "T1566.002"
+part = "Lowers the chance a user clicks a spearphishing link by teaching link inspection, external sender caution, and reporting before consent or sign-in."
+
+[[stops]]
+technique = "T1528"
+part = "Lowers the chance a person completes sign-in to an unfamiliar third-party app by teaching careful reading of the redirect shown in the browser and wariness about broad mail or offline access."
+
+[[stops]]
+technique = "T1556.001"
+part = "Training cannot stop an adversary from patching the authentication process on a domain controller; it helps users recognize suspicious email attachments and handle them with care, one of the ways an adversary gets a first foothold before that."
+
+[[stops]]
+technique = "T1598.003"
+part = "Lowers the chance a user follows a spearphishing link by teaching domain checks, homograph awareness, and reporting of suspicious messages."
+
+[[stops]]
+technique = "T1657"
+part = "Lowers the chance a user is manipulated into financial theft or coercion by teaching verification of payment, identity, and escalation requests."
+
+[[stops]]
+technique = "T1539"
+part = "Lowers the chance a user enters credentials on a wrong domain or uses untrusted browser code by teaching domain checks and caution with pasted code or bookmarklets."
+
+[[stops]]
+technique = "T1555.003"
+part = "Lowers the chance browser-stored credentials are stolen by teaching password manager use, avoidance of browser password storage, and phishing recognition."
+
+[[stops]]
+technique = "T1555.005"
+part = "Lowers the chance password manager credentials are stolen by teaching correct manager use, phishing recognition, and caution with session theft."
+
+[[stops]]
+technique = "T1557"
+part = "Lowers the chance a user dismisses certificate warnings during interception by teaching that mismatched certificates are a reason to stop and report."
+
+[[stops]]
+technique = "T1557.002"
+part = "Training cannot prevent ARP cache poisoning on the local network; it only helps afterwards, if the attacker intercepts encrypted traffic, when staff may notice certificate warnings and report them."
+
+[[stops]]
+technique = "T1699"
+part = "Lowers the chance a user is manipulated by direct prompt injection by teaching recognition of attempts to change role boundaries or safety controls and independent validation of consequential actions."
+
+[[stops]]
+technique = "T1698"
+part = "Lowers the chance a user is manipulated by indirect prompt injection by teaching that content processed by AI agents may be adversarial and sensitive actions need independent validation."
+
+[platform.containers]
+measure = "Include container platform staff in phishing, social engineering, and AI prompt handling training. Use scenarios based on image review, configuration review, and support requests so staff recognize manipulation before changing a container or host."
+prereq = "Staff have a reporting channel and know which container support requests are expected."
+breaks = "Takes staff time and may slow routine container changes while unexpected requests are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Staff can describe how to report a suspicious container support request or prompt manipulation."
+residual = "A trained staff member can still be tricked, especially when a request looks routine or comes from a familiar internal source."
+
+[platform.esxi]
+measure = "Include virtualization administrators in phishing, social engineering, and credential theft training. Use scenarios based on host management requests, backup requests, and unexpected certificate warnings so staff pause before acting."
+prereq = "Administrators have a reporting channel and know which management requests are expected."
+breaks = "Takes administrator time and may delay urgent host changes while unexpected requests are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Administrators can describe how to report an unexpected host management request or certificate warning."
+residual = "An administrator can still be manipulated by a convincing request that appears to come from a known internal source."
+
+[platform.iaas]
+measure = "Include cloud operations staff in phishing, social engineering, and consent theft training. Use scenarios based on service requests, access reviews, and unexpected sign-in prompts so staff verify before acting."
+prereq = "Staff have a reporting channel and know which service and access requests are expected."
+breaks = "Takes staff time and may slow service changes while unexpected requests are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Staff can describe how to report an unexpected service request or sign-in prompt."
+residual = "A staff member can still be tricked when a request resembles a normal change or review flow."
+
+[platform."identity provider"]
+measure = "Include identity staff and helpdesk staff in phishing, social engineering, and consent theft training. Use scenarios based on password reset requests, app consent requests, and suspicious sign-in prompts so staff verify before acting."
+prereq = "Staff have a reporting channel and know which identity and consent requests are expected."
+breaks = "Takes staff time and may slow password resets or consent reviews while unexpected requests are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Staff can describe how to report a suspicious password reset, app consent request, or sign-in prompt."
+residual = "A staff member can still be manipulated by a convincing identity request that uses a familiar service name."
+
+[platform.linux]
+measure = "Include server and desktop users and administrators in phishing, social engineering, and credential theft training. Use scenarios based on unexpected login prompts, certificate warnings, and support requests so staff pause before acting."
+prereq = "Users have a reporting channel and know which login and support requests are expected."
+breaks = "Takes user time and may slow routine work while unexpected login or support requests are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Users can describe how to report an unexpected login prompt, certificate warning, or support request."
+residual = "A user can still be tricked by a message that matches a routine login or helpdesk pattern."
+
+[platform.macos]
+measure = "Include desktop users and administrators in phishing, social engineering, and credential theft training. Use scenarios based on unexpected login prompts, certificate warnings, and browser credential prompts so staff pause before acting."
+prereq = "Users have a reporting channel and know which login and browser prompts are expected."
+breaks = "Takes user time and may slow routine work while unexpected login or browser prompts are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Users can describe how to report an unexpected login prompt, certificate warning, or browser credential prompt."
+residual = "A user can still be tricked by a message that matches a routine login or software update pattern."
+
+[platform."network devices"]
+measure = "Include network operations staff in phishing, social engineering, and drill training. Use scenarios based on change requests, certificate warnings, and unexpected management prompts so staff verify before acting."
+prereq = "Staff have a reporting channel and know which change and management requests are expected."
+breaks = "Takes staff time and may slow network changes while unexpected requests are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Staff can describe how to report an unexpected change request, certificate warning, or management prompt."
+residual = "A staff member can still be manipulated by a convincing request that appears to come from a known internal source."
+
+[platform."office suite"]
+measure = "Include office suite users in phishing, social engineering, and document handling training. Use scenarios based on unexpected attachments, sign-in prompts, and shared document requests so staff pause before opening or responding."
+prereq = "Users have a reporting channel and know which document and sign-in requests are expected."
+breaks = "Takes user time and may slow document sharing while unexpected attachments or sign-in prompts are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Users can describe how to report an unexpected attachment, sign-in prompt, or shared document request."
+residual = "A user can still open a convincing attachment when it appears to come from a known colleague."
+
+[platform.pre]
+measure = "The scope of this platform is not known here, so no platform-specific training content is asserted. General user training still applies where staff operate in this environment."
+prereq = "The prerequisites for this platform are not known here."
+breaks = "Takes staff time for any personnel who operate in this environment."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Personnel can describe the reporting path for suspicious messages."
+residual = "Unknown platform-specific risks remain unknown."
+
+[platform.saas]
+measure = "Include SaaS users and administrators in phishing, social engineering, and consent theft training. Use scenarios based on unexpected sign-in prompts, app consent requests, and shared document requests so staff verify before acting."
+prereq = "Users have a reporting channel and know which sign-in and consent requests are expected."
+breaks = "Takes user time and may slow routine SaaS work while unexpected sign-in or consent requests are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Users can describe how to report an unexpected sign-in prompt, app consent request, or shared document request."
+residual = "A user can still be tricked when a consent request resembles a normal service request."
+
+[platform.windows]
+measure = "Include desktop users and administrators in phishing, social engineering, and credential theft training. Use scenarios based on unexpected login prompts, certificate warnings, and browser credential prompts so staff pause before acting."
+prereq = "Users have a reporting channel and know which login and browser prompts are expected."
+breaks = "Takes user time and may slow routine work while unexpected login or browser prompts are verified."
+reversible = "partly"
+rollback = "Return to the prior training schedule and keep records of completed sessions."
+verify = "Users can describe how to report an unexpected login prompt, certificate warning, or browser credential prompt."
+residual = "A user can still be tricked by a message that matches a routine login or software update pattern."

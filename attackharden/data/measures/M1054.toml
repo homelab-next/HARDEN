@@ -1,0 +1,151 @@
+author = "qwen4-35b"
+summary = "Application, middleware, database and mail software are set to a written, reviewed baseline instead of the settings they ship with: unused features and interfaces are not offered, access to management functions is limited to named roles, detailed event logging is turned on and forwarded to a central collector, changes are tried on a staging copy first and re-checked on a schedule. The measure narrows what an attacker can reach through mis-set software and makes drift visible."
+classes = ["maintenance"]
+effect = "changes"
+
+[[stops]]
+technique = "T1566"
+part = "The mail handling software is configured to check sender domain validity and message integrity and to act on the result, so spoofed mail is rejected or marked before a person sees it."
+
+[[stops]]
+technique = "T1566.001"
+part = "The same configured sender checks run at the mail boundary, and document handling settings keep macro content held back for files that arrive from outside."
+
+[[stops]]
+technique = "T1566.002"
+part = "Configured sender checks are applied to inbound mail, so messages that fail them are not delivered and fewer spoofed links reach a user; browser settings can also be enforced to warn about look-alike domain names."
+
+[[stops]]
+technique = "T1598"
+part = "Publishing records for the domain are set so receiving systems can judge sender validity, and the mail software is configured to act on that judgement rather than deliver everything."
+
+[[stops]]
+technique = "T1598.002"
+part = "Configured sender checks decide whether attachment-bearing mail is delivered, marked or refused before it reaches a mailbox."
+
+[[stops]]
+technique = "T1598.003"
+part = "Browser settings are configured so stored credentials are only offered where the address matches the site they were saved for, and policies can require protection against look-alike domain names."
+
+[[stops]]
+technique = "T1684.002"
+part = "Sender validity and message integrity checks are configured on the mail software, so a message claiming to be from the domain is judged instead of trusted."
+
+[[stops]]
+technique = "T1667"
+part = "Volume and rate limits in the mail software plus the configured sender checks reduce what gets through; mail from correctly configured legitimate senders still arrives."
+
+[[stops]]
+technique = "T1539"
+part = "Browser and application settings are set so persistent cookies are not kept and session lifetimes are short, which limits what a stolen session is worth and gives defenders more attempts to notice."
+
+[[stops]]
+technique = "T1677"
+part = "Pipeline definitions are configured so unreviewed code does not run with access to secrets: isolated workers, no self-hosted workers on public repositories, and inputs taken from outside are not treated as trusted."
+
+[[stops]]
+technique = "T1553"
+part = "Setting an expected certificate where the software still supports it can reject a fraudulent certificate for a site, but it does not cover other trust controls such as code signing or download warnings."
+
+[[stops]]
+technique = "T1553.004"
+part = "The configuration limits who may change the store of trusted certificates and records each change, so a quiet change is easier to notice. It does not remove a certificate that is already there."
+
+[platform.containers]
+measure = "Images are built from a reviewed baseline: only the services the workload needs are present, debug and management interfaces are not started, the running identity is not privileged, and the configuration is held as code so every change is reviewed and re-checked by an automated scanner."
+prereq = "A written baseline exists, and a staging copy of each workload can be started from the same image before the change reaches production."
+breaks = "Workloads that relied on a debug interface, a management port or a writable path inside the image stop working until they are changed; people used to editing a running container by hand lose that habit."
+reversible = "yes"
+rollback = "The earlier image tag and its configuration file are kept in the repository and are applied again, so the workload starts from the settings it had."
+verify = "A scan of the running image reports no findings against the baseline, and a connection attempt to the debug interface is refused."
+residual = "A flaw in the application itself, or a secret already baked into an image, still gives a way in; configuration review does not inspect application code."
+
+[platform.esxi]
+measure = "Host settings are compared against the vendor's hardening guidance and every difference is written down: management services that are not used are not offered, hosts run in lock-down mode, and host logs go to a central collector."
+prereq = "A spare management account that is not covered by lock-down exists, and a maintenance window is booked, because changing host services can disturb running virtual machines."
+breaks = "People who used the direct console or an unused management service lose that route; backup and monitoring tools that spoke to a service now closed must be repointed before they fail."
+reversible = "partly"
+rollback = "The setting is returned to its earlier value from the host configuration, but a host already in lock-down needs access at the machine to get back in."
+verify = "The host's own compliance check reports the setting as applied, and a connection attempt to the unused service is refused."
+residual = "A host with a firmware flaw or a stolen management credential is still reachable, and the setting does not inspect what runs inside virtual machines."
+
+[platform.iaas]
+measure = "Service settings are held as reviewed configuration: public network access is not offered where it is not needed, management interfaces are reachable only from a named address range, control-plane events are logged and forwarded, and changes are made through reviewed configuration rather than by hand in the console."
+prereq = "An inventory of what each service is for, and a staging project where the same configuration can be applied first."
+breaks = "Scripts and partners that connected from arbitrary addresses lose access; anyone used to clicking settings in the provider console finds their change overwritten at the next configuration run."
+reversible = "yes"
+rollback = "The earlier reviewed configuration is applied again, returning the service to its previous reachability and settings."
+verify = "A connection attempt from an address outside the named range is refused, and a change made by hand in the console is overwritten at the next run."
+residual = "Credentials that are already valid still work from anywhere they are accepted, and a mis-set service inside one project is only found when the next scan runs."
+
+[platform."identity provider"]
+measure = "Sign-in and application settings are reviewed against the vendor guidance: legacy authentication protocols are not offered, sessions and tokens have short lifetimes, management functions are limited to named people, and sign-in events are forwarded to a central collector."
+prereq = "An inventory of which applications and devices still need an older protocol, and a way for the people affected to sign in with a current client."
+breaks = "Old appliances, printers, scripts and mail clients that only speak a legacy protocol stop signing in; long-lived sessions end sooner, so people are asked to sign in again more often."
+reversible = "yes"
+rollback = "The protocol setting is returned to its earlier state for the affected group, and the shorter session lifetime is lifted for that group only."
+verify = "A sign-in attempt over a legacy protocol is refused and recorded, and a session ends after the configured lifetime."
+residual = "A stolen session or a phished credential still works within its lifetime, and the setting does not inspect what a signed-in person does."
+
+[platform.linux]
+measure = "Service and package settings are compared against a written baseline: unused network services are not offered, permissions on configuration and credential files are set to the least that works, audit logging of configuration changes is on and forwarded, and updates arrive from a managed repository on a schedule."
+prereq = "A list of the services the machine genuinely needs, and a staging machine of the same role to take the baseline first."
+breaks = "Tools that relied on a now-unoffered service stop; scripts that wrote to shared configuration files fail where permissions were set tighter than they were used to."
+reversible = "yes"
+rollback = "The baseline is edited back to the earlier values and applied again; a service package that was taken out is put back from the same repository."
+verify = "A scan of the machine shows only the listed services answering, and a configuration change produces an audit record."
+residual = "A local person who can write to a script that a privileged account runs can still change what that script does, and a kernel flaw is unaffected."
+
+[platform.macos]
+measure = "Managed settings are delivered as a reviewed configuration profile: remote management and file sharing are not offered unless a named role needs them, update settings are set so security content arrives promptly, and the built-in firewall and logging settings match the baseline."
+prereq = "Agreement on which roles need sharing, and a test group of machines to take the profile before the rest."
+breaks = "People who used screen or file sharing for convenience lose it; software that expects to update itself whenever it likes now waits for the update window."
+reversible = "yes"
+rollback = "The profile is withdrawn from the machines and each setting returns to whatever the local account had before."
+verify = "The machine reports the profile as applied, and a connection attempt to the sharing service from another machine is refused."
+residual = "A person with management rights on their own machine can still change local settings between checks, and a stolen credential is unaffected."
+
+[platform."network devices"]
+measure = "Device configuration is compared against the vendor guidance and the differences are recorded: management access is limited to a named address range and to encrypted protocols, unused services and default credentials are not offered, and configuration changes are logged to a central collector."
+prereq = "Console or out-of-band access is confirmed working before management access is narrowed, and the current configuration is saved."
+breaks = "Administrators connecting from anywhere else lose access; automation that used an unencrypted management protocol or a default credential stops working."
+reversible = "yes"
+rollback = "The saved configuration is loaded back, restoring the earlier management reachability and protocols."
+verify = "A management connection from outside the named range times out, and a change made on the device appears in the collector."
+residual = "A device with an unpatched flaw in its management plane is still exposed to anyone who can reach it, and a stolen credential still works from inside the range."
+
+[platform."office suite"]
+measure = "Desktop application settings are set by policy: documents arriving from outside open with macro content held back until a named person reviews them, external content is not loaded automatically, extra components are limited to a reviewed list, and mail and documents show the full address behind a link before it is followed."
+prereq = "A way for a person to ask for a received document to be reviewed, and a list of the extra components that are genuinely needed."
+breaks = "People who opened a received document and expected its macros to work must ask for a review first; components that are not on the list stop loading, which affects anyone who relied on them."
+reversible = "yes"
+rollback = "The policy setting is returned to its earlier value and the next policy refresh lifts the restriction for that group."
+verify = "A received document opens with its macro content held back and a prompt appears, and a component that is not on the list does not load."
+residual = "A document a person decides to enable, or a flaw in the application itself, still gives code execution; the setting does not judge whether content is safe."
+
+[platform.saas]
+measure = "Settings inside each hosted service are reviewed against the vendor's own guidance and the differences are written down: sharing is limited to named groups, single sign-on and a second factor are required for management functions, retention and export settings match policy, and audit events are forwarded out of the service."
+prereq = "Management access to each service's setting pages, and a list of shared content that is genuinely needed by more than one group."
+breaks = "Items that were shared broadly stop working for people outside the named groups; features that relied on anonymous sharing are gone for everyone."
+reversible = "yes"
+rollback = "The sharing setting is widened again in the service's own setting pages, returning access to its earlier scope."
+verify = "A person outside the named group is refused when they open a shared item, and a management sign-in without the second factor is refused."
+residual = "Content that was already saved outside the service stays outside its control, and a signed-in session with valid credentials still exposes what that account can see."
+
+[platform.windows]
+measure = "Workstation and server settings are held in a reviewed baseline: unused services and legacy protocols are not offered, scripting engines are restricted to signed and reviewed content, management tools are reachable only from named roles, and configuration changes are recorded and forwarded."
+prereq = "A list of the management tools and services each role genuinely needs, and a test group of machines to take the baseline first."
+breaks = "Convenience scripts written by administrators stop working, and anyone who used an unused service or a legacy protocol on the machine loses that route until it is reviewed."
+reversible = "yes"
+rollback = "The baseline entry is set back to its earlier value and reapplied at the next refresh, returning the machine to the setting it had."
+verify = "A change to a protected setting produces a record in the collector, and an attempt to start a service that policy does not offer fails."
+residual = "An account that already holds management rights can still change local settings, and a signed but malicious program still runs."
+
+[platform.pre]
+measure = "Mail and browser settings are configured before any intrusion: sender checks are enforced at the mail boundary, the domain's publishing records are set so receiving systems can judge sender validity, browsers are set not to keep persistent cookies, and people are told what a mismatched address looks like."
+prereq = "Control over the domain's publishing records and over the mail boundary, and a way to reach people with the guidance before it is needed."
+breaks = "Mail from senders who have not set their own publishing records is marked or refused, which some people notice as missing messages; browser sessions end sooner, so web applications ask people to sign in again more often."
+reversible = "yes"
+rollback = "The checking policy is set back to marking only, and the cookie lifetime setting is returned to its earlier value."
+verify = "A test message sent from a domain whose records do not match is marked or refused, and a browser session ends after the configured lifetime."
+residual = "A message from a genuinely compromised but correctly configured sender still arrives, and a person tricked into handing over a session or a credential is unaffected."

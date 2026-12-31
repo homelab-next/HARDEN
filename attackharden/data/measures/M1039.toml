@@ -1,0 +1,57 @@
+author = "qwen4-35b"
+summary = "Environment variable files and service settings are made writable only by named administrators, so ordinary accounts and services cannot redirect commands, hide history, or change inherited settings. The change is a maintenance control: it tightens ownership and permissions without altering the variables themselves."
+classes = ["maintenance"]
+effect = "changes"
+
+[[stops]]
+technique = "T1690"
+part = "Prevents ordinary users from changing history control, history file, and history size settings in shell startup files."
+
+[[stops]]
+technique = "T1070.003"
+part = "Keeps history-related environment settings read only so command history is not discarded."
+
+[platform.esxi]
+measure = "The supported ESXi setting for environment variable permissions is not known. Where a supported administrative interface exposes shell startup or service environment files, restrict write access to named administrators; otherwise leave the setting unchanged."
+prereq = "Shell access is limited to named administrators, and the host has a supported way to review file ownership."
+breaks = "People who rely on unsupported shell changes lose that ability. Automated tasks that write to shared startup files may fail."
+reversible = "yes"
+rollback = "Return the files to their previous ownership and permissions from the saved copy."
+verify = "A standard shell account cannot write to the protected files, where the supported interface exists."
+residual = "An administrator with shell access can still change them, and unsupported settings may remain unprotected."
+
+[platform.linux]
+measure = "Set ownership of system environment files, login startup files, and service definition files to root or a named administrative group. Give write permission only to that owner and make other users read only. Record changes to those files with the host audit service."
+prereq = "A change window and a current copy of the files are available. The people who need to edit them are known."
+breaks = "Administrators who edit those files from ordinary accounts must use an administrative account. Scripts that expect to write to shared startup files may fail."
+reversible = "yes"
+rollback = "Restore the previous ownership and permission values from the saved copy, then confirm the files behave as before."
+verify = "A standard account cannot write to the protected files, and change records appear when a named administrator edits them."
+residual = "A named administrator can still change the files, and processes can still inherit variables from their own environment after start."
+
+[platform.macos]
+measure = "Protect user login startup files and system environment files so only named administrators can write them. Keep other users read only. Use the host audit service to record changes."
+prereq = "A current copy of the files is available, and the people who need to edit them are known."
+breaks = "Users who edit their own login files from standard accounts must use an administrative account. Some shared startup tasks may fail."
+reversible = "yes"
+rollback = "Restore the previous ownership and permission values from the saved copy."
+verify = "A standard account cannot write to the protected login files."
+residual = "Administrators can still change them, and applications can still set variables for their own child processes."
+
+[platform."network devices"]
+measure = "Where the device exposes environment or startup variables through a supported management interface, restrict changes to named administrative roles and keep the settings read only for other roles. Where the device does not expose such settings, this measure is not known to apply."
+prereq = "The device supports role-based change control, and the roles are documented."
+breaks = "Operators who previously changed shared startup settings may need a higher role. Some legacy automation may fail."
+reversible = "yes"
+rollback = "Return the settings to the previous role permissions from the saved configuration."
+verify = "A lower-privileged role cannot change the protected environment settings."
+residual = "A person with the higher role can still change them, and settings outside the device interface may remain unprotected."
+
+[platform.windows]
+measure = "Restrict who can change system and user environment settings through the host configuration interface. Keep write ability with named administrators and make other accounts read only. Enable change auditing for the relevant settings where the host supports it."
+prereq = "The host has a supported way to review who can change environment settings, and a saved copy of current settings exists."
+breaks = "Standard users cannot change their own environment settings. Some setup tasks or scripts that expect to write shared settings may fail."
+reversible = "yes"
+rollback = "Restore the previous permission entries from the saved copy."
+verify = "A standard account cannot change protected environment settings, and change records appear for administrative edits."
+residual = "Administrators can still change them, and processes can still inherit variables from their parent process."

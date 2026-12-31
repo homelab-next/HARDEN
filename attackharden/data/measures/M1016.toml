@@ -1,0 +1,98 @@
+author = "qwen4-35b"
+summary = "A scheduled vulnerability scanning programme finds missing patches, weak settings and exposed services on servers, containers, hypervisors, network gear, cloud tenants and web applications before an adversary does, and turns each finding into a tracked fix with a deadline set by severity. Scanning is read-only assessment: it does not change what it looks at, so it can be applied widely, but it adds traffic and load, and it produces a record of every weakness found, which has to be stored and handled carefully."
+
+classes = ["maintenance"]
+
+effect = "changes"
+
+[[stops]]
+technique = "T1190"
+part = "Cuts the window in which a publicly reachable service runs a known, unpatched flaw: repeated external scans of published addresses find the missing patch, and the finding is pushed into patching before the flaw is widely known."
+
+[[stops]]
+technique = "T1195"
+part = "Scanning of dependency lists and build inputs surfaces known flaws in third-party parts, so an outdated component with a published vulnerability is found and updated before use; components that were deliberately altered are not caught by scanning alone."
+
+[[stops]]
+technique = "T1195.001"
+part = "Scans of the libraries, packages and build tooling a project takes in show versions with published flaws, so they are replaced early. A dependency that was poisoned on purpose has no published flaw yet and is not found this way."
+
+[[stops]]
+technique = "T1195.002"
+part = "Following published flaw notices for the components and update channels in use means a version with a known vulnerability that entered through the supply chain is spotted and replaced before it is exploited; it does not show that a release or update mechanism was deliberately modified."
+
+[[stops]]
+technique = "T1210"
+part = "Sweeps internal ranges for listening services and compares them with what should be there, so a newly opened or forgotten remote service is found and either patched or taken out of reach."
+
+[platform.containers]
+measure = "Scan the images used by container hosts against a flaw feed before they reach a registry, and scan the running hosts and their layers on a schedule. Keep the image check part of the build so a new build is examined the same way as an old one."
+prereq = "An image store that can be queried, a flaw feed the scanner can read, and a named owner for the fix list. Scanning of running containers needs the host to be reachable from the scanner."
+breaks = "Builds take longer while an image check runs in the pipeline, and a build that fails on a finding stops until the base image is updated, which costs speed for teams on a tight schedule. The scan output is also a list of known flaws that anyone who reads it can use."
+reversible = "yes"
+rollback = "Take the image check step out of the build pipeline and stop the scheduled host scans; images and hosts return to their earlier state, since scanning changes nothing on them."
+verify = "A scan report exists for each image tag in use and for each host, dated inside the agreed interval, with every finding held by a named owner and a due date."
+residual = "Flaws the scanner has no check for, logic bugs, and secrets left inside an image stay unknown until someone looks; a container that escapes its limits still reaches the host."
+
+[platform.esxi]
+measure = "Run authenticated host scans against each hypervisor and the management interfaces on it, and compare the build level with the vendor's published advisories. Scan the virtual switches, the management network and any appliance running beside the hypervisor."
+prereq = "A scan account with read access to the host inventory, maintenance windows agreed with whoever runs the workloads, and the current build level recorded for each host."
+breaks = "Authenticated scans can disturb hosts carrying production workloads that cannot be rebooted; some management components answer probes slowly or drop the session, which operators notice. Clustered hosts that must stay up need scans timed to migration windows."
+reversible = "yes"
+rollback = "Stop the scheduled scans and take the scan account's access back; hosts return to their earlier configuration because a scan reads rather than changes."
+verify = "Each host shows a scan result dated inside the interval, the build level matches the advisory list, and any finding left open carries a risk note and an owner."
+residual = "A hypervisor flaw with no published check, a poorly set permission on shared storage, or a hostile component already inside a virtual machine is not found by a version scan."
+
+[platform.iaas]
+measure = "Use the assessment features the cloud service offers for its own configuration, and run external scans of published addresses, storage settings and access settings from outside the tenancy. Review results weekly and compare them with the intended design."
+prereq = "A list of every published address, storage container and access setting in the tenancy, a read-only way to reach the tenancy for checks, and a named owner for each finding."
+breaks = "Scans of published addresses can look like an attack to the tenancy's own alerting, so operators get noise until the scanner is described to whoever watches alerts. A first deep check of storage and access settings can surface a large number of findings at once, which overloads the team that has to triage them."
+reversible = "yes"
+rollback = "Stop the scheduled checks and take the scanner's read access back; nothing in the tenancy was altered by the scan itself."
+verify = "The tenancy's assessment view lists the resources checked and the date of the last check, and every finding has an owner and a state."
+residual = "A flaw in a service the tenancy builds itself, an over-broad access setting that still matches the intended design, or a compromise already in place is not found by scanning."
+
+[platform.linux]
+measure = "Scan each server on a schedule with an authenticated scan so installed package versions are read rather than guessed, and scan the network ranges the servers sit on for listening services. Feed results into the patch queue and scan again after each patch cycle."
+prereq = "A scan account able to read installed package versions, network reach from the scanner to each server, and a patch process that can act on the findings."
+breaks = "Authenticated scans read a lot of package state and can slow a busy server; some older services answer probes badly and restart. Servers that must stay online through a patch cycle carry findings longer, and the scan report is a map of every weakness on the network."
+reversible = "yes"
+rollback = "Stop the scheduled scans and take the scan account's access back; the servers are unchanged by the scan."
+verify = "Each server has a dated scan result, the count of open findings falls after each patch cycle, and no listening service appears that is not on the list the host is meant to offer."
+residual = "A local flaw that needs a signed-in user to trigger, a setting that matches the intended design, or a backdoor already installed is not found by a version scan."
+
+[platform.macos]
+measure = "Scan managed desktops and servers for outdated system components and third-party applications, and compare installed versions with the current release list. Scan the network those machines sit on for shared services such as file sharing and remote login."
+prereq = "Management coverage of the machines, a way to read installed application versions, and an update process that can move a machine to a current release."
+breaks = "Machines that are off the network or belong to travelling staff are missed until they return. Version checks on third-party applications are unreliable where software was installed outside the managed process, and staff see update notices they did not expect."
+reversible = "yes"
+rollback = "Stop the scheduled scans and take the scanner's read access back; the machines are unchanged."
+verify = "Each managed machine reports a scan date, the share of machines on a current release is visible, and the shared services found on the network match the intended ones."
+residual = "A flaw in an application installed outside management, a user-level trick, or a machine that never reports is not covered."
+
+[platform."network devices"]
+measure = "Scan each device's management address and the interfaces that face other networks, check firmware level against published advisories, and check that management protocols use strong secrets and are answered only on the interfaces meant for them."
+prereq = "Read access to each device for the scanner, a current inventory of devices and firmware levels, and a change window for firmware updates on devices that carry traffic."
+breaks = "Some older devices answer scan probes badly and can reload or stop forwarding until they are reset; a management interface with a limit on failed attempts can lock out an operator during a scan. A firmware update needs a reload, which interrupts traffic on that device."
+reversible = "partly"
+rollback = "Stop the scheduled scans and take the scanner's read access back. The firmware update is the part that is hard to undo: the earlier level is only available while the vendor still publishes it."
+verify = "Each device has a dated scan result, the firmware level matches the advisory list, and management protocols are answered only on the intended interfaces."
+residual = "A flaw with no published check, a weak secret that still passes the check, or a device that never answers a scan is still exposed."
+
+[platform.saas]
+measure = "Use the assessment features the service offers for its own configuration, scan any web application the organisation runs for it, and check the tenant's sharing and access settings against the intended design on a schedule."
+prereq = "Enough access to read the tenant's configuration, a web application that can be tested without touching live data, and an agreement with the service owner about what may be tested."
+breaks = "Testing a live application can cause load, fill storage with test records, or trip a rate limit that real people then hit. Automated checks of a hosted service may sit outside the service's terms, so what may be tested has to be agreed first."
+reversible = "partly"
+rollback = "Stop the scheduled checks and take the scanner's read access back. Test records made during a check are taken out by the owner of the application; whether that is possible depends on the service."
+verify = "The tenant's configuration review shows a date, the web application has a scan result from the last release, and sharing settings match the intended design."
+residual = "A flaw in the service itself, an insider with legitimate access, or a sharing setting that matches the intended design is not found."
+
+[platform.windows]
+measure = "Run authenticated scans across the estate's servers and workstations, compare installed software and update level with the current release list, and scan internal ranges for listening services. Push findings into the patch queue and scan again after each cycle."
+prereq = "A scan account able to read installed software and update state, network reach to each machine, and a patch process that can act on the findings."
+breaks = "Authenticated scans add load to busy machines and can disturb older applications. Machines that are off the network are missed. Findings that need a restart are queued and staff notice the restarts. The scan report is a map of every weakness in the estate."
+reversible = "yes"
+rollback = "Stop the scheduled scans and take the scan account's access back; the machines are unchanged by the scan."
+verify = "Each machine has a dated scan result, the number of open critical findings falls after each patch cycle, and no listening service appears that is not expected."
+residual = "A flaw in software installed outside the managed process, a credential-based attack that needs no flaw, or a machine already compromised is not found by scanning."

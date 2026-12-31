@@ -1,0 +1,95 @@
+author = "qwen4-35b"
+summary = "Establishes a separate, pre-agreed communications path for incident response so that critical coordination can continue when the primary network, mail, or chat services are unavailable or suspected compromised. It keeps named responders reachable through an alternative channel, verifies sensitive requests out-of-band, and preserves continuity during data integrity attacks or in-network failures."
+classes = ["maintenance"]
+effect = "changes"
+
+[[stops]]
+technique = "T1114"
+part = "collection of mail through compromised in-network mail accounts"
+
+[[stops]]
+technique = "T1114.001"
+part = "It does not stop mail files being copied from a local machine; it only keeps discussion of the incident off the mail system, so fewer response details are exposed."
+
+[[stops]]
+technique = "T1114.002"
+part = "remote mail collection and critical actions initiated by mail without out-of-band verification"
+
+[[stops]]
+technique = "T1114.003"
+part = "It does not stop forwarding rules from being created; it only gives a separate channel for warning users and staff about suspicious mailbox changes and forwarding."
+
+[[stops]]
+technique = "T1213"
+part = "It does not stop an adversary from searching repositories; it only keeps talk of the incident and of that data off in-network chat and mail, so less of it is exposed."
+
+[[stops]]
+technique = "T1213.005"
+part = "messaging application data when in-network chat is compromised"
+
+[[stops]]
+technique = "T1489"
+part = "critical communications during a service stop"
+
+[platform.esxi]
+measure = "Keep a separate emergency contact list and test channel for hypervisor management hosts that does not depend on the production management network. Store a printed or offline copy of the list and the steps for calling it into use."
+prereq = "The hypervisor management hosts have a separate network path or a battery-backed device that can reach the named responders when the production network is down."
+breaks = "Responders must carry or reach the separate channel during an incident; staff who expect only the normal management network will not have the emergency path."
+reversible = "yes"
+rollback = "Return to the normal management network channels and retire the separate emergency list after the incident."
+verify = "A test call or message through the separate channel reaches the named responders and is logged outside the production network."
+residual = "An attacker who controls the separate channel or the named responders can still intercept or disrupt the emergency communications."
+
+[platform.iaas]
+measure = "Keep a separate incident contact list and test channel for cloud infrastructure administrators that does not depend on the primary cloud network or mail service. Store the list offline and check it on a schedule."
+prereq = "The cloud environment has a way to reach named responders that is separate from the primary cloud network, mail, and chat services."
+breaks = "Administrators must use the separate channel during an incident; people who rely only on the primary cloud console or mail will not have the emergency path."
+reversible = "yes"
+rollback = "Return to the primary cloud network channels and retire the separate incident list after the incident."
+verify = "A test message through the separate channel reaches the named responders and is recorded outside the primary cloud network."
+residual = "An attacker who controls the separate channel or the named responders can still intercept or disrupt the emergency communications."
+
+[platform.linux]
+measure = "Keep a separate incident contact list and test channel for server systems that does not depend on the production network or mail service. Store the list offline and check it on a schedule."
+prereq = "The server systems have a way to reach named responders that is separate from the production network, mail, and chat services."
+breaks = "Administrators must use the separate channel during an incident; people who rely only on the production network or mail will not have the emergency path."
+reversible = "yes"
+rollback = "Return to the production network channels and retire the separate incident list after the incident."
+verify = "A test message through the separate channel reaches the named responders and is recorded outside the production network."
+residual = "An attacker who controls the separate channel or the named responders can still intercept or disrupt the emergency communications."
+
+[platform."office suite"]
+measure = "Keep a separate incident contact list and test channel for office suite administrators and users that does not depend on the primary mail or chat service. Store the list offline and check it on a schedule."
+prereq = "The office suite environment has a way to reach named responders that is separate from the primary mail and chat services."
+breaks = "Staff must use the separate channel during an incident; people who rely only on the primary mail or chat service will not have the emergency path."
+reversible = "yes"
+rollback = "Return to the primary mail and chat channels and retire the separate incident list after the incident."
+verify = "A test message through the separate channel reaches the named responders and is recorded outside the primary mail and chat services."
+residual = "An attacker who controls the separate channel or the named responders can still intercept or disrupt the emergency communications."
+
+[platform.saas]
+measure = "Keep a separate incident contact list and test channel for service owners that does not depend on the primary service network, mail, or chat service. Store the list offline and check it on a schedule."
+prereq = "The service environment has a way to reach named responders that is separate from the primary service network, mail, and chat services."
+breaks = "Service owners must use the separate channel during an incident; people who rely only on the primary service console or mail will not have the emergency path."
+reversible = "yes"
+rollback = "Return to the primary service channels and retire the separate incident list after the incident."
+verify = "A test message through the separate channel reaches the named responders and is recorded outside the primary service network."
+residual = "An attacker who controls the separate channel or the named responders can still intercept or disrupt the emergency communications."
+
+[platform.windows]
+measure = "Keep a separate incident contact list and test channel for endpoint system administrators that does not depend on the production network or mail service. Store the list offline and check it on a schedule."
+prereq = "The endpoint systems have a way to reach named responders that is separate from the production network, mail, and chat services."
+breaks = "Administrators must use the separate channel during an incident; people who rely only on the production network or mail will not have the emergency path."
+reversible = "yes"
+rollback = "Return to the production network channels and retire the separate incident list after the incident."
+verify = "A test message through the separate channel reaches the named responders and is recorded outside the production network."
+residual = "An attacker who controls the separate channel or the named responders can still intercept or disrupt the emergency communications."
+
+[platform.macos]
+measure = "Keep a separate incident contact list and test channel for desktop system administrators that does not depend on the production network or mail service. Store the list offline and check it on a schedule."
+prereq = "The desktop systems have a way to reach named responders that is separate from the production network, mail, and chat services."
+breaks = "Administrators must use the separate channel during an incident; people who rely only on the production network or mail will not have the emergency path."
+reversible = "yes"
+rollback = "Return to the production network channels and retire the separate incident list after the incident."
+verify = "A test message through the separate channel reaches the named responders and is recorded outside the production network."
+residual = "An attacker who controls the separate channel or the named responders can still intercept or disrupt the emergency communications."

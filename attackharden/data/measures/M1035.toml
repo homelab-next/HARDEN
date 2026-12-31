@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Limits which people, accounts, and systems can reach shares, management interfaces, remote access services, and container control channels. It keeps only needed paths reachable, requires strong identity checks for remote entry, and records attempts so lateral movement is harder."
+classes = ["network-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1610"
+part = "Blocks unmanaged or unencrypted paths to container control services and limits orchestration access to known management networks."
+
+[[stops]]
+technique = "T1552.007"
+part = "Limits unauthenticated container control endpoints and keeps control channels on managed, encrypted paths."
+
+[[stops]]
+technique = "T1609"
+part = "Stops unapproved administrative commands into containers by limiting who can reach the control service."
+
+[[stops]]
+technique = "T1613"
+part = "Reduces discovery of container and resource information by limiting access to control and management interfaces."
+
+[[stops]]
+technique = "T1612"
+part = "Limits building images on hosts by keeping the host control channel off untrusted networks and requiring encrypted access."
+
+[[stops]]
+technique = "T1200"
+part = "Limits hardware additions by requiring known devices and network access control before a new device can reach trusted systems."
+
+[[stops]]
+technique = "T1021"
+part = "Limits remote services such as shares, hypervisor management, and sensitive system access to needed paths and identities."
+
+[[stops]]
+technique = "T1542"
+part = "It does little directly; at most it narrows the remote paths an adversary could use to reach machines whose firmware or boot configuration could be altered, so boot/firmware integrity controls and monitoring are still what actually help."
+
+[[stops]]
+technique = "T1542.005"
+part = "Limits boot protocols without encryption or authentication by keeping management interfaces away from untrusted sources."
+
+[[stops]]
+technique = "T1546.008"
+part = "It does little directly; at most it reduces the remote access paths an adversary could use to reach a system and replace or redirect accessibility helper programs, which is best addressed by protecting those programs and monitoring their integrity."
+
+[[stops]]
+technique = "T1190"
+part = "Limits public exposure by ensuring only intended services are reachable from outside and internal services stay internal."
+
+[[stops]]
+technique = "T1557"
+part = "Limits access to network infrastructure that could be used to reshape traffic or create man-in-the-middle conditions."
+
+[platform.containers]
+measure = "Keep container control endpoints on local or management-only channels, require encrypted and authenticated access, limit which hosts and identities can reach orchestration APIs, and record attempts."
+prereq = "Container hosts and orchestration nodes are inventoried, and a management network or bastion path exists for administration."
+breaks = "Administrators who connect from unmanaged hosts or use unencrypted control channels lose that path; automated tools that expect open control endpoints may fail."
+reversible = "yes"
+rollback = "Restore the previous network rules and endpoint bindings after confirming the management path still works."
+verify = "Unauthenticated or off-network attempts to control endpoints are refused, and only known management sources can reach them."
+residual = "An attacker with a valid management identity or a foothold on a permitted host can still use the control channel."
+
+[platform.esxi]
+measure = "Limit management access to the hypervisor to a dedicated management network or jump host, require strong identity checks, keep unneeded services off the network, and record attempts."
+prereq = "The hypervisor has a separate management network or equivalent controlled path, and administrative identities are known."
+breaks = "Administrators who manage from general user networks or use legacy unencrypted management paths lose access."
+reversible = "yes"
+rollback = "Return the previous access rules and service settings after confirming the controlled management path remains available."
+verify = "Management interfaces answer only from the designated management sources, and failed attempts are recorded."
+residual = "A compromised management identity or permitted host can still reach the hypervisor."
+
+[platform.iaas]
+measure = "Restrict cloud management and instance access to known administrative networks, require strong identity checks, and limit which addresses can reach control planes."
+prereq = "Cloud account and network boundaries are documented, and administrative identities are managed through the provider's access controls."
+breaks = "Users who connect from unapproved networks or use long-lived keys may lose access; some automation may need a controlled path."
+reversible = "yes"
+rollback = "Restore the previous network and identity rules after confirming the controlled path still works."
+verify = "Control planes and management endpoints reject traffic from addresses outside the approved set."
+residual = "An attacker with valid credentials or a compromised workload in an approved network can still reach management paths."
+
+[platform."identity provider"]
+measure = "Limit access to identity services and administrative consoles to known networks, require strong identity checks for privileged roles, and keep legacy protocols off."
+prereq = "Identity services are inventoried, and privileged roles have a defined management path."
+breaks = "Users or services that sign in from unapproved networks or use legacy authentication may be blocked."
+reversible = "yes"
+rollback = "Restore the previous network and authentication settings after confirming the managed path works."
+verify = "Sign-in attempts from outside approved networks are blocked or challenged, and privileged roles require strong checks."
+residual = "A valid privileged identity can still reach the service from an approved path."
+
+[platform.linux]
+measure = "Limit listening services and remote management to needed addresses, require encrypted and authenticated access, keep shares and administrative ports off untrusted networks, and record attempts."
+prereq = "Running services and required management paths are known, and a change window exists for access rules."
+breaks = "Users who rely on unencrypted or unapproved remote paths lose access; some legacy clients may fail."
+reversible = "yes"
+rollback = "Restore the previous filtering rules and service settings after confirming the needed paths still work."
+verify = "Only expected services answer from approved networks, and unapproved attempts are refused and logged."
+residual = "An attacker with a valid account or a foothold on a permitted host can still use allowed services."
+
+[platform."network devices"]
+measure = "Limit management access to network devices to a dedicated management network or controlled jump host, require strong identity checks, keep unneeded management services off user networks, and record attempts."
+prereq = "Device management paths are documented, and administrative identities are known."
+breaks = "Administrators who manage from general networks or use unencrypted management paths lose access."
+reversible = "yes"
+rollback = "Restore the previous management access rules after confirming the controlled path remains available."
+verify = "Management interfaces respond only from approved sources, and unapproved attempts are refused and recorded."
+residual = "A compromised management identity or permitted host can still reach device management."
+
+[platform."office suite"]
+measure = "Limit remote access to office-related services and shares to needed identities and networks, require strong identity checks, and keep unneeded file sharing off untrusted networks."
+prereq = "Office services and shares are inventoried, and users with legitimate need are known."
+breaks = "Users who connect from unapproved networks or use legacy sharing paths may lose access."
+reversible = "yes"
+rollback = "Restore the previous sharing and access settings after confirming the needed paths still work."
+verify = "Only approved identities and networks can reach office shares and remote services."
+residual = "A valid identity on an approved network can still access shared content."
+
+[platform.saas]
+measure = "Limit access to software-as-a-service administration and user data paths to known networks and identities, require strong identity checks, and keep unneeded integrations off."
+prereq = "Service roles, integrations, and administrative paths are documented."
+breaks = "Users or integrations that connect from unapproved networks or use weak authentication may be blocked."
+reversible = "yes"
+rollback = "Restore the previous access and integration settings after confirming the managed path works."
+verify = "Administrative and data paths reject traffic from outside the approved set."
+residual = "A valid identity or integration can still reach the service from an approved path."
+
+[platform.windows]
+measure = "Limit remote desktop, file sharing, and administrative access to needed identities and networks, require strong identity checks, keep legacy sharing and remote protocols off untrusted networks, and record attempts."
+prereq = "Systems, shares, and administrative paths are inventoried, and a change window exists for access rules."
+breaks = "Users who rely on unencrypted or unapproved remote paths lose access; some legacy applications may fail."
+reversible = "yes"
+rollback = "Restore the previous access rules and protocol settings after confirming the needed paths still work."
+verify = "Only approved sources can reach remote desktop and file shares, and unapproved attempts are refused and logged."
+residual = "An attacker with a valid identity or a foothold on a permitted host can still use allowed services."
+
+[platform.macos]
+measure = "Limit remote management, file sharing, and administrative access to needed identities and networks, require strong identity checks, keep unneeded sharing services off untrusted networks, and record attempts."
+prereq = "Machines, shares, and administrative paths are inventoried, and a change window exists for access rules."
+breaks = "Users who rely on unencrypted or unapproved remote paths lose access; some legacy clients may fail."
+reversible = "yes"
+rollback = "Restore the previous access rules and sharing settings after confirming the needed paths still work."
+verify = "Only approved sources can reach remote management and shares, and unapproved attempts are refused and logged."
+residual = "An attacker with a valid identity or a foothold on a permitted host can still use allowed services."

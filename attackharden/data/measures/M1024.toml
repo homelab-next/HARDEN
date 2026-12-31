@@ -1,0 +1,135 @@
+author = "qwen4-35b"
+summary = "Tightens access control on the registry so that ordinary accounts and unprivileged processes cannot write to the keys that decide what starts at logon, which services load, which trust and security components are used, and how the event log behaves. Write access stays with named administrative identities; everyone else keeps read-only access. Writes and deletes on those keys are audited so attempts are visible. An attacker who already holds administrative control is not stopped by this."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1112"
+part = "Keys that ordinary accounts do not need to write are read-only for them, so unauthorised changes to system components are refused."
+
+[[stops]]
+technique = "T1574"
+part = "Writes to the keys that decide which libraries and components load are limited, so a hijack point cannot be rewritten by an ordinary account."
+
+[[stops]]
+technique = "T1574.011"
+part = "Write access on the service keys is limited, so the image path or the start type of a service cannot be changed by an account that only needs read access."
+
+[[stops]]
+technique = "T1553"
+part = "The same write restriction on trust-related keys; components already on disk can still be used where a write is permitted."
+
+[[stops]]
+technique = "T1553.003"
+part = "Writes to the keys that name the security support provider and the trust components are limited to named administrative identities, so a substitute component cannot be pointed at from an ordinary account."
+
+[[stops]]
+technique = "T1556"
+part = "The value that lists the order in which network providers load is write-protected, so a substitute provider cannot be put in front of the legitimate ones."
+
+[[stops]]
+technique = "T1556.008"
+part = "Writes to the network provider order value are limited, so a library named there cannot be swapped by an ordinary account."
+
+[[stops]]
+technique = "T1505"
+part = "Registry entries that tell a server which components to load are writable by administrators only, so an ordinary session cannot add one there. Components added through the server's own extension features are not affected."
+
+[[stops]]
+technique = "T1505.005"
+part = "Writes to the terminal services parameters are limited to named administrative identities, so a substitute library cannot be named there."
+
+[[stops]]
+technique = "T1547.003"
+part = "Writes to the time service parameters are limited, so the time source and the related settings cannot be changed by an ordinary account."
+
+[[stops]]
+technique = "T1685.001"
+part = "The value that hides the event log viewer and the keys that decide how the event log behaves are write-protected, so an ordinary account cannot change them."
+
+[[stops]]
+technique = "T1070.007"
+part = "Write access on the locally stored connection history and on the log files is limited, so an ordinary account cannot alter or hide them."
+
+[platform.windows]
+measure = "Take inventory of the keys that decide what starts at logon, which services and drivers load, which trust and security-support components are used, how the event log behaves and where credentials are held. On each of those keys, keep write access for named administrative identities only and leave every other identity read-only. Turn on auditing for writes and deletes there and send the records to the central log store. Keep the built-in credential protection setting on. Limit the registry editing tool to those same identities through central policy."
+prereq = "An inventory of the keys that matter on these hosts, a saved copy of the access control lists as they are today, and a way to put them back. The identities that should keep write access must be known and kept separate from ordinary ones. Auditing must have somewhere to send its records."
+breaks = "Installers, update tasks, configuration management and support tools that write to those keys fail when they run as an ordinary account. Third-party software that stores its settings under the service list or the logon start-up keys can no longer update those settings. People who used the registry editing tool for support work lose it."
+reversible = "yes"
+rollback = "The access control lists saved beforehand are written back to each key, the auditing on those keys returns to its earlier setting, and the policy that limited the registry editing tool is taken out of scope."
+verify = "Reading the access control list on a protected key shows write entries only for the named identities. A test write from an ordinary account is refused and leaves an audit record. The registry editing tool does not start for an ordinary account."
+residual = "Anyone who already holds administrative control, or who runs as a service that keeps write access, can still change these keys. Keys left out of the inventory stay writable. Components already present on disk can still be used where a write is permitted."
+
+[platform.containers]
+measure = "Where a container shares the host registry, the same review of write access applies to the image the container is built from and to the host itself. Where a container has its own kernel and no registry, nothing here applies."
+prereq = "Images are built from a known base and the build process is under the same control as the hosts that run them."
+breaks = "Build and test jobs that write to a protected key from inside a running container fail. People who tuned settings inside a running container lose that habit."
+reversible = "yes"
+rollback = "The image is rebuilt from the previous base and the saved access control lists on the host are written back."
+verify = "A write to a protected key from inside a running container is refused and leaves an audit record."
+residual = "A container that runs with administrative control inside it can still change its own copy of the keys, and anything writable outside the protected set is unchanged."
+
+[platform.iaas]
+measure = "Applied inside each guest image rather than in the hosting layer: the same review of write access on the keys that control start-up, services, trust components and logging behaviour, with auditing on those keys."
+prereq = "Control over the guest image and the ability to change access control lists inside it."
+breaks = "Guest customisation and provisioning steps that write to those keys fail when they run as an ordinary account."
+reversible = "yes"
+rollback = "The saved access control lists are written back inside the guest, or the guest is redeployed from the previous image."
+verify = "A write from an ordinary account inside the guest is refused and leaves an audit record."
+residual = "The hosting layer is untouched by this measure, and anyone with administrative control of the guest can still change the keys."
+
+[platform.linux]
+measure = "There is no registry on these systems. The closest equivalent is write access on the files and directories that decide what starts and which modules load, which is a separate measure and is not described here. I do not know of a registry equivalent."
+breaks = "Nothing changes, so nothing stops working."
+reversible = "yes"
+rollback = "No change was made, so there is nothing to undo."
+verify = "Nothing to observe; the check is that no access control change was made."
+residual = "Everything that was possible before is still possible."
+
+[platform.macos]
+measure = "These systems keep their settings in profile and configuration stores rather than in a registry. I do not know of a registry equivalent that this measure would cover, so nothing is changed."
+breaks = "Nothing changes, so nothing stops working."
+reversible = "yes"
+rollback = "No change was made, so there is nothing to undo."
+verify = "Nothing to observe; the check is that no access control change was made."
+residual = "Everything that was possible before is still possible."
+
+[platform.esxi]
+measure = "The hypervisor keeps its settings in configuration files rather than in a registry. I do not know of a registry-like store here that this measure would cover, so nothing is changed."
+breaks = "Nothing changes, so nothing stops working."
+reversible = "yes"
+rollback = "No change was made, so there is nothing to undo."
+verify = "Nothing to observe; the check is that no access control change was made."
+residual = "Everything that was possible before is still possible."
+
+[platform."identity provider"]
+measure = "The service holds its data in its own store rather than in a registry on a host. I do not know of a registry equivalent here, so nothing is changed."
+breaks = "Nothing changes, so nothing stops working."
+reversible = "yes"
+rollback = "No change was made, so there is nothing to undo."
+verify = "Nothing to observe; the check is that no access control change was made."
+residual = "Everything that was possible before is still possible."
+
+[platform."network devices"]
+measure = "I do not know whether these systems expose a registry-like store that this measure could cover, so nothing is changed."
+breaks = "Nothing changes, so nothing stops working."
+reversible = "yes"
+rollback = "No change was made, so there is nothing to undo."
+verify = "Nothing to observe; the check is that no access control change was made."
+residual = "Everything that was possible before is still possible."
+
+[platform."office suite"]
+measure = "Application settings on an endpoint are held in profile files and in a central configuration store rather than in a registry. I do not know of a registry equivalent that this measure would cover."
+breaks = "Nothing changes, so nothing stops working."
+reversible = "yes"
+rollback = "No change was made, so there is nothing to undo."
+verify = "Nothing to observe; the check is that no access control change was made."
+residual = "Everything that was possible before is still possible."
+
+[platform.saas]
+measure = "The service is run by its provider and there is no registry on the tenant side to set access control on. I do not know of anything this measure covers here."
+breaks = "Nothing changes, so nothing stops working."
+reversible = "yes"
+rollback = "No change was made, so there is nothing to undo."
+verify = "Nothing to observe; the check is that no access control change was made."
+residual = "Everything that was possible before is still possible."

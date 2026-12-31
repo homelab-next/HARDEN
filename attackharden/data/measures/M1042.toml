@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "An inventory of what is installed on each kind of system decides what comes out. End-of-life components, unused services, legacy protocols, plug-ins, and features nobody uses are taken out or turned off through central management. Settings that block macros, automatic data exchange, automatic mounting, and unmanaged installation are put in place. The surface an adversary can reach shrinks to what the business needs, and each change is recorded with its earlier value so it can be put back."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1137.001"
+part = "Macro and extension execution in the office suite is turned off, so a template placed in a startup location has nothing to run through. A signed extension that stays still needs the signing requirement."
+
+[[stops]]
+technique = "T1137"
+part = "Unneeded startup components are removed and add-in loading is restricted to signed ones, so components an adversary drops there are less likely to load; signed add-ins and other startup mechanisms such as Outlook forms or rules can still run and need separate attention."
+
+[[stops]]
+technique = "T1218.015"
+part = "The scripting engine integration is turned off in the part of a desktop application that shows content from elsewhere, so planted script has no engine to run in."
+
+[[stops]]
+technique = "T1559"
+part = "Automatic dynamic data exchange and the automatic execution of embedded objects are turned off in the word processing and spreadsheet components, so a document cannot start another program on its own."
+
+[[stops]]
+technique = "T1559.002"
+part = "The setting that blocks automatic dynamic data exchange is in place in the word processing and spreadsheet components, so the message form of the technique cannot open a channel to another program."
+
+[[stops]]
+technique = "T1021"
+part = "Direct connection types to virtual machines and to a bare-metal host are turned off where they are not needed, and the host is managed only through the central management server, so the direct remote path is gone."
+
+[[stops]]
+technique = "T1553.005"
+part = "Automatic mounting of disk image file types by the file explorer is blocked, so an image file does not appear as a drive carrying the marking with it. The mount function itself is not taken away."
+
+[[stops]]
+technique = "T1127.002"
+part = "The automatic application deployment feature of the common runtime is set to refuse packages from outside the network, and it is turned off entirely where nothing uses it."
+
+[[stops]]
+technique = "T1059.001"
+part = "The scripting engine is removed where it is not needed, and the remote shell management service is limited to the accounts that require it; this cuts down remote use of the interpreter but does not stop it from being run locally."
+
+[[stops]]
+technique = "T1221"
+part = "Macro and active content execution in the office suite is turned off, so payloads that rely on macros or active content will not run. The use of remote templates to force an authentication attempt is not affected by this setting."
+
+[[stops]]
+technique = "T1098.004"
+part = "The remote login service is kept off where it is not needed and, where it is needed, limited to named accounts and groups, with direct login for the most privileged account refused."
+
+[[stops]]
+technique = "T1555.004"
+part = "The setting that refuses storage of network credentials in the desktop credential store is turned on, so network credentials are not kept there; credentials saved by other means, and those saved before the setting was applied, can still be read."
+
+[platform.windows]
+measure = "Work from an inventory of what each machine is for. Take out end-of-life components and plug-ins no business process needs. Turn off the oldest file sharing protocol, the legacy unencrypted remote terminal service, and the built-in remote desktop service where unused. Hide the administrative shares. Stop automatic mounting of disk image file types. Turn off macro execution, extension loading, and automatic dynamic data exchange in the office suite. Refuse storage of network credentials in the desktop store. Keep the built-in command shell for named administrators only."
+prereq = "A current inventory of installed software, running services, and what each machine is for. A named owner for every change. A small test group before the wider rollout. A copy of each setting as it is today."
+breaks = "Documents and templates that rely on macros or extensions stop working for everyone who opens them. Scripts that call the built-in command shell have to move to another path. Remote sessions over the legacy terminal service and the built-in remote desktop service are refused where those were turned off. Standard accounts can no longer put software on a machine."
+reversible = "yes"
+rollback = "Every setting is recorded with its value before the change, and the recorded value is put back. A component that was taken out is put back from the standard software source. The machine is compared against the inventory afterwards."
+verify = "A sample of machines is scanned. The components that were taken out are absent. The services that were turned off are not listening. The policy settings carry the intended values. A standard account cannot put software on the machine."
+residual = "A person with a valid account still has whatever the machine still offers. The command shell remains where it was kept. Any service left running can still be abused. Taking something out does nothing about software that is still installed and still reachable."
+
+[platform.linux]
+measure = "Work from an inventory of installed packages and of services that start at boot. Take out packages that are past their support life and daemons that nothing calls. Keep the remote login service only where it is needed and limit it to named accounts and groups. Refuse direct login for the most privileged account over that service. Turn off automatic mounting of removable disk image file types. Keep installation rights away from standard accounts. Record each configuration file before it is touched."
+prereq = "An inventory of packages and of what each host does. A copy of each configuration file before it is touched. A test host of the same kind. A named owner for each change."
+breaks = "Scripts that call a package which was taken out fail. People who log in remotely with the most privileged account lose that path. Standard accounts can no longer put software on the host. A workflow that relied on automatic mounting of a disk image has to mount it by hand."
+reversible = "yes"
+rollback = "The package is put back from the standard repository. The configuration file is restored from the copy taken before the change. The service is started again and the host is compared against the inventory."
+verify = "A scan of a sample of hosts shows the taken-out packages absent. A connection attempt on a service that was turned off is refused. Remote login accepts only the named accounts. A standard account cannot put software on the host."
+residual = "A person with a valid account still has everything the host still runs. A service that was left in place can still be reached. A package that stayed because it looked needed can still carry a flaw."
+
+[platform.macos]
+measure = "Work from an inventory of installed components and of browser plug-ins. Take out components that are past their support life and plug-ins that no business process needs. Keep changes to the system behind an administrator's credentials so that standard accounts cannot put software on their own. Turn off automatic mounting of disk image file types where the workflow does not depend on it. Restrict remote login to named accounts. Turn off macro execution and extension loading in the office suite components."
+prereq = "An inventory of what is installed. A test machine of the same kind. A named owner for each change. A record of each setting as it is today."
+breaks = "People who put their own tools on a machine must go through an administrator. Accounts that are not named cannot log in remotely. Documents that rely on macros or on extensions stop working."
+reversible = "yes"
+rollback = "The recorded value of each setting is put back. A component that was taken out is put back from the standard software source. The machine is compared against the inventory afterwards."
+verify = "A sample of machines shows the taken-out components absent. A remote login attempt from an account that is not named is refused. A standard account cannot put software on the machine."
+residual = "A person with a valid account still has whatever the machine still offers. A component that stayed can still be abused. An extension that is signed by someone the machine trusts still loads."
+
+[platform.containers]
+measure = "Build each image from a minimal base that carries only what the workload calls. Leave out shells, interpreters, and package tools that the workload does not use. Run the workload as an account with no privileges on the host. Keep the image content fixed so that nothing can be put inside a running workload. Rebuild from a clean base on a schedule instead of changing a workload that is already up."
+prereq = "A list of what each workload actually calls. A base image that is kept current. A way to rebuild from source at any time."
+breaks = "A workload that expects a shell or an interpreter inside the image fails at start-up. Debugging inside a running workload is no longer possible for whoever supports it. A build that copied in a tool at the last minute has to be fixed in the image definition."
+reversible = "partly"
+rollback = "The image definition is kept in source control, so the previous definition is built again and the workload is replaced. Anything that was changed inside a running workload is not kept."
+verify = "The image carries only the listed components. A shell is not present where it was left out. The workload starts and serves its purpose. The running workload has no writable place to put a tool."
+residual = "A flaw in a component that stayed in the image can still be used. A workload that runs with more privilege than it needs gives an attacker a foothold on the host. The host itself is unchanged by this measure."
+
+[platform.esxi]
+measure = "Turn on the host lockdown mode so that the host is managed only through the central management server. Turn off direct access to the host itself. Keep the remote login service stopped unless support needs it, and then limit it to named support accounts and refuse direct login for the most privileged account. Leave services the host does not need in the stopped state."
+prereq = "The central management server reaches the host and can manage it. A support path that does not depend on direct host access. A named owner for the change."
+breaks = "Direct console and direct host login paths stop working for whoever supports the host. Support tasks now go through the central management server. Remote login is refused for accounts that are not named."
+reversible = "yes"
+rollback = "The lockdown mode is turned off and the host is put back under direct management. The remote login service is started again with its earlier scope. The earlier state is recorded before the change."
+verify = "A direct connection attempt to the host is refused. The host answers only to the central management server. The remote login service is either stopped or accepts only the named accounts."
+residual = "Anyone who reaches the central management server holds a path to every host under it. The credentials for that server become the valuable target. A service that was left running can still be abused."
+
+[platform.iaas]
+measure = "Turn off the direct connection types to virtual machines when they are not needed, including serial console and direct login paths that sit outside the managed access route. Keep the management plane as the only way in. Take out images and services that are not part of the standard build. Keep installation rights away from standard accounts."
+prereq = "A list of the connection types each machine exposes. A management route that works without them. A named owner for each change."
+breaks = "Support staff who connect directly to a machine lose that path and must go through the management plane. Automation that used a direct console stops. A recovery procedure that depended on a direct path has to be rewritten."
+reversible = "yes"
+rollback = "The connection type is turned back on for the machines that need it, one at a time, and the earlier state is recorded before the change."
+verify = "A direct connection attempt to a virtual machine is refused. Access is recorded only through the management plane. The inventory of exposed connection types matches the intended list."
+residual = "A person with a valid account in the management plane still reaches every machine under it. A machine that kept a direct path can still be reached. A flaw in the management plane itself is untouched by this measure."
+
+[platform."network devices"]
+measure = "Keep only the management services the device needs. Turn off the legacy unencrypted remote terminal service and any management interface that is not used. Require the encrypted management protocol. Set new secrets during deployment so that factory credentials are not left in place. Limit management access to named operator accounts on a separate management network."
+prereq = "A console or out-of-band path that does not depend on the service being changed. The current configuration kept as a copy. A named owner for each change."
+breaks = "Operators who use the legacy terminal path lose it. Older management tools that speak only the unencrypted protocol cannot reach the device. A person who relies on a factory credential cannot log in."
+reversible = "partly"
+rollback = "The management service that was turned off can be turned back on from the device configuration, and the earlier configuration is kept as a copy. The new secrets are not returned to their factory values, and that part is not undone."
+verify = "A connection attempt on the legacy port is refused. Only the encrypted management path answers. The factory credential is refused. Management access comes only from the management network."
+residual = "A person with a valid operator account still has full control of the device. A flaw in a management service that stayed can still be used. A device that kept an unused interface can still be reached."
+
+[platform."office suite"]
+measure = "Turn off macro execution in the office suite components. Turn off loading of extensions from locations that are not controlled, and require that any extension which stays be signed. Turn off automatic dynamic data exchange and the automatic execution of embedded objects in the word processing and spreadsheet components. Turn off the automatic opening of documents that arrive from outside the organisation in editing mode. Take out plug-ins and legacy components that no business process needs. Keep the ability to change these settings away from standard accounts."
+prereq = "A list of the documents and templates that legitimately use macros or extensions. A test group. A record of each setting as it is today. A way to reach the settings through central management."
+breaks = "Documents and templates that rely on macros or on extensions stop working for everyone who opens them. People who build such documents have to ask for a signed component instead. Automation that drives the office suite through dynamic data exchange fails. A document that arrives from outside the organisation opens in a read-only view."
+reversible = "yes"
+rollback = "The recorded value of each setting is put back through central management. A plug-in that was taken out is put back from the standard software source. The suite is restarted and a sample document is opened to check."
+verify = "A sample document with a macro opens without running anything. An extension from an uncontrolled location does not load. A document that arrives from outside the organisation opens in a read-only view. A standard account cannot change these settings."
+residual = "A macro that is signed by someone the suite trusts still runs. A component that stayed because it looked needed can still be abused. The part of template abuse that forces an authentication attempt is not covered by these settings."
+
+[platform."identity provider"]
+measure = "Review the sign-in methods and integrations the service exposes. Turn off legacy protocols that cannot carry a second factor. Turn off integrations that nothing uses. Close the self-service sign-up paths that are not part of the standard flow. Require a second factor for every interactive sign-in. Keep the ability to change these settings with named administrators only."
+prereq = "A list of every sign-in method and integration in use. A test set of accounts that covers the common cases. A named owner for each change."
+breaks = "Clients and scripts that still speak a legacy protocol fail to sign in. Integrations that were unused but still referenced stop. People who signed up through a path that is now closed cannot come back that way. A person who signs in from a device that cannot carry a second factor is locked out until a new method is set up."
+reversible = "yes"
+rollback = "The method or integration is turned back on for the accounts that need it, and the earlier state is recorded before the change. A legacy protocol is not turned back on without a second factor in front of it."
+verify = "A sign-in attempt over a legacy protocol is refused. Every interactive sign-in asks for a second factor. The list of enabled methods matches the intended list."
+residual = "A stolen session or a valid second factor still gives access to everything the account can reach. A method that stayed enabled can still be abused. An integration token that was not reviewed still works."
+
+[platform.saas]
+measure = "Review the integrations, tokens, and sharing settings the service exposes. Take out integrations that nothing uses. Limit who can share content outside the organisation and turn off open sharing links. Require a second factor for every account. Keep the ability to change tenant settings with named administrators only."
+prereq = "A list of active integrations and tokens. A record of current sharing settings. A named owner for each change."
+breaks = "Automations that used an integration which was taken out stop. People who shared content through an open link lose that path. A person who signs in from a client that cannot carry a second factor is locked out until a new method is set up."
+reversible = "yes"
+rollback = "The integration is put back and the sharing setting is returned to its recorded value. The earlier state is recorded before the change."
+verify = "The list of active integrations matches the reviewed list. Sharing outside the organisation is refused or needs a reason. Every sign-in asks for a second factor."
+residual = "A valid session still gives access to the data it can reach. A sharing link that was made before the change may still work. An integration token that was not reviewed still works."

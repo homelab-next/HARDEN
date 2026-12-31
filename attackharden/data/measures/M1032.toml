@@ -1,0 +1,142 @@
+author = "qwen4-35b"
+summary = "Every interactive sign-in — console, remote shell, remote desktop, web portal, cloud management plane and business application — must present a second factor that is separate from the password: a code typed from the sign-in screen, a rotating code from a hardware token, or a number read back into the application. Approval-only prompts are limited in number per period. The point is that a correct password, a captured credential or a stolen session cookie is not by itself a session."
+classes = ["auth-path"]
+effect = "changes"
+
+[[stops]]
+technique = "T1621"
+part = "Push and one-click approval prompts are replaced by a code typed from the sign-in screen or a rotating code from a hardware token, and the number of prompts one person can receive in a period is limited."
+
+[[stops]]
+technique = "T1485"
+part = "Deleting a cloud storage bucket or a machine image asks for a second factor at the moment of the action, so a stolen credential alone is not enough to irreversibly remove that data; ordinary file shares on systems are not covered by this."
+
+[[stops]]
+technique = "T1098.005"
+part = "A device join request in the directory asks for a second factor, joins are limited to trusted locations and managed hardware, and a dormant identity cannot pair a new factor."
+
+[[stops]]
+technique = "T1078"
+part = "Interactive sign-in with default, local, directory or cloud identities needs a second factor, so a correct password alone does not open a session."
+
+[[stops]]
+technique = "T1539"
+part = "A hardware token binds the assertion to the site being visited, so a session cookie replayed from another machine or through a proxy is refused, and sign-in is limited to managed devices."
+
+[[stops]]
+technique = "T1078.003"
+part = "Local identities on standalone machines are covered by a second factor through a token or an authenticator application, with no directory or cloud service in the path."
+
+[[stops]]
+technique = "T1078.001"
+part = "Identities shipped with a product are forced through a second factor before first use, or are renamed and locked where the product cannot ask for one."
+
+[[stops]]
+technique = "T1556"
+part = "Policy requires a second factor on every authentication path, so credentials taken from a modified sign-in flow do not by themselves give a session."
+
+[[stops]]
+technique = "T1556.001"
+part = "Interactive logon to domain-joined systems requires a second factor, so a forged or replayed password alone does not open a session; replication between domain controllers is not covered by MFA."
+
+[[stops]]
+technique = "T1556.007"
+part = "Synchronisation between an on-premises directory and a cloud tenant asks for the second factor on the cloud side, so a synced password alone is not enough."
+
+[[stops]]
+technique = "T1078.002"
+part = "Directory identities need a second factor for interactive logon and remote access, so a stolen password does not produce a session."
+
+[[stops]]
+technique = "T1133"
+part = "Remote services such as virtual private network, remote desktop and web portals forward the sign-in to a second factor service, so a stolen remote credential is not enough."
+
+[platform."identity provider"]
+measure = "Every interactive sign-in to the directory and to the applications that trust it must present a second factor: a code typed from the sign-in screen, a rotating code from a hardware token, or a number read back into the application. Approval-only prompts are limited in number per period. Sign-in from an unfamiliar location or an unmanaged device is challenged. Device join requests and new factor pairings are challenged too. A small set of emergency identities is kept separate, holds no standing privilege, and is watched."
+prereq = "An identity service that can hold factor state and judge sign-in conditions; each person has a second device or token in hand; an emergency identity exists and is stored apart; the sign-in record reaches a place where it is watched."
+breaks = "Automated sign-in that only has a password stops: service scripts, unattended jobs, legacy clients and appliances that cannot present a second factor fail until they are given a separate identity or a narrow exception. People who lose a token are locked out until a named helper re-checks them. Approval-only habits stop working."
+reversible = "yes"
+rollback = "The second factor requirement is lifted per application or per group by returning the sign-in policy to password-only for that scope; pairings already made stay in place and can stay unused."
+verify = "A sign-in with a correct password and no second factor is refused, and the sign-in record shows it as a failed multi-factor attempt; the number of approval prompts per person per period stays under the set limit."
+residual = "A person who types a code shown to them by a caller, or who approves a number match they did not start, still hands over the session. Stolen tokens that work from anywhere, session cookies taken from a managed device, and identities placed outside the policy remain usable."
+
+[platform.windows]
+measure = "Interactive logon at the console, over remote desktop and through the management interface requires a second factor for managed identities; local identities on standalone machines use a token or an authenticator application; the built-in administrator identity is covered or kept separate and watched."
+prereq = "Machines are managed by a directory or identity service that can hold factor state; people have a token or a second device; the logon record reaches a place where it is watched."
+breaks = "Unattended logon scripts, scheduled tasks that run as a person, and remote tools that only send a password fail at the logon screen. People working on a machine they do not manage cannot pair a factor there."
+reversible = "yes"
+rollback = "The second factor requirement is lifted per machine or per group by returning the logon policy to password-only; factors already paired with a machine stay paired and unused."
+verify = "A password-only logon attempt at the console or over remote desktop is refused, and the logon record shows a second factor step for each interactive session."
+residual = "Physical console access, a machine restarted into recovery media, exempted service identities, and a session already open on a managed machine remain usable."
+
+[platform.linux]
+measure = "Interactive logon at the console and over remote shell requires a second factor; the authentication stack forwards the check to a second factor service; local identities on standalone hosts use a token or an authenticator application; unattended service identities are kept separate and cannot start an interactive session."
+prereq = "Hosts can reach the second factor service over the network; a rescue path exists for people who lose a factor; the authentication record reaches a place where it is watched."
+breaks = "Scripts and remote jobs that only send a password fail at the logon prompt; a rescue boot path that does not ask for a factor stays open to anyone with console access."
+reversible = "yes"
+rollback = "The second factor step is taken out of the authentication stack for the affected hosts by restoring the previous stack order; issued tokens stay unused."
+verify = "A password-only remote shell logon is refused, and the authentication record shows a second factor step; a failed factor shows as its own event."
+residual = "Anyone with physical console or boot media access can still work offline; service identities exempted from the factor and long-lived keys left in automation remain usable."
+
+[platform.macos]
+measure = "Sign-in at the login window, screen unlock and remote access require a second factor for managed identities; the directory policy carries the factor to the machine; local identities on unmanaged machines use a token or an authenticator application; recovery keys for file protection are escrowed so a lost factor does not lock data away."
+prereq = "Machines are managed by a directory or identity service that can hold factor state; people have a token or a second device; escrow of recovery keys is handled by named people."
+breaks = "Unattended jobs that log in with a password only fail at the login window; people who lose their factor cannot unlock the machine or reach network shares until a helper re-checks them."
+reversible = "yes"
+rollback = "The factor requirement is lifted for the affected group by returning the management policy to password-only sign-in; factors already paired with a machine stay paired."
+verify = "A password-only attempt at the login window is refused, and the sign-in record shows a second factor step; a new factor pairing shows as a separate event."
+residual = "Boot from external media, a machine left unlocked, and a session cookie taken from a managed machine remain usable."
+
+[platform.esxi]
+measure = "Host management logon, the management interface and the remote shell on the hypervisor require a second factor for named administrators; the identity service the host trusts asks for the factor; the local emergency identity is kept separate, its use is watched, and it is used only for host repair."
+prereq = "The host can reach the identity service over the management network; named people hold a token or a second device; host authentication records reach a place where they are watched."
+breaks = "Backup jobs, monitoring collectors and management tools that authenticate with a stored password fail at the logon until they are given a separate identity; workloads keep running, only management access changes."
+reversible = "yes"
+rollback = "The host is returned to directory-only authentication for the affected scope by restoring the previous sign-in order; the second factor service keeps its records."
+verify = "A management logon with a stored password and no factor is refused, and the host authentication record shows the second factor step and the identity used."
+residual = "Console access at the machine, the local emergency identity, and management traffic that never reaches the second factor service remain usable."
+
+[platform."network devices"]
+measure = "Administrative logon to routers, switches, firewalls and their management interfaces goes through a second factor service; the device hands the credential to a network authentication service that also asks for a factor; the emergency local identity is kept separate, its use is watched, and it is used only for repair."
+prereq = "The management network can reach the second factor service; the emergency local identity is known to a small number of named people and stored apart; device authentication records reach a place where they are watched."
+breaks = "Automation that logs in with a password only fails; older management interfaces that cannot reach a second factor service stay password-only; anyone at the physical console with the emergency identity still gets in without a factor."
+reversible = "yes"
+rollback = "The device is pointed back at password-only authentication for the affected line by restoring the previous authentication order; the second factor service keeps its records."
+verify = "An administrative logon with a correct password and no factor is refused, and the device authentication record shows the second factor step and the source address."
+residual = "Anyone on the management network who reaches the emergency local identity, or who reads a one-time code at the point of entry, still gets a session."
+
+[platform.iaas]
+measure = "Sign-in to the cloud management plane requires a second factor for every human identity; destructive operations on storage, images and networks ask for a second factor at the moment of the action; automation keys are kept separate from human identities and are limited to what each one needs."
+prereq = "The management plane can judge sign-in conditions; each person holds a token or a second device; automation identities are known and listed apart; management plane records reach a place where they are watched."
+breaks = "Scripts and pipelines that use a stored password or a long-lived key fail at the management plane until they move to a separate identity with a narrow scope; people who lose a factor cannot reach the console."
+reversible = "yes"
+rollback = "The second factor requirement is lifted per identity or per operation class by returning the management plane policy to password-only; pairings already made stay paired."
+verify = "A console sign-in with a correct password and no factor is refused; a deletion of a storage resource from the console asks for a second factor and the action is recorded."
+residual = "Automation identities that hold a long-lived key, a session taken from a managed device, and any identity placed outside the policy remain usable."
+
+[platform.containers]
+measure = "Human sign-in to the image registry and to the orchestration control plane requires a second factor; push and delete against named repositories is limited to identities that have passed the factor; build jobs use a separate automation identity that cannot start an interactive session."
+prereq = "The registry and the control plane can ask for a second factor; each person holds a token or a second device; build identities are known and listed apart."
+breaks = "Build and deployment jobs that authenticate with a stored password fail at the registry until they are given a separate automation identity; interactive sessions into a running container need the factor each time."
+reversible = "yes"
+rollback = "The factor requirement is lifted per identity or per repository by returning the registry and control plane policy to password-only; pairings already made stay paired."
+verify = "A registry sign-in with a correct password and no factor is refused; a delete against a protected repository asks for a second factor and is recorded."
+residual = "Automation identities with long-lived credentials, a session already open on a host, and any image already pulled remain usable."
+
+[platform.saas]
+measure = "Sign-in to business applications requires a second factor for every human identity, with the strongest factor for administrative roles; approval-only prompts are limited in number per period; access from an unfamiliar location or an unmanaged device is challenged; roles that can change security settings are limited to identities that passed the factor."
+prereq = "Each application trusts the identity service for sign-in; each person holds a token or a second device; connectors and add-ins are known and listed apart."
+breaks = "Add-ins, connectors and mobile clients that only hold a password stop syncing until they are given a separate identity; people who lose a factor cannot reach mail or files until a helper re-checks them."
+reversible = "yes"
+rollback = "The factor requirement is lifted per application or per group by returning the application sign-in policy to password-only; pairings already made stay paired."
+verify = "A sign-in with a correct password and no factor is refused, and the application sign-in record shows the factor step, the device and the location."
+residual = "A person who types a code shown to them by a caller still hands over the session; long-lived tokens issued to connectors and any identity outside the policy remain usable."
+
+[platform."office suite"]
+measure = "Sign-in to the office suite requires a second factor for every human identity, and the suite inherits the conditional rules from the identity service; administrative roles inside the suite are limited to identities that passed the factor; sharing links that carry no factor are limited to named people."
+prereq = "The suite trusts the identity service for sign-in; each person holds a token or a second device; shared links are reviewed by named people."
+breaks = "Desktop clients that keep a session alive with a stored credential re-prompt more often, and unattended document jobs that run as a person fail until they use a separate identity; people who lose a factor cannot open mail or files."
+reversible = "yes"
+rollback = "The factor requirement is lifted per group by returning the suite sign-in policy to password-only; pairings already made stay paired."
+verify = "Opening the suite with a correct password and no factor is refused, and the sign-in record shows the factor step and the device used."
+residual = "A session already open on a managed machine, a shared link that carries no factor, and a person who types a code shown by a caller remain usable."
