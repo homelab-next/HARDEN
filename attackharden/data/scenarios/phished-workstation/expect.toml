@@ -20,9 +20,9 @@ exclude = [
 decisions = [
   "decision:input",
   "decision:scope",
-  "decision:content:M1032",
+  "decision:content:M1025",
   "decision:rollout:M1032",
-  "decision:irreversible:M1032",
+  "decision:irreversible:M1025",
   "decision:normalize:quarantine-mail@incident",
 ]
 not_planned = [
@@ -66,8 +66,8 @@ due = "2026-12-13"
 
 [[mutation]]
 op = "drop-edge"
-from = "decision:content:M1032"
-to = "apply-pilot@M1032"
+from = "decision:content:M1025"
+to = "apply-pilot@M1025"
 expect = "I09"
 
 [[mutation]]

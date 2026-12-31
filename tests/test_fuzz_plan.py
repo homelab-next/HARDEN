@@ -14,7 +14,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 from tests import oracle, randomhandover
-from tests.support import REPO, release, tmp
+from tests.support import REPO, release, skeleton_data, tmp
 
 COUNT = int(os.environ.get("HARDEN_FUZZ", "150"))
 START = int(os.environ.get("HARDEN_FUZZ_START", "0"))
@@ -29,8 +29,8 @@ def tearDownModule():
 KNOWN = []
 
 
-def plan_of(path, as_of, env_extra=None):
-    args = [sys.executable, "-B", "-m", "attackharden", "plan", "--from", str(path), "--format", "json"]
+def plan_of(path, as_of, env_extra=None, more=()):
+    args = [sys.executable, "-B", "-m", "attackharden", "plan", "--from", str(path), "--format", "json", *more]
     if as_of:
         args += ["--as-of", as_of]
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(REPO), **(env_extra or {})}
@@ -160,10 +160,10 @@ def hand_made_input():
                       _step("enable-account", "user:adm.kline")]}
 
 
-def _plan(doc, as_of="2026-12-07"):
+def _plan(doc, data, as_of="2026-12-07"):
     path = WORK / "hand.json"
     path.write_text(json.dumps(doc), encoding="utf-8")
-    code, out, err = plan_of(path, as_of)
+    code, out, err = plan_of(path, as_of, more=("--data", str(data)))
     assert code in (0, 3), (code, err, out[:300])
     return json.loads(out)
 
@@ -263,8 +263,11 @@ def with_hash(plan):
 class OracleFires(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # over skeletons: H03 and H09 need the decisions of a measure with nothing written
+        cls.data = skeleton_data()
+        cls.addClassCleanup(release, cls.data.parent)
         cls.doc = hand_made_input()
-        cls.plan = _plan(cls.doc)
+        cls.plan = _plan(cls.doc, cls.data)
 
     def test_the_plan_made_from_the_hand_made_input_has_no_objection(self):
         self.assertEqual(oracle.objections(self.plan, self.doc), [])
@@ -290,7 +293,8 @@ class OracleFires(unittest.TestCase):
 
         def lint(plan):
             path.write_text(json.dumps(with_hash(plan)), encoding="utf-8")
-            done = subprocess.run([sys.executable, "-B", "-m", "attackharden", "lint", str(path), "--from", str(src), "--as-of", "2026-12-07"],
+            done = subprocess.run([sys.executable, "-B", "-m", "attackharden", "lint", str(path), "--from", str(src), "--as-of", "2026-12-07",
+                                   "--data", str(self.data)],
                                   capture_output=True, cwd=str(WORK), timeout=120,
                                   env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(REPO)})
             return done.returncode

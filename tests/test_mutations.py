@@ -57,7 +57,7 @@ class Covered(unittest.TestCase):
 
 class Rollback(unittest.TestCase):
     def test_a_removed_rollback_test_is_refused(self):
-        # no shipped measure is written, so none is known to be undoable; a written one has the test
+        # a measure written as one that can be undone has the test
         import json
         library, rules = written("yes")
         raw = (REPO / "tests" / "fixtures" / "clear" / "phished-workstation.json").read_bytes()
@@ -97,7 +97,7 @@ class Mutate(unittest.TestCase):
         self.assertIn("apply-pilot@M1032", reach["decision:rollout:M1032"])
 
     def test_after_and_edges_still_say_the_same(self):
-        for row in ({"op": "drop-edge", "from": "decision:content:M1032", "to": "apply-pilot@M1032"},
+        for row in ({"op": "drop-edge", "from": "decision:content:M1025", "to": "apply-pilot@M1025"},
                     {"op": "reverse-edge", "from": "verify-rollout@M1018", "to": "lockout-check@M1026"},
                     {"op": "drop-step", "step": "inventory@M1032"}):
             found = scenarios.mutate(self.made, row)

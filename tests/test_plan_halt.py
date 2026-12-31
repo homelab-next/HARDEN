@@ -2,13 +2,20 @@
 import unittest
 
 from attackharden import intake, lint, plan
+from attackharden.library import Library
 from attackharden.model import LOCKOUT
 
 from .planning import (LIBRARY, RULES, SCREEN, build, decision, fresh, graph, handover, ids, nothing, problems, sealed, step,
                        with_harden, written)
+from .support import skeleton_data
 
 PLAIN = ["inventory", "record-baseline", "notify-affected", "apply-pilot", "verify-pilot", "test-rollback", "apply-rollout",
          "verify-rollout", "record-measure"]
+
+
+def bare():
+    """The library of the shipped data with no written measure."""
+    return Library(skeleton_data())
 
 
 def measure(document, number):
@@ -62,14 +69,18 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual({r["id"] for r in RULES.order} - used, {"H20"})
 
     def test_a_skeleton_measure_waits_for_a_decision_on_its_content(self):
-        found = build(with_harden([("M1047", ["device:a"])]), as_of="2026-03-10")
+        library = bare()
+        found = plan.build(intake.read(with_harden([("M1047", ["device:a"])]), library, RULES, SCREEN, as_of="2026-03-10"),
+                           library, RULES, as_of="2026-03-10")
         self.assertEqual(measure(found, "M1047")["status"], "skeleton")
         self.assertIn("decision:content:M1047", graph(found).ancestors("apply-pilot@M1047"))
         self.assertEqual(found["standing"]["weakest"], "skeleton")
         self.assertEqual(found["standing"]["counts"], {"skeleton": 1})
 
     def test_an_unknown_reversibility_is_no_so_a_skeleton_measure_has_no_rollback_test(self):
-        found = build(with_harden([("M1047", ["device:a"])]), as_of="2026-03-10")
+        library = bare()
+        found = plan.build(intake.read(with_harden([("M1047", ["device:a"])]), library, RULES, SCREEN, as_of="2026-03-10"),
+                           library, RULES, as_of="2026-03-10")
         self.assertNotIn("test-rollback@M1047", ids(found))
         self.assertIn("decision:irreversible:M1047", graph(found).ancestors("apply-pilot@M1047"))
         for number in ("apply-pilot@M1047", "apply-rollout@M1047"):
@@ -218,7 +229,8 @@ class Fixture(unittest.TestCase):
 
 class ByHand(unittest.TestCase):
     def test_a_mitigation_named_by_hand_with_no_input_is_one_lifecycle_with_no_scope(self):
-        found = plan.build(intake.read(None, LIBRARY, RULES, SCREEN), LIBRARY, RULES, mitigations=("M1032",))
+        library = bare()
+        found = plan.build(intake.read(None, library, RULES, SCREEN), library, RULES, mitigations=("M1032",))
         self.assertEqual(measure(found, "M1032")["where"], [])
         self.assertEqual(sorted(measure(found, "M1032")["steps"]),
                          sorted([f"{a}@M1032" for a in PLAIN if a != "test-rollback"] + ["lockout-check@M1032"]))

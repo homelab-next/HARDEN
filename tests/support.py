@@ -112,5 +112,13 @@ def make_data(files=None, classes=None, records=None, rules=None):
     return data
 
 
+def skeleton_data():
+    """A copy of the shipped data folder with no written measure and no review record, so every measure is a skeleton."""
+    from attackharden.library import DATA
+    data = tmp() / "data"
+    shutil.copytree(DATA, data, ignore=shutil.ignore_patterns("measures", "records"))
+    return data
+
+
 class Case(unittest.TestCase):
     pass

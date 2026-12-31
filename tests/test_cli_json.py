@@ -22,7 +22,7 @@ class Get(unittest.TestCase):
         self.assertEqual((found["schema"], found["library"], found["command"], found["ok"], found["private"]),
                          ("library-answer/1", "harden", "get", True, False))
         self.assertEqual(found["trust"]["scope"], "platform")
-        self.assertEqual(set(found["trust"]["status"].values()), {"skeleton"})
+        self.assertEqual(set(found["trust"]["status"].values()), {"drafted"})
         self.assertEqual(sorted(found["data"]), ["id", "missing", "platform", "section", "text", "title"])
         self.assertTrue(found["data"]["text"])
 
@@ -56,11 +56,12 @@ class Others(unittest.TestCase):
         self.assertIn("M1032", [i["id"] for i in found["data"]["items"]])
         self.assertEqual(found["data"]["more"], 0)
         item = next(i for i in found["data"]["items"] if i["id"] == "M1032")
-        self.assertEqual(set(item["status"].values()), {"skeleton"})
+        self.assertEqual(set(item["status"].values()), {"drafted"})
 
     def test_gaps_lists_every_measure_with_nothing_written(self):
         code, found, _ = answer("gaps", "--json")
-        self.assertEqual(found["data"]["total"], 44)
+        self.assertEqual(found["data"]["total"], 2)
+        self.assertEqual([i["id"] for i in found["data"]["items"]], ["M1055", "M1056"])
         data = make_data(files={"measures/M1001": (FIXTURES / "sound.toml").read_text(encoding="utf-8")},
                          classes=CLASSES)
         code, found, _ = answer("gaps", "--json", "--data", str(data))

@@ -14,7 +14,7 @@ from unittest import mock
 from attackharden import checks, danger, draft, llm, status
 from attackharden.library import DATA, Library
 
-from .support import make_data, tmp
+from .support import make_data, skeleton_data, tmp
 
 MODEL = "drafting-model-x"
 CLASSES = '''author = "writer"
@@ -248,7 +248,7 @@ class Drafting(Base):
         self.assertEqual([t["id"] for t in draft._shown(entry)], [f"T10{n:02}" for n in range(20, 8, -1)])
 
     def test_the_prompt_of_the_packages_own_data(self):
-        library = Library()
+        library = Library(skeleton_data())
         self.assertEqual(len(draft.missing(library)), 42)
         text = draft.build_prompt(library, "M1026")[1]["content"]
         self.assertIn('"network devices"', text)

@@ -1,7 +1,7 @@
 {
  "as_of": "2026-12-06",
  "attack_version": "20.1",
- "content_sha256": "2ed97082e629a26f9adf8b7de42477813e8a57a8d84a9f6e7ea16539c9e36ffe",
+ "content_sha256": "00ac2ece2f0914a8a67bcc8d21607488c391682fd689c479d641496c4b7b3504",
  "decisions": [
   {
    "id": "decision:input",
@@ -269,7 +269,7 @@
  "not_planned": [],
  "rules_sha256": "9132e75905bc6e1251d65c3047f265ac2b03e7be0c724421eaf9790c1525fa84",
  "schema": "harden-plan/1",
- "sha256": "8bac81ce122a2de518e747c8583928790c4061bd8b0c575696ff29ee015af01b",
+ "sha256": "921cd93b8f7c09c9b7b4c8e72e19a7011fbc77e57b0fdb6c004d4c0155f0c919",
  "standing": {
   "weakest": "skeleton",
   "counts": {},
