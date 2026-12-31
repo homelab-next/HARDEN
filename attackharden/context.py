@@ -324,7 +324,7 @@ def lay(made, pack, rules):
                               "and change nothing")
     for s in found["steps"]:
         number = s["subject"]
-        if s["kind"] == "halt" and "change" in s["classes"]:
+        if s["action"] in ("apply-pilot", "apply-rollout"):   # design 7: never the rollback test
             if number in pack.how:
                 s["how"] = pack.how[number]
                 if number in pack.how_classes:
