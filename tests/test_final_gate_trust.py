@@ -80,7 +80,8 @@ if __name__ == "__main__":
 
 class OutsideGit(unittest.TestCase):
     def test_the_hygiene_tests_skip_cleanly_outside_a_git_checkout(self):
-        import shutil
+        import os
+        from unittest import mock
         from . import test_hygiene
         from .support import tmp
         # a copy of the module whose REPO is a folder that is no checkout
@@ -88,7 +89,9 @@ class OutsideGit(unittest.TestCase):
         original = test_hygiene.REPO
         test_hygiene.REPO = place
         try:
-            with self.assertRaises(unittest.SkipTest):
+            # git names the real checkout in GIT_DIR when it runs this suite as its own hook
+            bare = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            with mock.patch.dict(os.environ, bare, clear=True), self.assertRaises(unittest.SkipTest):
                 next(test_hygiene.tracked())
         finally:
             test_hygiene.REPO = original
